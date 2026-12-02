@@ -11,7 +11,7 @@
 **ColdTrip**은 약을 수령한 시점부터 한국 집 냉장고에 넣기까지의 **시간·온도·규정 제약**을 시뮬레이션하여, 여행자가 30초 안에 변질 위험과 공항 마감 충돌을 비교하고 최적의 귀국일 동선을 결정할 수 있도록 돕는 서비스입니다.
 
 - **지원 도시**: 후쿠오카(일본 · 핸드캐리 프리셋) / 부산(국내 · 한국관광공사 TourAPI 연동)
-- **상세 기획·설계·컨벤션**: [📚 ColdTrip GitHub Wiki](https://github.com/medAndro/ColdTrip/wiki)
+- **상세 기획·설계·컨벤션**: [📚 ColdTrip GitHub Wiki](https://github.com/Team-ColdTrip/ColdTrip/wiki)
 
 ---
 
@@ -52,4 +52,4 @@
 - **커밋 컨벤션**: `type: 한글 작업 내용` (예: `feat: 외부 기온 API 연동`)
 - **PR 제목**: `[Type] 작업 내용` (예: `[Feat] 콜드체인 시뮬레이션 구현`)
 
-자세한 컨벤션과 개발 로드맵은 **[GitHub Wiki](https://github.com/medAndro/ColdTrip/wiki)** 를 참고해 주세요.
+자세한 컨벤션과 개발 로드맵은 **[GitHub Wiki](https://github.com/Team-ColdTrip/ColdTrip/wiki)** 를 참고해 주세요.
