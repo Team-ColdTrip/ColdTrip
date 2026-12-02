@@ -19,4 +19,4 @@ assignees: ""
 
 ## 참고 사항
 - 관련 브랜치: `feat/`
-- 담당: 팀원 A / 팀원 B
+- 담당: 심수민 (@SWWWin) / 장지형 (@medAndro)
