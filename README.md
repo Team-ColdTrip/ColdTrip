@@ -29,7 +29,7 @@
 | 구분 | 기술 |
 | --- | --- |
 | **Backend** | Java, Spring Boot, MyBatis, Spring AI (`SimpleVectorStore`), JWT, JUnit 5 |
-| **Frontend** | Vue 3, Vue Router, Pinia, Tailwind CSS, 지도 SDK *(추후 확정)* |
+| **Frontend** | Vue 3, Vue Router, Pinia, Tailwind CSS, Leaflet + OpenStreetMap *(우선 적용)* |
 | **Database & Cache** | MySQL, Redis |
 | **Infra** | Docker |
 | **External API** | 한국관광공사 TourAPI, 경로 API(Google Routes / 국내 길찾기), Open-Meteo, 환율 API |
