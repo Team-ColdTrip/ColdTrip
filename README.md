@@ -28,7 +28,7 @@
 
 | 구분 | 기술 |
 | --- | --- |
-| **Backend** | Java 21 LTS, Spring Boot `4.2.0` (Gradle), MyBatis `4.1.0`, Spring AI `2.1.0` (`SimpleVectorStore` · OpenAI 호환), JWT, JUnit 5 |
+| **Backend** | Java 21 LTS, Spring Boot `4.2.0` (Gradle), MyBatis `4.1.0`, Spring AI `2.1.0` (`SimpleVectorStore` · OpenAI 호환), JWT, JUnit 6 |
 | **Frontend** | Node `24 LTS`, Vue `3.5` (JavaScript), Vue Router, Pinia, Tailwind CSS, Leaflet + OpenStreetMap *(우선 적용)* |
 | **Database & Cache** | MySQL `8.4 LTS`, Redis `7.4` |
 | **Infra** | Docker |
@@ -53,3 +53,24 @@
 - **PR 제목**: `[Type] 작업 내용` (예: `[Feat] 콜드체인 시뮬레이션 구현`)
 
 자세한 컨벤션과 개발 로드맵은 **[GitHub Wiki](https://github.com/Team-ColdTrip/ColdTrip/wiki)** 를 참고해 주세요.
+
+---
+
+## 🤖 AI 페어 프로그래밍 원칙 (with [AGENTS.md](./AGENTS.md))
+
+ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 바이브 코딩을 지양**하고, 사람이 설계·검증 주권을 갖는 **AI 페어 프로그래밍**으로 개발합니다.
+
+### 바이브 코딩 vs. ColdTrip 개발 방식
+
+| 구분 | 맹목적 바이브 코딩 | ColdTrip (사람 주도 · AI 보조) |
+| --- | --- | --- |
+| **사람의 역할** | AI 출력 무비판 수락 | 요구사항 정의 · 아키텍처 결정 · 코드 리뷰 |
+| **작업 순서** | "그냥 만들어줘" 즉시 생성 | **계획 공유 → 검토·승인 → 구현** ([AGENTS.md](./AGENTS.md)) |
+| **품질 관문** | 화면만 동작하길 기대 | **JUnit 6**(경계값·동시성·Fallback) + 빌드·린트 + **PR 상호 승인** |
+| **디버깅** | 에러만 붙여 "고쳐줘" 반복 | **원인 진단 확인 → 수정 → 테스트 재검증** |
+| **아키텍처** | AI 편의대로 우연히 형성 | 의도적 분리 (`ExternalDataPort` 계약 · 결정론 엔진 vs. Spring AI) |
+| **문서화** | 의사결정 근거 부재 | 기술 선택 이유·트러블슈팅·공식 규정 근거 [Wiki](https://github.com/Team-ColdTrip/ColdTrip/wiki) 기록 |
+
+### 주니어 학습 · 역량 어필을 위한 실행 습관
+- **핵심 도메인 소유권**: 두 팀원 모두 담당 백엔드 모듈(외부 API 정합성·Redis 캐싱·콜드체인 판정 엔진·스냅샷/락·Spring AI)의 동작 원리를 설명할 수 있는 코드만 병합합니다.
+- **프론트엔드 효율화**: 담당 Vue 3 화면(각 2페이지)은 공통 API 규격과 컨벤션 안에서 AI 도구를 적극 활용해 빠르게 구축하되, 라우팅·상태 흐름은 직접 검증합니다.
