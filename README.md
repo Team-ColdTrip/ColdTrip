@@ -28,7 +28,7 @@
 
 | 구분 | 기술 |
 | --- | --- |
-| **Backend** | Java 21 LTS, Spring Boot `4.2.0` (Maven), MyBatis `4.1.0`, Spring AI `2.1.0` (`SimpleVectorStore` · OpenAI 호환), JWT, JUnit 5 |
+| **Backend** | Java 21 LTS, Spring Boot `4.2.0` (Gradle), MyBatis `4.1.0`, Spring AI `2.1.0` (`SimpleVectorStore` · OpenAI 호환), JWT, JUnit 5 |
 | **Frontend** | Node `24 LTS`, Vue `3.5` (JavaScript), Vue Router, Pinia, Tailwind CSS, Leaflet + OpenStreetMap *(우선 적용)* |
 | **Database & Cache** | MySQL `8.0`, Redis `7` |
 | **Infra** | Docker |
