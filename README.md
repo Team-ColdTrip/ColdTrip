@@ -28,8 +28,8 @@
 
 | 구분 | 기술 |
 | --- | --- |
-| **Backend** | Java, Spring Boot, MyBatis / Spring Data JPA, Spring AI, JUnit 5 |
-| **Frontend** | Vue 3, Vue Router, Pinia, Tailwind CSS, 지도 SDK (또는 Leaflet) |
+| **Backend** | Java, Spring Boot, MyBatis, Spring AI (`SimpleVectorStore`), JWT, JUnit 5 |
+| **Frontend** | Vue 3, Vue Router, Pinia, Tailwind CSS, 지도 SDK *(추후 확정)* |
 | **Database & Cache** | MySQL, Redis |
 | **Infra** | Docker |
 | **External API** | 한국관광공사 TourAPI, 경로 API(Google Routes / 국내 길찾기), Open-Meteo, 환율 API |
@@ -41,7 +41,7 @@
 | 팀원 | Backend 핵심 모듈 | Frontend (Vue 3) |
 | :---: | --- | --- |
 | <a href="https://github.com/SWWWin"><img src="https://avatars.githubusercontent.com/u/99888873?v=4" width="84" alt="심수민 (@SWWWin)" /><br /><b>심수민</b><br /><sub>`@SWWWin`</sub></a> | **여행 도메인 · 외부 API 정합성**<br>• 회원 인증, 장소·동선 CRUD<br>• 외부 API 연동 + Redis 차등 TTL 캐싱 (`24h`/`3h`/`1h`)<br>• 외부 API 장애 Fallback | `/login`<br>`/explore` |
-| <a href="https://github.com/medAndro"><img src="https://avatars.githubusercontent.com/u/88672474?v=4" width="84" alt="장지형 (@medAndro)" /><br /><b>장지형</b><br /><sub>`@medAndro`</sub></a> | **콜드체인 판정 엔진 · 스냅샷 · Spring AI**<br>• 콜드체인·동선 4중 제약 판정 엔진<br>• 확정 스냅샷 정합성 (`Stale` 감지 · `@Version` 낙관적 락)<br>• Spring AI 브리핑 · RAG · Redis 중복호출 락 | `/simulator`<br>`/my-trips` |
+| <a href="https://github.com/medAndro"><img src="https://avatars.githubusercontent.com/u/88672474?v=4" width="84" alt="장지형 (@medAndro)" /><br /><b>장지형</b><br /><sub>`@medAndro`</sub></a> | **콜드체인 판정 엔진 · 스냅샷 · Spring AI**<br>• 콜드체인·동선 4중 제약 판정 엔진<br>• 확정 스냅샷 정합성 (`Stale` 감지 · `version` 낙관적 락)<br>• Spring AI 브리핑 · `SimpleVectorStore` RAG · Redis 락 | `/simulator`<br>`/my-trips` |
 
 ---
 
