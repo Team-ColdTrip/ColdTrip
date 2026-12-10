@@ -36,6 +36,27 @@
 
 ---
 
+## 로컬 개발 환경
+
+Java 21, Node 24, Docker Compose를 준비합니다. 백엔드는 `backend/gradlew`를 사용하고, 프론트 의존성은 `frontend/package-lock.json`의 버전으로 설치합니다.
+
+1. 저장소 루트의 `.env.example`을 `.env`로 복사하고 로컬 MySQL 사용자·관리자 비밀번호를 설정합니다. 이미 `.env`가 있다면 기존 값을 사용합니다. `.env`와 실제 키는 Git에 포함하지 않습니다.
+2. 저장소 루트에서 `docker compose up -d mysql redis`로 개발용 MySQL·Redis를 시작합니다.
+3. 별도 터미널에서 `cd backend` 후 `./gradlew bootRun`을 실행합니다. IDE에서 실행할 경우 작업 디렉터리를 `backend/`로 설정합니다. macOS에서 기본 JDK가 다르면 `export JAVA_HOME="$(/usr/libexec/java_home -v 21)"`로 현재 터미널의 JDK를 설정합니다. Windows에서는 같은 디렉터리에서 `gradlew.bat`를 사용합니다.
+4. 새 터미널에서 `cd frontend` 후 `node --version`이 24.x인지 확인합니다. nvm을 사용한다면 `.nvmrc`를 읽는 `nvm use`를 실행합니다. `npm ci`, `npm run dev`를 실행하고, Vite가 표시한 주소에서 **백엔드 연결 확인**을 눌러 Vue → Vite 프록시 → Spring Boot 응답을 확인합니다.
+
+Vite 개발 서버는 `/api`와 헬스 체크를 로컬 백엔드(기본 포트 8080)로 전달합니다. `/actuator/health/liveness`는 백엔드 프로세스의 응답을, `/actuator/health`는 MySQL·Redis를 포함한 상태를 확인하는 데 사용합니다.
+
+8080을 다른 프로그램이 사용한다면 백엔드는 `./gradlew bootRun --args='--server.port=18080'`, 프론트는 `COLDTRIP_BACKEND_URL=http://127.0.0.1:18080 npm run dev`로 실행하는 식으로 포트를 맞춥니다.
+
+| 영역 | 실행 디렉터리 | 검증 명령 |
+| --- | --- | --- |
+| 백엔드 | `backend/` | `./gradlew check` (JUnit과 Checkstyle) |
+| 프론트 | `frontend/` | `npm run lint && npm run build` |
+| Compose 설정 | 저장소 루트 | `docker compose config --quiet` |
+
+`develop`을 대상으로 PR을 열거나 업데이트하면 GitHub Actions가 Java 21로 백엔드 `./gradlew check`를, Node 24로 프론트 `npm ci`, `npm run lint`, `npm run build`를 각각 실행합니다. 결과는 PR의 **Checks** 탭에서 확인할 수 있습니다.
+
 ## 👥 팀원 & 역할 분담
 
 | 팀원 | Backend 핵심 모듈 | Frontend (Vue 3) |
