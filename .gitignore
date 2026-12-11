@@ -10,6 +10,7 @@ out/
 
 # Vue and Vite
 node_modules/
+/frontend/.vite/
 dist/
 coverage/
 
