@@ -1,0 +1,26 @@
+name: coldtrip
+
+services:
+    mysql:
+        image: mysql:8.4
+        command:
+            - --character-set-server=utf8mb4
+        environment:
+            TZ: Asia/Seoul
+            MYSQL_DATABASE: ${MYSQL_DATABASE:-coldtrip}
+            MYSQL_USER: ${MYSQL_USER:-coldtrip}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+        ports:
+            - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+        volumes:
+            - mysql-data:/var/lib/mysql
+            - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+
+    redis:
+        image: redis:7.4
+        ports:
+            - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+
+volumes:
+    mysql-data:

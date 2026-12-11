@@ -1,0 +1,2 @@
+-- MySQL creates the application database and user from the Compose environment.
+-- Add table definitions here once the team approves the ERD.

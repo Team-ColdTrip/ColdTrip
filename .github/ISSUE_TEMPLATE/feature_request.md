@@ -14,7 +14,7 @@ assignees: ""
 - [ ] 
 
 ## 완료 조건 (Acceptance Criteria)
-- [ ] JUnit 5 단위/통합 테스트 통과 (해당 시)
+- [ ] JUnit 6 단위/통합 테스트 통과 (해당 시)
 - [ ] API/DB 명세 및 팀원 공유 완료
 
 ## 참고 사항

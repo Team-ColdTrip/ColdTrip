@@ -1,0 +1,19 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Java and Gradle
+.gradle/
+build/
+out/
+
+# Vue and Vite
+node_modules/
+dist/
+coverage/
+
+# IDE and OS files
+.idea/
+*.iml
+.DS_Store
