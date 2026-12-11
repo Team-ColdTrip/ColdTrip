@@ -3,6 +3,16 @@ spring:
     name: coldtrip
   config:
     import: optional:file:../.env[.properties]
+  ai:
+    model:
+      chat: none
+      decision: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
   datasource:
     url: "jdbc:mysql://127.0.0.1:${MYSQL_PORT:3306}/${MYSQL_DATABASE:coldtrip}"
     username: ${MYSQL_USER:coldtrip}
@@ -17,3 +27,23 @@ management:
     health:
       probes:
         enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: ai-probe
+  main:
+    web-application-type: none
+  ai:
+    model:
+      chat: openai
+    retry:
+      max-attempts: 1
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
+      timeout: 10s
+      max-retries: 0
+      chat:
+        model: ${OPENAI_MODEL:gpt-5-mini}
