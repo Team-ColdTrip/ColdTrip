@@ -4,6 +4,7 @@ import com.ssafy.coldtrip.external.port.ExternalDataPort;
 import com.ssafy.coldtrip.external.port.RouteInfo;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ public class ColdChainTimelineService {
 
     /** 출발지에서 출발한 현지 시각에 각 구간의 이동 시간과 경유지 체류 시간을 더해 공항 도착 시각을 계산한다. */
     public Timeline calculate(LocalDateTime departureAt, AirportSchedule schedule, Itinerary itinerary) {
+        List<LocalDateTime> departures = new ArrayList<>();
         Location from = itinerary.start();
         LocalDateTime time = departureAt;
         boolean degradedMode = false;
@@ -28,12 +30,13 @@ public class ColdChainTimelineService {
             RouteInfo route = routeBetween(from, stop.location());
             time = time.plusMinutes(route.durationMinutes()).plusMinutes(stop.stayMinutes());
             degradedMode |= route.degradedMode();
+            departures.add(time);
             from = stop.location();
         }
 
         RouteInfo lastRoute = routeBetween(from, itinerary.airport());
         LocalDateTime arrival = time.plusMinutes(lastRoute.durationMinutes());
-        return new Timeline(arrival, schedule, degradedMode || lastRoute.degradedMode());
+        return new Timeline(arrival, schedule, degradedMode || lastRoute.degradedMode(), List.copyOf(departures));
     }
 
     /** 두 지점 사이의 이동 시간을 조회하고 음수이면 예외를 던진다. */
@@ -88,7 +91,8 @@ public class ColdChainTimelineService {
     }
 
     /** 공항 도착 예상 결과다. 한 구간이라도 대체 이동 시간을 사용하면 {@code degradedMode}가 참이다. */
-    public record Timeline(LocalDateTime arrivalAt, AirportSchedule schedule, boolean degradedMode) {
+    public record Timeline(LocalDateTime arrivalAt, AirportSchedule schedule, boolean degradedMode,
+                           List<LocalDateTime> stopDepartures) {
         /** 공항 도착부터 수속 마감까지 대기와 수속에 쓸 수 있는 시간을 반환한다. 마감을 넘기면 음수다. */
         public Duration margin() {
             return Duration.between(arrivalAt, schedule.checkInDeadline());
