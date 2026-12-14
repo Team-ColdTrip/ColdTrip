@@ -1,10 +1,14 @@
-package com.ssafy.coldtrip.simulation;
+package com.ssafy.coldtrip.simulation.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.coldtrip.external.adapter.StubExternalDataAdapter;
+import com.ssafy.coldtrip.simulation.service.ColdChainTimelineService;
+import com.ssafy.coldtrip.simulation.service.CustomsService;
+import com.ssafy.coldtrip.simulation.service.SimulationService;
+import com.ssafy.coldtrip.simulation.service.TemperatureService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

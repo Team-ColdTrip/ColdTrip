@@ -1,17 +1,21 @@
-package com.ssafy.coldtrip.simulation;
+package com.ssafy.coldtrip.simulation.service;
 
 import com.ssafy.coldtrip.external.port.ExternalDataPort;
 import com.ssafy.coldtrip.external.port.WeatherInfo;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.AirportRisk;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Timeline;
-import com.ssafy.coldtrip.simulation.SimulationRequest.Mode;
-import com.ssafy.coldtrip.simulation.SimulationRequest.Route;
-import com.ssafy.coldtrip.simulation.TemperatureService.Curve;
+import com.ssafy.coldtrip.simulation.domain.AirportRisk;
+import com.ssafy.coldtrip.simulation.domain.CustomsResult;
+import com.ssafy.coldtrip.simulation.domain.SimulationRoute;
+import com.ssafy.coldtrip.simulation.domain.SimulationVerdict;
+import com.ssafy.coldtrip.simulation.domain.TemperatureCurve;
+import com.ssafy.coldtrip.simulation.domain.Timeline;
+import com.ssafy.coldtrip.simulation.domain.TravelMode;
+import com.ssafy.coldtrip.simulation.dto.SimulationRequest;
+import com.ssafy.coldtrip.simulation.dto.SimulationResponse;
 import java.time.Duration;
 import org.springframework.stereotype.Service;
 
 @Service
-public class SimulationService {
+public class SimulationService implements SimulateTrip {
     private final ColdChainTimelineService timelineService;
     private final TemperatureService temperatureService;
     private final CustomsService customsService;
@@ -26,7 +30,8 @@ public class SimulationService {
     }
 
     /** 같은 기온과 환율로 두 동선을 비교한다. 기존 동선이 없으면 한 번만 계산한다. */
-    public SimulationResult simulate(SimulationRequest request) {
+    @Override
+    public SimulationResponse simulate(SimulationRequest request) {
         var weather = external.getForecastTemp(request.cityCode().name(), request.departureAt().toLocalDate());
         var customs = customsService.evaluate(request.cityCode(), request.purchases());
         var before = request.before() == null ? null : evaluate(request, request.before(), weather, customs, null);
@@ -34,21 +39,21 @@ public class SimulationService {
     }
 
     /** 공항 도착과 귀가까지의 온도를 계산하고 대체 데이터 사용 여부를 모은다. */
-    private SimulationResult evaluate(SimulationRequest request, Route route, WeatherInfo weather,
-                                      CustomsService.Result customs, SimulationResult before) {
+    private SimulationResponse evaluate(SimulationRequest request, SimulationRoute route, WeatherInfo weather,
+                                      CustomsResult customs, SimulationResponse before) {
         var timeline = timelineService.calculate(request.departureAt(), request.schedule(), route.itinerary());
         int minutes = exposureMinutes(request, route, timeline);
         var curve = temperatureService.calculate(request.conditions(), weather.temperatureCelsius(), minutes);
         boolean fallback = timeline.degradedMode() || weather.degradedMode() || customs.degradedMode();
-        return new SimulationResult(verdict(timeline.airportRisk(), curve, customs), timeline.arrivalAt(),
+        return new SimulationResponse(verdict(timeline.airportRisk(), curve, customs), timeline.arrivalAt(),
                 timeline.margin().toMinutes(), timeline.airportRisk(), curve.freezeRisk(), curve.belowRange(),
                 curve.heatRisk(), curve.minTempC(), curve.maxTempC(), curve.samples(), customs.applicable(),
                 customs.compliant(), fallback, before);
     }
 
     /** 수령은 경유지 출발부터, 지참은 이전 휴대 시간까지 센다. 항공편을 놓친 경우에도 예정 귀가 구간을 가정한다. */
-    private int exposureMinutes(SimulationRequest request, Route route, Timeline timeline) {
-        var start = request.mode() == Mode.BRING_RETURN
+    private int exposureMinutes(SimulationRequest request, SimulationRoute route, Timeline timeline) {
+        var start = request.mode() == TravelMode.BRING_RETURN
                 ? request.departureAt().minusMinutes(request.carriedMinutes())
                 : timeline.stopDepartures().get(route.pickupIndex());
         var flight = request.flightAt().isAfter(timeline.arrivalAt()) ? request.flightAt() : timeline.arrivalAt();
@@ -60,13 +65,13 @@ public class SimulationService {
     }
 
     /** 마감 충돌과 온도 이탈은 위험, 권장 시각 초과나 면세 한도 초과는 주의로 표시한다. */
-    private AirportRisk verdict(AirportRisk airport, Curve curve, CustomsService.Result customs) {
+    private SimulationVerdict verdict(AirportRisk airport, TemperatureCurve curve, CustomsResult customs) {
         if (airport == AirportRisk.DANGER || curve.freezeRisk() || curve.belowRange() || curve.heatRisk()) {
-            return AirportRisk.DANGER;
+            return SimulationVerdict.DANGER;
         }
         if (airport == AirportRisk.CAUTION || !customs.compliant()) {
-            return AirportRisk.CAUTION;
+            return SimulationVerdict.CAUTION;
         }
-        return AirportRisk.SAFE;
+        return SimulationVerdict.SAFE;
     }
 }

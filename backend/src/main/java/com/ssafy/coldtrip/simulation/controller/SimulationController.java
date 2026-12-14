@@ -1,7 +1,10 @@
-package com.ssafy.coldtrip.simulation;
+package com.ssafy.coldtrip.simulation.controller;
 
 import com.ssafy.coldtrip.global.exception.ErrorResponse;
 import com.ssafy.coldtrip.global.response.ApiResponse;
+import com.ssafy.coldtrip.simulation.dto.SimulationRequest;
+import com.ssafy.coldtrip.simulation.dto.SimulationResponse;
+import com.ssafy.coldtrip.simulation.service.SimulateTrip;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,15 +15,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class SimulationController {
-    private final SimulationService service;
+    private final SimulateTrip service;
 
-    public SimulationController(SimulationService service) {
+    public SimulationController(SimulateTrip service) {
         this.service = service;
     }
 
     /** 입력한 동선을 계산해 반환한다. 여행 저장은 별도 요청으로 처리한다. */
     @PostMapping("/api/v1/simulations")
-    public ApiResponse<SimulationResult> simulate(@RequestBody SimulationRequest request) {
+    public ApiResponse<SimulationResponse> simulate(@RequestBody SimulationRequest request) {
         return new ApiResponse<>(service.simulate(request));
     }
 

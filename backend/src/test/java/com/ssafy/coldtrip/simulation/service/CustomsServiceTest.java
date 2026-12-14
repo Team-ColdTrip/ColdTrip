@@ -1,4 +1,4 @@
-package com.ssafy.coldtrip.simulation;
+package com.ssafy.coldtrip.simulation.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,8 +9,8 @@ import static org.mockito.Mockito.when;
 
 import com.ssafy.coldtrip.external.port.ExchangeRateInfo;
 import com.ssafy.coldtrip.external.port.ExternalDataPort;
-import com.ssafy.coldtrip.simulation.CustomsService.City;
-import com.ssafy.coldtrip.simulation.CustomsService.Purchases;
+import com.ssafy.coldtrip.simulation.domain.City;
+import com.ssafy.coldtrip.simulation.domain.Purchases;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.ssafy.coldtrip.simulation;
+package com.ssafy.coldtrip.simulation.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,11 +9,11 @@ import static org.mockito.Mockito.when;
 
 import com.ssafy.coldtrip.external.port.ExternalDataPort;
 import com.ssafy.coldtrip.external.port.RouteInfo;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.AirportRisk;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.AirportSchedule;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Itinerary;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Location;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Stop;
+import com.ssafy.coldtrip.simulation.domain.AirportRisk;
+import com.ssafy.coldtrip.simulation.domain.AirportSchedule;
+import com.ssafy.coldtrip.simulation.domain.Itinerary;
+import com.ssafy.coldtrip.simulation.domain.Location;
+import com.ssafy.coldtrip.simulation.domain.Stop;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;

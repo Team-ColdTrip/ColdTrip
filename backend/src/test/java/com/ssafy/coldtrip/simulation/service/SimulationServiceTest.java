@@ -1,4 +1,4 @@
-package com.ssafy.coldtrip.simulation;
+package com.ssafy.coldtrip.simulation.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -10,16 +10,17 @@ import static org.mockito.Mockito.when;
 import com.ssafy.coldtrip.external.port.ExternalDataPort;
 import com.ssafy.coldtrip.external.port.RouteInfo;
 import com.ssafy.coldtrip.external.port.WeatherInfo;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.AirportRisk;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.AirportSchedule;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Itinerary;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Location;
-import com.ssafy.coldtrip.simulation.ColdChainTimelineService.Stop;
-import com.ssafy.coldtrip.simulation.CustomsService.City;
-import com.ssafy.coldtrip.simulation.CustomsService.Purchases;
-import com.ssafy.coldtrip.simulation.SimulationRequest.Mode;
-import com.ssafy.coldtrip.simulation.SimulationRequest.Route;
-import com.ssafy.coldtrip.simulation.TemperatureService.Conditions;
+import com.ssafy.coldtrip.simulation.domain.AirportSchedule;
+import com.ssafy.coldtrip.simulation.domain.City;
+import com.ssafy.coldtrip.simulation.domain.Itinerary;
+import com.ssafy.coldtrip.simulation.domain.Location;
+import com.ssafy.coldtrip.simulation.domain.Purchases;
+import com.ssafy.coldtrip.simulation.domain.SimulationRoute;
+import com.ssafy.coldtrip.simulation.domain.SimulationVerdict;
+import com.ssafy.coldtrip.simulation.domain.Stop;
+import com.ssafy.coldtrip.simulation.domain.TemperatureConditions;
+import com.ssafy.coldtrip.simulation.domain.TravelMode;
+import com.ssafy.coldtrip.simulation.dto.SimulationRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,14 +42,14 @@ class SimulationServiceTest {
     @DisplayName("여섯 도시에서 지참은 이미 휴대한 60분에 비행 전 180분과 귀가 60분을 더한다")
     void bringsFromHome(City city) {
         // given
-        var request = request(city, Mode.BRING_RETURN, route(10, null), null);
+        var request = request(city, TravelMode.BRING_RETURN, route(10, null), null);
 
         // when
         var result = service.simulate(request);
 
         // then
         assertEquals(300, result.samples().getLast().elapsedMinutes());
-        assertEquals(AirportRisk.SAFE, result.verdict());
+        assertEquals(SimulationVerdict.SAFE, result.verdict());
         assertEquals(city != City.BUSAN, result.customsApplicable());
         assertTrue(result.degradedMode());
     }
@@ -58,16 +59,16 @@ class SimulationServiceTest {
     @DisplayName("수령지 체류를 줄이면 마감 충돌은 사라지지만 약을 더 오래 들고 있어야 한다")
     void comparesPickupRoutes(City city) {
         // given: 10시 출발, 10시 20분 수령지 도착, 12시 수속 마감
-        var request = request(city, Mode.PICKUP_RETURN, route(10, 0), route(80, 0));
+        var request = request(city, TravelMode.PICKUP_RETURN, route(10, 0), route(80, 0));
 
         // when
         var result = service.simulate(request);
 
         // then: 12시 공항 도착에서 10시 50분 도착으로 바뀐다.
-        assertEquals(AirportRisk.DANGER, result.before().verdict());
+        assertEquals(SimulationVerdict.DANGER, result.before().verdict());
         assertEquals(0, result.before().airportMarginMin());
         assertEquals(140, result.before().samples().getLast().elapsedMinutes());
-        assertEquals(AirportRisk.SAFE, result.verdict());
+        assertEquals(SimulationVerdict.SAFE, result.verdict());
         assertEquals(70, result.airportMarginMin());
         assertEquals(210, result.samples().getLast().elapsedMinutes());
         verify(external).getForecastTemp(city.name(), START.toLocalDate());
@@ -80,26 +81,26 @@ class SimulationServiceTest {
         var route = route(10, null);
 
         // when
-        Executable create = () -> request(City.BUSAN, Mode.PICKUP_RETURN, route, null);
+        Executable create = () -> request(City.BUSAN, TravelMode.PICKUP_RETURN, route, null);
 
         // then
         assertThrows(IllegalArgumentException.class, create);
     }
 
     /** 각 이동은 20분이고 수령지 체류 시간만 달라지는 테스트 동선을 만든다. */
-    private Route route(int stay, Integer index) {
+    private SimulationRoute route(int stay, Integer index) {
         when(external.getRouteTime(1, 1, 2, 2)).thenReturn(new RouteInfo(20, false));
         when(external.getRouteTime(2, 2, 3, 3)).thenReturn(new RouteInfo(20, false));
         var stop = new Stop(new Location(2, 2), stay);
-        return new Route(new Itinerary(new Location(1, 1), List.of(stop), new Location(3, 3)), index);
+        return new SimulationRoute(new Itinerary(new Location(1, 1), List.of(stop), new Location(3, 3)), index);
     }
 
     /** 외기와 초기 온도를 같게 두어 시간 변화만 관찰한다. */
-    private SimulationRequest request(City city, Mode mode, Route route, Route before) {
+    private SimulationRequest request(City city, TravelMode mode, SimulationRoute route, SimulationRoute before) {
         when(external.getForecastTemp(city.name(), START.toLocalDate())).thenReturn(new WeatherInfo(5, true));
         var schedule = new AirportSchedule(START.plusHours(1), START.plusHours(2));
         return new SimulationRequest(city, mode, START, schedule, START.plusHours(3), 60,
-                mode == Mode.BRING_RETURN ? 60 : 0, new Conditions(5, 2, 8, 5, 0, 60),
+                mode == TravelMode.BRING_RETURN ? 60 : 0, new TemperatureConditions(5, 2, 8, 5, 0, 60),
                 new Purchases(BigDecimal.ZERO, BigDecimal.ZERO), route, before);
     }
 }
