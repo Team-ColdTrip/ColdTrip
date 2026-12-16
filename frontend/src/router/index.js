@@ -17,7 +17,7 @@ export default createRouter({
             path: '/simulator',
             component: () => import('../views/SimulatorView.vue'),
         },
-        placeholder('/my-trips', '내 안전 일정'),
+        { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
         placeholder('/hotplaces', '핫플레이스 · 현장 후기'),
         placeholder('/places/:placeId', '장소 상세 · 후기'),
         placeholder('/notices', '공지사항'),

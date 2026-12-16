@@ -1,15 +1,19 @@
 <script setup>
+import SaveTrip from '../components/SaveTrip.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import SimulationComparison from '../components/SimulationComparison.vue'
 import { useSimulator } from '../simulator/useSimulator.js'
 
-const { stay, report, busy, error, example, clearReport, compare } = useSimulator()
+const { stay, report, comparedRequest, busy, error, example, clearReport, compare } = useSimulator()
 </script>
 
 <template>
     <main class="min-h-screen bg-linear-to-b from-teal-50 to-white text-slate-900">
         <article class="mx-auto max-w-3xl px-5 py-10">
-            <RouterLink to="/" class="font-bold text-teal-800">← ColdTrip</RouterLink>
+            <nav class="flex items-center justify-between font-bold text-teal-800">
+                <RouterLink to="/">← ColdTrip</RouterLink>
+                <RouterLink to="/my-trips">내 안전 일정 →</RouterLink>
+            </nav>
             <h1 class="mt-10 text-3xl font-bold tracking-tight">체류 시간에 따른 온도 변화</h1>
             <p class="mt-3 text-slate-600">도쿄 예시 일정 · 12월 16일 현지 수령 · 13시 출발편</p>
             <form class="my-7 flex flex-wrap items-end gap-4 border-y border-teal-800/25 py-5" @submit.prevent="compare">
@@ -28,6 +32,7 @@ const { stay, report, busy, error, example, clearReport, compare } = useSimulato
                 <p v-if="example" class="mb-3 font-semibold text-teal-900">화면 예시 · 실제 계산 전입니다.</p>
                 <TemperatureCurve :samples="report.samples" :before="report.before.samples" />
                 <SimulationComparison :report="report" :stay="stay" />
+                <SaveTrip v-if="comparedRequest" :request="comparedRequest" />
             </section>
             <p class="mt-6 text-sm text-slate-600">보관 기준 2~8°C를 가정한 모의 계산입니다. 실제 보관은 제품별 안내를 따르세요.</p>
         </article>
