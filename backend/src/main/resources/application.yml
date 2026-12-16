@@ -1,4 +1,6 @@
 spring:
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   application:
     name: coldtrip
   config:
@@ -9,8 +11,18 @@ spring:
     password: ${MYSQL_PASSWORD:}
   data:
     redis:
-      host: 127.0.0.1
+      host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
+
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+coldtrip:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
 
 management:
   endpoint:
