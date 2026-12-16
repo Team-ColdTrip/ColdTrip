@@ -1,4 +1,5 @@
 <script setup>
+import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import SaveTrip from '../components/SaveTrip.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import SimulationComparison from '../components/SimulationComparison.vue'
@@ -30,6 +31,7 @@ const { stay, report, comparedRequest, busy, error, example, clearReport, compar
             <section v-if="report" aria-live="polite">
                 <p v-if="report.degradedMode || report.before.degradedMode" class="mb-4 text-amber-900">일부 데이터에 대체값을 사용했습니다.</p>
                 <p v-if="example" class="mb-3 font-semibold text-teal-900">화면 예시 · 실제 계산 전입니다.</p>
+                <AirportDeadlineNotice :report="report" />
                 <TemperatureCurve :samples="report.samples" :before="report.before.samples" />
                 <SimulationComparison :report="report" :stay="stay" />
                 <SaveTrip v-if="comparedRequest" :request="comparedRequest" />

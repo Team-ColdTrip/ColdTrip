@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import { useTrips } from '../simulator/useTrips.js'
 
@@ -136,6 +137,7 @@ onMounted(async () => {
                                 <div class="rounded-xl bg-slate-50 p-3"><dt class="text-xs text-slate-500">저장 버전</dt><dd class="mt-1 font-bold tabular-nums">v{{ selected.version }}</dd></div>
                             </dl>
                             <p v-if="selected.report.degradedMode" class="mt-4 text-sm text-amber-900">저장 당시 일부 데이터에 대체값을 사용했어요.</p>
+                            <AirportDeadlineNotice :report="selected.report" />
 
                             <div class="mt-6 min-w-0 border-t border-slate-100 pt-5">
                                 <h3 class="text-lg font-bold">저장 당시 온도 흐름</h3>
