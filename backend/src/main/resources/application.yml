@@ -56,8 +56,6 @@ spring:
   ai:
     model:
       chat: openai
-    retry:
-      max-attempts: 1
     openai:
       api-key: ${OPENAI_API_KEY:}
       base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
