@@ -28,7 +28,7 @@
 
 | 구분 | 기술 |
 | --- | --- |
-| **Backend** | Java 21 LTS, Spring Boot `4.2.0` (Gradle), MyBatis `4.1.0`, Spring AI `2.1.0` (`SimpleVectorStore` · OpenAI 호환), JWT, JUnit 6 |
+| **Backend** | Java 21 LTS, Spring Boot `4.2.0` (Gradle), MyBatis `4.1.0`, Spring AI `2.1.0` (`SimpleVectorStore` · OpenAI 호환), Spring Security JWT Bearer, JUnit 6 |
 | **Frontend** | Node `24 LTS`, Vue `3.5` (JavaScript), Vue Router, Pinia, Tailwind CSS, Leaflet + OpenStreetMap *(우선 적용)* |
 | **Database & Cache** | MySQL `8.4 LTS`, Redis `7.4` |
 | **Infra** | Docker |
@@ -56,6 +56,70 @@ Vite 개발 서버는 `/api`와 헬스 체크를 로컬 백엔드(기본 포트 
 | Compose 설정 | 저장소 루트 | `docker compose config --quiet` |
 
 `develop`을 대상으로 PR을 열거나 업데이트하면 GitHub Actions가 Java 21로 백엔드 `./gradlew check`를, Node 24로 프론트 `npm ci`, `npm run lint`, `npm run build`를 각각 실행합니다. 결과는 PR의 **Checks** 탭에서 확인할 수 있습니다.
+
+## 회원가입과 로그인
+
+인증 API 경로는 [Wiki](https://github.com/Team-ColdTrip/ColdTrip/wiki/역할-분담-및-일정)의 `/api/auth`를 사용합니다. 회원 정보는 `develop`의 기존 `member` 테이블에 저장합니다. 회원가입·로그인·내 정보·로그아웃의 요청 및 응답은 [Notion 회원·인증 명세](https://app.notion.com/p/43392ee4738f8169a622c0575a24e89a)를 기준으로 합니다. `.env`에 32바이트 이상의 무작위 `JWT_SECRET`을 지정한 뒤 서버를 시작합니다. 로컬 키를 생성하려면 `openssl rand -hex 32`를 사용할 수 있습니다.
+
+| 요청 | 요청 본문 | 응답 |
+| --- | --- | --- |
+| `POST /api/auth/signup` | `email`, `name`, `password` | `201`, 회원 정보 |
+| `POST /api/auth/login` | `email`, `password` | `200`, `data.accessToken`, `data.expiresAt` |
+| `GET /api/auth/me` | 없음 | `200`, 회원 정보 |
+| `PATCH /api/auth/me` | `name` | `200`, 수정된 회원 정보 |
+| `PATCH /api/auth/me/password` | `currentPassword`, `newPassword` | `204`, 모든 기존 JWT 무효화 |
+| `DELETE /api/auth/me` | 없음 | 인증 시점부터 5분 이내 요청 시 `204` |
+| `POST /api/auth/logout` | 없음 | `204` |
+
+내 정보와 로그아웃 API에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 토큰은 30분 유효하며 로그아웃 성공 시 클라이언트가 보관한 토큰을 지웁니다. 일반 로그아웃 후에도 발급된 토큰은 만료 시각까지 유효합니다. 탈퇴한 계정의 토큰은 요청 시 거절됩니다. 탈퇴 시 연결된 일정과 게시글 등은 기존 DB 외래 키 정책에 따라 삭제됩니다. Vue는 로그인 응답을 탭별 `sessionStorage`에 저장하고 만료되면 삭제합니다. 일반 로그인은 `/account`로 이동하고, `/explore` 또는 `/simulator`에서 로그인 화면으로 이동한 경우 같은 탭에서 기존 경로로 돌아갑니다. 편집 중인 입력값 자체는 저장하지 않습니다.
+
+회원가입 화면에서 비밀번호 일치 여부를 확인합니다. 서버에는 비밀번호를 한 번만 보내며 8자 이상, UTF-8 기준 72바이트 이하로 제한합니다. 소셜 회원의 이메일은 `null`일 수 있습니다.
+
+### 비밀번호 변경
+
+이메일로 로그인한 뒤 `/account`에서 현재 비밀번호와 새 비밀번호, 새 비밀번호 확인을 입력합니다. 서버는 Bearer JWT로 본인을 식별하고 BCrypt로 현재 비밀번호를 확인합니다. 새 비밀번호는 가입 조건을 만족하고 현재 값과 달라야 합니다. 입력 오류는 `400`, 인증 실패는 `401`, 소셜 계정 요청은 `403`입니다.
+
+변경 시 `member.auth_version`이 증가해 이전 JWT는 다음 요청부터 거절됩니다. 기존 JWT에 `ver`가 없으면 버전 0으로 취급합니다. 변경한 탭은 로그인 화면으로 이동합니다. 비밀번호를 잊었을 때 이메일로 복구하는 API-22·23은 제공하지 않습니다.
+
+### 기존 DB 이전
+
+아래 마이그레이션은 기존 `member` 테이블에 적용합니다. 기존 회원 ID와 외래 키는 그대로 사용합니다. 이미 적용한 단계는 건너뜁니다.
+
+새 MySQL 볼륨에는 Compose가 회원 테이블을 자동으로 생성합니다. 기존 `develop` DB에 소셜 로그인 컬럼이 없다면 저장소 루트에서 아래 마이그레이션을 한 번 실행합니다. 이메일 회원과 회원을 참조하는 일정 데이터의 ID는 유지됩니다.
+
+```sh
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < docker/mysql/migrations/001-member-social-login.sql
+```
+
+빈 DB는 `docker/mysql/init.sql`을 적용하면 됩니다. 새로 만든 DB에는 001~003을 실행하지 않습니다.
+
+기존 `member` 테이블의 이름 컬럼이 40자라면 아래 마이그레이션을 적용합니다. 이름을 50자까지 저장할 수 있도록 컬럼을 확장합니다.
+
+```sh
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < docker/mysql/migrations/002-member-nickname-length.sql
+```
+
+비밀번호 변경 이후 기존 JWT를 무효화하는 데 필요한 `auth_version` 컬럼이 없다면 003을 한 번 적용합니다.
+
+```sh
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < docker/mysql/migrations/003-member-password-change.sql
+```
+
+### 소셜 로그인 설정
+
+`.env`에 제공자별 키를 설정하고 백엔드를 재시작합니다. 연결할 제공자만 설정해도 됩니다.
+
+| 제공자 | 환경변수 | 개발용 콜백 URI |
+| --- | --- | --- |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `http://localhost:5173/api/auth/social/google/callback` |
+| 카카오 | `KAKAO_CLIENT_ID` (REST API 키), `KAKAO_CLIENT_SECRET` (Client Secret 사용 시) | `http://localhost:5173/api/auth/social/kakao/callback` |
+| 네이버 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | `http://localhost:5173/api/auth/social/naver/callback` |
+
+각 제공자 콘솔에서 콜백 URI를 등록합니다. 카카오와 네이버에서 이름 또는 닉네임을 받으려면 앱 설정에서 해당 프로필 항목을 활성화합니다. 프로필 이름을 받지 못하면 기본 이름은 ‘여행자’입니다. [Google 설정](https://developers.google.com/identity/protocols/oauth2/web-server) · [카카오 설정](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite) · [네이버 설정](https://developers.naver.com/docs/login/devguide)
+
+소셜 인증은 동일 브라우저에서 `GET /api/auth/csrf`로 CSRF 토큰을 받고, 그 헤더와 세션 쿠키를 사용해 `POST /api/auth/social/{provider}/start`를 호출하는 순서로 시작합니다. 응답의 `data.authorizationUrl`로 이동하면 제공자가 콜백으로 돌아옵니다. 성공 시 백엔드는 `/login#socialCode=...`로 이동시킵니다. 클라이언트는 프래그먼트를 읽어 주소에서 지우고, 같은 세션의 CSRF 토큰과 함께 `POST /api/auth/social/exchange`에 `{"code":"..."}`를 보냅니다. 교환값은 1분 안에 한 번 사용할 수 있고 이메일 로그인과 같은 JWT 응답이 돌아옵니다. 회원 API의 인증은 Bearer 토큰으로 처리하고, 임시 세션은 소셜 인증 왕복에 사용합니다.
+
+브라우저에서 여는 주소와 `COLDTRIP_PUBLIC_ORIGIN`을 동일하게 맞춥니다. Vite 포트가 바뀌거나 `127.0.0.1`로 접속한다면 콜백 URI도 함께 수정합니다. 배포 시에는 HTTPS 공개 주소를 지정하고 `COLDTRIP_SECURE_COOKIE=true`를 설정합니다. 동일한 공개 주소에서 `/api/**`는 백엔드로 연결하고 `/login`, `/signup`, `/account`는 Vue 라우터가 처리하도록 구성합니다.
 
 ## 👥 팀원 & 역할 분담
 
