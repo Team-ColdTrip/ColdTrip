@@ -153,3 +153,22 @@ test('삭제 뒤 늦게 도착한 상세 응답은 목록과 선택 상태를 �
     assert.equal(view.selected.value, null)
     assert.equal(view.trips.value.length, 0)
 })
+
+test('인증이 필요하면 로그인 상태를 세우고 다음 조회를 시작하면 지운다', async t => {
+    setActivePinia(createPinia())
+    const view = useTrips()
+    let attempts = 0
+    t.mock.method(apiClient, 'get', async () => {
+        attempts += 1
+        if (attempts === 1) throw { response: { status: 401 } }
+        return response([])
+    })
+
+    await view.loadTrips()
+    assert.equal(view.needsLogin.value, true)
+    assert.equal(view.error.value, '로그인 후 다시 시도해 주세요.')
+
+    await view.loadTrips()
+    assert.equal(view.needsLogin.value, false)
+    assert.equal(view.error.value, '')
+})
