@@ -1,13 +1,10 @@
 import { apiClient } from './client.js'
 
-export async function searchPlaces(query, signal) {
+export async function searchPlaces(query, signal, onResults) {
     const params = { q: query }
-    const results = await Promise.allSettled([
-        apiClient.get('/places', { params, signal }),
-        apiClient.get('/places/autocomplete', { params, signal }),
-    ])
-    return {
-        places: results.flatMap((result) => result.status === 'fulfilled' ? result.value.data.data : []),
-        incomplete: results.some((result) => result.status === 'rejected'),
-    }
+    const results = await Promise.allSettled(['/places', '/places/autocomplete'].map(async (path) => {
+        const response = await apiClient.get(path, { params, signal })
+        onResults(response.data.data)
+    }))
+    return { incomplete: results.some((result) => result.status === 'rejected') }
 }
