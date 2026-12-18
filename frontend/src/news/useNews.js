@@ -1,8 +1,8 @@
-import { ref } from 'vue'
+import { isRef, ref, toValue, watch } from 'vue'
 import { listNews } from '../api/news.js'
 
 export function useNews(initialCity = '') {
-    const cityCode = ref(initialCity)
+    const cityCode = ref(toValue(initialCity) ?? '')
     const items = ref([])
     const loading = ref(false)
     const error = ref('')
@@ -14,6 +14,14 @@ export function useNews(initialCity = '') {
         pending?.abort()
         pending = undefined
         loading.value = false
+    }
+
+    // 부모가 넘긴 도시가 바뀌면 수동 선택값도 새 도시로 맞추고 목록을 다시 불러온다.
+    if (isRef(initialCity) || typeof initialCity === 'function') {
+        watch(initialCity, value => {
+            cityCode.value = value ?? ''
+            load()
+        }, { flush: 'sync' })
     }
 
     async function load() {

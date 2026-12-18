@@ -1,11 +1,11 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, toRef } from 'vue'
 import { useNews } from './useNews.js'
 
 const props = defineProps({
     cityCode: { type: String, default: '' },
 })
-const { cityCode, items, loading, error, load, cancel } = useNews(props.cityCode)
+const { cityCode, items, loading, error, load, cancel } = useNews(toRef(props, 'cityCode'))
 const cities = [
     { value: '', label: '전체' },
     { value: 'BUSAN', label: '부산' },

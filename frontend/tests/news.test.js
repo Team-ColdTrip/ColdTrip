@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createPinia, setActivePinia } from 'pinia'
+import { ref } from 'vue'
 import { apiClient } from '../src/api/client.js'
 import { useAuthStore } from '../src/stores/auth.js'
 import { useNews } from '../src/news/useNews.js'
@@ -77,6 +78,30 @@ test('도시를 빠르게 바꾸면 이전 요청을 취소하고 새 응답만 
     first.resolve(response([{ id: 1, title: '부산', url: 'https://www.gov.uk/busan', source: 'GOV.UK' }]))
     assert.equal(await firstLoad, false)
     assert.deepEqual(news.items.value, newest)
+})
+
+test('부모의 도시가 바뀌면 목록을 새 도시로 다시 불러온다', async t => {
+    setActivePinia(createPinia())
+    useAuthStore().accessToken = 'news-token'
+    const parentCity = ref('BUSAN')
+    const get = t.mock.method(apiClient, 'get', async (_, config) => response([{
+        id: config.params.cityCode === 'BUSAN' ? 1 : 2,
+        title: config.params.cityCode,
+        url: 'https://www.gov.uk/news',
+        source: 'GOV.UK',
+    }]))
+    const news = useNews(parentCity)
+
+    await news.load()
+    assert.equal(news.items.value[0].title, 'BUSAN')
+
+    parentCity.value = 'TOKYO'
+    for (let turn = 0; turn < 6; turn += 1) await Promise.resolve()
+
+    assert.equal(get.mock.callCount(), 2)
+    assert.deepEqual(get.mock.calls[1].arguments[1].params, { limit: 5, cityCode: 'TOKYO' })
+    assert.equal(news.cityCode.value, 'TOKYO')
+    assert.equal(news.items.value[0].title, 'TOKYO')
 })
 
 test('서버가 배열이 아닌 응답을 보내면 빈 목록과 오류를 표시한다', async t => {
