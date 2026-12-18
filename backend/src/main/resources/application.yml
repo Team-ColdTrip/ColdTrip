@@ -30,15 +30,39 @@ mybatis:
     map-underscore-to-camel-case: true
 
 coldtrip:
+  tour-api:
+    api-key: ${TOUR_API_KEY:}
+  geoapify:
+    api-key: ${GEOAPIFY_API_KEY:}
   security:
     jwt:
       secret: ${JWT_SECRET:}
+  oauth:
+    public-origin: ${COLDTRIP_PUBLIC_ORIGIN:http://localhost:5173}
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+    kakao:
+      client-id: ${KAKAO_CLIENT_ID:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}
+    naver:
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
 
 management:
   endpoint:
     health:
       probes:
         enabled: true
+
+server:
+  servlet:
+    session:
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COLDTRIP_SECURE_COOKIE:false}
 
 # API 문서는 로컬 swagger 프로필에서만 활성화한다.
 springdoc:

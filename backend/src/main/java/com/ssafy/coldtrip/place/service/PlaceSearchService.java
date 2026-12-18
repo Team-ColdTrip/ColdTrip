@@ -1,0 +1,229 @@
+package com.ssafy.coldtrip.place.service;
+
+import java.text.Normalizer;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient;
+import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
+import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
+import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.PlaceReference;
+import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class PlaceSearchService {
+    private static final Pattern HAKATA_STATION_ROAD = Pattern.compile("博多駅中央街([0-9０-９]+)号線");
+    private static final Pattern SEARCH_SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern TITLE_SEPARATOR = Pattern.compile("[;,]");
+    private static final Map<String, DomesticRegion> DOMESTIC_REGIONS = Map.ofEntries(
+            Map.entry("SEOUL", new DomesticRegion(11, "서울")), Map.entry("BUSAN", new DomesticRegion(26, "부산")),
+            Map.entry("DAEGU", new DomesticRegion(27, "대구")), Map.entry("INCHEON", new DomesticRegion(28, "인천")),
+            Map.entry("GWANGJU", new DomesticRegion(29, "광주")), Map.entry("DAEJEON", new DomesticRegion(30, "대전")),
+            Map.entry("ULSAN", new DomesticRegion(31, "울산")), Map.entry("SEJONG", new DomesticRegion(36, "세종")),
+            Map.entry("GYEONGGI", new DomesticRegion(41, "경기")), Map.entry("CHUNGBUK", new DomesticRegion(43, "충청북도")),
+            Map.entry("CHUNGNAM", new DomesticRegion(44, "충청남도")), Map.entry("JEONNAM", new DomesticRegion(46, "전라남도")),
+            Map.entry("GYEONGBUK", new DomesticRegion(47, "경상북도")), Map.entry("GYEONGNAM", new DomesticRegion(48, "경상남도")),
+            Map.entry("JEJU", new DomesticRegion(50, "제주")), Map.entry("GANGWON", new DomesticRegion(51, "강원")),
+            Map.entry("JEONBUK", new DomesticRegion(52, "전북|전라북도")));
+
+    private final TourApiPlaceClient tourApi;
+    private final GeoapifyPlaceClient geoapify;
+    private final WikipediaPlaceClient wikipedia;
+
+    public PlaceSearchService(TourApiPlaceClient tourApi, GeoapifyPlaceClient geoapify, WikipediaPlaceClient wikipedia) {
+        this.tourApi = tourApi;
+        this.geoapify = geoapify;
+        this.wikipedia = wikipedia;
+    }
+
+    public List<PlaceSearchResult> local(String city, Integer contentType, String query) {
+        String cityCode = city == null ? null : city.strip().toUpperCase(Locale.ROOT);
+        if (cityCode != null && !cityCode.matches("[A-Z][A-Z0-9_]{1,15}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색 지역을 확인해 주세요.");
+        }
+        if (contentType != null && (contentType < 1 || contentType > 65535)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "관광 유형을 확인해 주세요.");
+        }
+        String searchTerm = query == null ? null : validateQuery(query, 1);
+        DomesticRegion region = cityCode == null ? null : DOMESTIC_REGIONS.get(cityCode);
+        if (cityCode != null && region == null) {
+            return List.of();
+        }
+        List<PlaceSearchResult> tourPlaces = tourApi.search(region == null ? null : region.code(), contentType, searchTerm);
+        if (searchTerm == null || contentType != null || tourPlaces.stream().anyMatch(titleMatch(searchTerm))) {
+            return tourPlaces;
+        }
+
+        Predicate<PlaceSearchResult> inRegion = place -> region == null || region.contains(place.address());
+        List<PlaceSearchResult> supplemental = findDomesticMatches(searchTerm, inRegion);
+        return Stream.concat(supplemental.stream(), tourPlaces.stream()).limit(30).toList();
+    }
+
+    private List<PlaceSearchResult> findDomesticMatches(String searchTerm, Predicate<PlaceSearchResult> inRegion) {
+        List<PlaceSearchResult> candidates;
+        try {
+            candidates = geoapify.searchDomestic(searchTerm).stream().filter(inRegion).toList();
+        } catch (ResponseStatusException exception) {
+            return List.of();
+        }
+
+        Predicate<PlaceSearchResult> matchesName = titleMatch(searchTerm);
+        List<PlaceSearchResult> stations = findVerifiedRailways(searchTerm, candidates, inRegion, matchesName);
+        return stations.isEmpty() ? candidates.stream().filter(matchesName).toList() : stations;
+    }
+
+    private List<PlaceSearchResult> findVerifiedRailways(String searchTerm, List<PlaceSearchResult> candidates,
+            Predicate<PlaceSearchResult> inRegion, Predicate<PlaceSearchResult> matchesName) {
+        if (searchTerm.length() < 2 || !searchTerm.endsWith("역")) {
+            return List.of();
+        }
+
+        Predicate<PlaceSearchResult> matchesRailway = matchesName.or(titleMatch(searchTerm.substring(0,
+                searchTerm.length() - 1)));
+        return candidates.stream().filter(matchesRailway).findFirst()
+                .map(origin -> searchRailwaysNear(origin, inRegion.and(matchesRailway), searchTerm))
+                .orElseGet(List::of);
+    }
+
+    private List<PlaceSearchResult> searchRailwaysNear(PlaceSearchResult origin,
+            Predicate<PlaceSearchResult> matchesRailway, String searchTerm) {
+        try {
+            return geoapify.findRailwaysNear(origin.lat(), origin.lng()).stream()
+                    .filter(matchesRailway).map(place -> renamePlace(place, searchTerm)).toList();
+        } catch (ResponseStatusException exception) {
+            return List.of();
+        }
+    }
+
+    public List<PlaceSearchResult> worldwide(String query) {
+        String searchTerm = validateQuery(query, 2);
+        List<PlaceSearchResult> places = geoapify.search(searchTerm);
+        if (searchTerm.codePoints().anyMatch(character -> Character.UnicodeScript.of(character)
+                == Character.UnicodeScript.HANGUL)) {
+            places = prioritizeKoreanSearch(places, searchTerm);
+        }
+        return places.stream().map(PlaceSearchService::localizeFukuokaAddress).toList();
+    }
+
+    private List<PlaceSearchResult> prioritizeKoreanSearch(List<PlaceSearchResult> original, String searchTerm) {
+        Predicate<PlaceSearchResult> matchesKorean = titleMatch(searchTerm);
+        if (original.stream().anyMatch(matchesKorean)) {
+            return original.stream().sorted(Comparator.comparing(matchesKorean.negate()::test)).toList();
+        }
+        return wikipedia.findPlace(searchTerm)
+                .map(reference -> searchNearReference(reference, matchesKorean))
+                .filter(places -> !places.isEmpty())
+                .orElse(original);
+    }
+
+    private List<PlaceSearchResult> searchNearReference(PlaceReference reference,
+            Predicate<PlaceSearchResult> matchesKorean) {
+        Predicate<PlaceSearchResult> matchesName = matchesKorean.or(titleMatch(reference.koreanTitle()))
+                .or(titleMatch(reference.title()));
+        List<PlaceSearchResult> candidates = nearbyCandidates(reference, matchesName);
+        if (candidates.stream().noneMatch(matchesName)) {
+            return List.of();
+        }
+        return candidates.stream()
+                .sorted(Comparator.comparing(matchesName.negate()::test)
+                        .thenComparingDouble(place -> distanceFromReference(place, reference)))
+                .map(place -> localizeReferenceTitle(place, reference))
+                .toList();
+    }
+
+    private List<PlaceSearchResult> nearbyCandidates(PlaceReference reference, Predicate<PlaceSearchResult> matchesName) {
+        List<PlaceSearchResult> autocomplete;
+        try {
+            autocomplete = geoapify.searchNear(reference.title(), reference.latitude(), reference.longitude());
+        } catch (ResponseStatusException exception) {
+            return List.of();
+        }
+        if (autocomplete.stream().anyMatch(matchesName)) {
+            return autocomplete;
+        }
+        try {
+            List<PlaceSearchResult> geocoded = geoapify.geocodeNear(reference.title(), reference.latitude(),
+                    reference.longitude());
+            return autocomplete.isEmpty() || geocoded.stream().anyMatch(matchesName) ? geocoded : autocomplete;
+        } catch (ResponseStatusException exception) {
+            return autocomplete;
+        }
+    }
+
+    private static double distanceFromReference(PlaceSearchResult place, PlaceReference reference) {
+        double latitude = place.lat() - reference.latitude();
+        double longitude = (place.lng() - reference.longitude()) * Math.cos(Math.toRadians(reference.latitude()));
+        return latitude * latitude + longitude * longitude;
+    }
+
+    private static Predicate<PlaceSearchResult> titleMatch(String query) {
+        String normalizedQuery = compactName(query);
+        return place -> TITLE_SEPARATOR.splitAsStream(place.title())
+                .map(PlaceSearchService::compactName).anyMatch(normalizedQuery::equals);
+    }
+
+    private static String compactName(String value) {
+        return SEARCH_SPACES.matcher(Normalizer.normalize(value, Normalizer.Form.NFKC))
+                .replaceAll("").toLowerCase(Locale.ROOT);
+    }
+
+    private static PlaceSearchResult localizeReferenceTitle(PlaceSearchResult place, PlaceReference reference) {
+        String originalTitle = place.title();
+        if (!compactName(reference.title()).equals(compactName(originalTitle))) {
+            return place;
+        }
+        return renamePlace(place, reference.koreanTitle());
+    }
+
+    private static PlaceSearchResult renamePlace(PlaceSearchResult place, String title) {
+        String originalTitle = place.title();
+        String address = place.address();
+        if (address != null && (address.equals(originalTitle) || address.startsWith(originalTitle + ","))) {
+            address = title + address.substring(originalTitle.length());
+        }
+        return withDisplayText(place, title, address);
+    }
+
+    private static PlaceSearchResult localizeFukuokaAddress(PlaceSearchResult place) {
+        if (place.address() == null) {
+            return place;
+        }
+        String address = HAKATA_STATION_ROAD.matcher(place.address()).replaceAll(match ->
+                "하카타역 주오가이 " + Normalizer.normalize(match.group(1), Normalizer.Form.NFKC) + "호선");
+        address = address.replace("半道橋ランプ入口", "한미치바시 램프 입구")
+                .replace("Fukuoka Prefecture", "후쿠오카현");
+        return address.equals(place.address()) ? place : withDisplayText(place, place.title(), address);
+    }
+
+    private static PlaceSearchResult withDisplayText(PlaceSearchResult place, String title, String address) {
+        return new PlaceSearchResult(place.placeId(), title, place.category(), place.lat(), place.lng(), place.source(),
+                address, place.externalId());
+    }
+
+    private static String validateQuery(String query, int minLength) {
+        String value = query.strip();
+        int length = value.codePointCount(0, value.length());
+        if (length < minLength || length > 120 || value.codePoints().anyMatch(Character::isISOControl)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색어 길이와 형식을 확인해 주세요.");
+        }
+        return value;
+    }
+
+    private record DomesticRegion(int code, Pattern addressPattern) {
+        DomesticRegion(int code, String areaName) {
+            this(code, Pattern.compile(", (?:" + areaName + ")(?:특별시|광역시|특별자치시|특별자치도|도)?,"));
+        }
+
+        boolean contains(String address) {
+            return address != null && addressPattern.matcher(address).find();
+        }
+    }
+}

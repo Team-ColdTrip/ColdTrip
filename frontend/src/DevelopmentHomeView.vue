@@ -1,5 +1,9 @@
 <script setup>
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useAuthStore } from './stores/auth.js'
+
+const account = useAuthStore()
 
 const checking = ref(false)
 const message = ref('')
@@ -23,9 +27,12 @@ async function checkBackend() {
 </script>
 
 <template>
-    <main>
+    <main class="development-home">
         <h1>ColdTrip</h1>
-        <button type="button" :disabled="checking" @click="checkBackend">
+        <RouterLink :to="account.profile ? '/account' : '/login'" class="outline-button">
+            {{ account.profile ? '내 정보' : '로그인하고 시작하기' }}
+        </RouterLink>
+        <button class="outline-button" type="button" :disabled="checking" @click="checkBackend">
             {{ checking ? '연결 확인 중…' : '백엔드 연결 확인' }}
         </button>
         <p v-if="message" role="status">{{ message }}</p>
