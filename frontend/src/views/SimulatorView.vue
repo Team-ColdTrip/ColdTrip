@@ -1,11 +1,16 @@
 <script setup>
+import { computed } from 'vue'
 import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
+import RouteCoach from '../components/RouteCoach.vue'
 import SaveTrip from '../components/SaveTrip.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import SimulationComparison from '../components/SimulationComparison.vue'
 import { useSimulator } from '../simulator/useSimulator.js'
 
-const { stay, report, comparedRequest, busy, error, example, clearReport, compare } = useSimulator()
+const { stay, report, comparedRequest, busy, error, example, scenario, clearReport,
+    compare, loadTokyoExample, loadBusanExample, applyAlternative } = useSimulator()
+const busan = computed(() => scenario.value === 'BUSAN')
+const beforeStay = computed(() => busan.value ? 80 : 60)
 </script>
 
 <template>
@@ -15,10 +20,14 @@ const { stay, report, comparedRequest, busy, error, example, clearReport, compar
                 <RouterLink to="/">← ColdTrip</RouterLink>
                 <RouterLink to="/my-trips">내 안전 일정 →</RouterLink>
             </nav>
-            <h1 class="mt-10 text-3xl font-bold tracking-tight">체류 시간에 따른 온도 변화</h1>
-            <p class="mt-3 text-slate-600">도쿄 예시 일정 · 12월 16일 현지 수령 · 13시 출발편</p>
+            <h1 class="mt-10 text-3xl font-bold tracking-tight">{{ busan ? '부산 실내 대안 비교' : '체류 시간에 따른 온도 변화' }}</h1>
+            <p class="mt-3 text-slate-600">{{ busan ? '부산 예시 일정 · 해운대 야외 체류를 실내 장소로 교체' : '도쿄 예시 일정 · 12월 16일 현지 수령 · 13시 출발편' }}</p>
+            <div class="mt-5 flex flex-wrap gap-2" aria-label="예시 시나리오">
+                <button type="button" class="rounded-lg border px-3 py-1.5 text-sm font-bold" :class="busan ? 'border-slate-300 bg-white' : 'border-teal-800 bg-teal-800 text-white'" :aria-pressed="!busan" @click="loadTokyoExample">도쿄 온도 비교</button>
+                <button type="button" class="rounded-lg border px-3 py-1.5 text-sm font-bold" :class="busan ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-white'" :aria-pressed="busan" @click="loadBusanExample">부산 실내 대안</button>
+            </div>
             <form class="my-7 flex flex-wrap items-end gap-4 border-y border-teal-800/25 py-5" @submit.prevent="compare">
-                <label>기존 60분에서
+                <label>기존 {{ beforeStay }}분에서
                     <input v-model.number="stay" type="number" min="1" max="120" required
                         class="w-20 rounded border bg-white p-2 text-center font-bold"
                         :disabled="busy" @input="clearReport"> 분으로 변경
@@ -33,9 +42,10 @@ const { stay, report, comparedRequest, busy, error, example, clearReport, compar
                 <p v-if="example" class="mb-3 font-semibold text-teal-900">화면 예시 · 실제 계산 전입니다.</p>
                 <AirportDeadlineNotice :report="report" />
                 <TemperatureCurve :samples="report.samples" :before="report.before.samples" />
-                <SimulationComparison :report="report" :stay="stay" />
+                <SimulationComparison :report="report" :stay="stay" :before-label="'기존 ' + beforeStay + '분'" />
                 <SaveTrip v-if="comparedRequest" :request="comparedRequest" />
             </section>
+            <RouteCoach v-if="busan" @apply="applyAlternative" />
             <p class="mt-6 text-sm text-slate-600">보관 기준 2~8°C를 가정한 모의 계산입니다. 실제 보관은 제품별 안내를 따르세요.</p>
         </article>
     </main>

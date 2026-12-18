@@ -1,0 +1,24 @@
+spring:
+  config:
+    activate:
+      on-profile: ai-live
+  ai:
+    model:
+      chat: openai
+      embedding: openai
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
+      timeout: 8s
+      max-retries: 0
+      chat:
+        model: ${OPENAI_CHAT_MODEL:gpt-5-mini}
+      embedding:
+        options:
+          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+
+coldtrip:
+  ai:
+    retrieval: vector
+  route-coach:
+    timeout: 10s
