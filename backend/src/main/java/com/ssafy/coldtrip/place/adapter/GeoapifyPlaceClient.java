@@ -40,22 +40,46 @@ public class GeoapifyPlaceClient {
     }
 
     public List<PlaceSearchResult> search(String query) {
-        return search("/v1/geocode/autocomplete", query, Optional.empty());
+        return search("/v1/geocode/autocomplete", query, Optional.empty(), false);
+    }
+
+    public List<PlaceSearchResult> searchDomestic(String query) {
+        return search("/v1/geocode/search", query, Optional.of("countrycode:kr"), true);
     }
 
     public List<PlaceSearchResult> searchNear(String query, double latitude, double longitude) {
-        return search("/v1/geocode/autocomplete", query, nearbyFilter(latitude, longitude));
+        return search("/v1/geocode/autocomplete", query, nearbyFilter(latitude, longitude), false);
     }
 
     public List<PlaceSearchResult> geocodeNear(String query, double latitude, double longitude) {
-        return search("/v1/geocode/search", query, nearbyFilter(latitude, longitude));
+        return search("/v1/geocode/search", query, nearbyFilter(latitude, longitude), false);
     }
 
     private static Optional<String> nearbyFilter(double latitude, double longitude) {
         return Optional.of("circle:" + longitude + "," + latitude + ",3000");
     }
 
-    private List<PlaceSearchResult> search(String operation, String query, Optional<String> filter) {
+    public List<PlaceSearchResult> findRailwaysNear(double latitude, double longitude) {
+        String location = longitude + "," + latitude;
+        JsonNode response;
+        try {
+            response = http.get().uri("/v2/places?categories=public_transport.train&filter={filter}"
+                            + "&bias={bias}&limit=6&lang=ko&apiKey={key}",
+                            "circle:" + location + ",600", "proximity:" + location, apiKey)
+                    .retrieve().body(JsonNode.class);
+        } catch (RestClientException exception) {
+            throw unavailable();
+        }
+        if (response == null || !response.path("features").isArray()) throw unavailable();
+
+        var results = new ArrayList<PlaceSearchResult>();
+        for (JsonNode feature : response.path("features")) {
+            addPlace(results, feature.path("properties"), true);
+        }
+        return results;
+    }
+
+    private List<PlaceSearchResult> search(String operation, String query, Optional<String> filter, boolean domestic) {
         if (apiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "해외 장소 검색이 설정되지 않았어요.");
         }
@@ -77,19 +101,24 @@ public class GeoapifyPlaceClient {
 
         var results = new ArrayList<PlaceSearchResult>();
         for (JsonNode result : response.path("results")) {
-            String address = result.path("formatted").asString("");
-            String name = result.path("name").asString("");
-            String id = result.path("place_id").asString("");
-            double lat = result.path("lat").asDouble(Double.NaN);
-            double lng = result.path("lon").asDouble(Double.NaN);
-            if (!"kr".equalsIgnoreCase(result.path("country_code").asString(""))
-                    && !id.isBlank() && !address.isBlank() && Double.isFinite(lat) && Double.isFinite(lng)
-                    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-                results.add(new PlaceSearchResult(null, name.isBlank() ? address : name,
-                        null, lat, lng, "GEOAPIFY", address, id));
-            }
+            addPlace(results, result, domestic);
         }
         return results;
+    }
+
+    private static void addPlace(List<PlaceSearchResult> results, JsonNode result, boolean domestic) {
+        boolean inKorea = "kr".equalsIgnoreCase(result.path("country_code").asString(""));
+        if (inKorea != domestic) return;
+
+        String address = result.path("formatted").asString("");
+        String name = result.path("name").asString("");
+        String id = result.path("place_id").asString("");
+        double lat = result.path("lat").asDouble(Double.NaN);
+        double lng = result.path("lon").asDouble(Double.NaN);
+        if (!id.isBlank() && !address.isBlank() && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+            results.add(new PlaceSearchResult(null, name.isBlank() ? address : name,
+                    null, lat, lng, "GEOAPIFY", address, id));
+        }
     }
 
     private static ResponseStatusException unavailable() {

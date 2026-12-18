@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
@@ -22,12 +23,16 @@ public class PlaceSearchService {
     private static final Pattern HAKATA_STATION_ROAD = Pattern.compile("博多駅中央街([0-9０-９]+)号線");
     private static final Pattern SEARCH_SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern TITLE_SEPARATOR = Pattern.compile("[;,]");
-    private static final Map<String, Integer> TOUR_REGION_CODES = Map.ofEntries(
-            Map.entry("SEOUL", 11), Map.entry("BUSAN", 26), Map.entry("DAEGU", 27), Map.entry("INCHEON", 28),
-            Map.entry("GWANGJU", 29), Map.entry("DAEJEON", 30), Map.entry("ULSAN", 31), Map.entry("SEJONG", 36),
-            Map.entry("GYEONGGI", 41), Map.entry("CHUNGBUK", 43), Map.entry("CHUNGNAM", 44), Map.entry("JEONNAM", 46),
-            Map.entry("GYEONGBUK", 47), Map.entry("GYEONGNAM", 48), Map.entry("JEJU", 50), Map.entry("GANGWON", 51),
-            Map.entry("JEONBUK", 52));
+    private static final Map<String, DomesticRegion> DOMESTIC_REGIONS = Map.ofEntries(
+            Map.entry("SEOUL", new DomesticRegion(11, "서울")), Map.entry("BUSAN", new DomesticRegion(26, "부산")),
+            Map.entry("DAEGU", new DomesticRegion(27, "대구")), Map.entry("INCHEON", new DomesticRegion(28, "인천")),
+            Map.entry("GWANGJU", new DomesticRegion(29, "광주")), Map.entry("DAEJEON", new DomesticRegion(30, "대전")),
+            Map.entry("ULSAN", new DomesticRegion(31, "울산")), Map.entry("SEJONG", new DomesticRegion(36, "세종")),
+            Map.entry("GYEONGGI", new DomesticRegion(41, "경기")), Map.entry("CHUNGBUK", new DomesticRegion(43, "충청북도")),
+            Map.entry("CHUNGNAM", new DomesticRegion(44, "충청남도")), Map.entry("JEONNAM", new DomesticRegion(46, "전라남도")),
+            Map.entry("GYEONGBUK", new DomesticRegion(47, "경상북도")), Map.entry("GYEONGNAM", new DomesticRegion(48, "경상남도")),
+            Map.entry("JEJU", new DomesticRegion(50, "제주")), Map.entry("GANGWON", new DomesticRegion(51, "강원")),
+            Map.entry("JEONBUK", new DomesticRegion(52, "전북|전라북도")));
 
     private final TourApiPlaceClient tourApi;
     private final GeoapifyPlaceClient geoapify;
@@ -48,11 +53,46 @@ public class PlaceSearchService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "관광 유형을 확인해 주세요.");
         }
         String searchTerm = query == null ? null : validateQuery(query, 1);
-        Integer regionCode = cityCode == null ? null : TOUR_REGION_CODES.get(cityCode);
-        if (cityCode != null && regionCode == null) {
+        DomesticRegion region = cityCode == null ? null : DOMESTIC_REGIONS.get(cityCode);
+        if (cityCode != null && region == null) {
             return List.of();
         }
-        return tourApi.search(regionCode, contentType, searchTerm);
+        List<PlaceSearchResult> tourPlaces = tourApi.search(region == null ? null : region.code(), contentType, searchTerm);
+        if (searchTerm == null || contentType != null || tourPlaces.stream().anyMatch(titleMatch(searchTerm))) {
+            return tourPlaces;
+        }
+
+        Predicate<PlaceSearchResult> inRegion = place -> region == null || region.contains(place.address());
+        List<PlaceSearchResult> supplemental = findDomesticMatches(searchTerm, inRegion);
+        return Stream.concat(supplemental.stream(), tourPlaces.stream()).limit(30).toList();
+    }
+
+    private List<PlaceSearchResult> findDomesticMatches(String searchTerm, Predicate<PlaceSearchResult> inRegion) {
+        List<PlaceSearchResult> candidates;
+        try {
+            candidates = geoapify.searchDomestic(searchTerm).stream().filter(inRegion).toList();
+        } catch (ResponseStatusException exception) {
+            return List.of();
+        }
+
+        Predicate<PlaceSearchResult> matchesName = titleMatch(searchTerm);
+        if (searchTerm.endsWith("역")) {
+            Predicate<PlaceSearchResult> matchesRailway = matchesName.or(titleMatch(searchTerm.substring(0,
+                    searchTerm.length() - 1)));
+            var anchor = candidates.stream().filter(matchesRailway).findFirst();
+            if (anchor.isPresent()) {
+                try {
+                    var origin = anchor.get();
+                    List<PlaceSearchResult> stations = geoapify.findRailwaysNear(origin.lat(), origin.lng()).stream()
+                            .filter(inRegion).filter(matchesRailway)
+                            .map(place -> renamePlace(place, searchTerm)).toList();
+                    if (!stations.isEmpty()) return stations;
+                } catch (ResponseStatusException exception) {
+                    return candidates.stream().filter(matchesName).toList();
+                }
+            }
+        }
+        return candidates.stream().filter(matchesName).toList();
     }
 
     public List<PlaceSearchResult> worldwide(String query) {
@@ -129,7 +169,11 @@ public class PlaceSearchService {
         if (!compactName(reference.title()).equals(compactName(originalTitle))) {
             return place;
         }
-        String title = reference.koreanTitle();
+        return renamePlace(place, reference.koreanTitle());
+    }
+
+    private static PlaceSearchResult renamePlace(PlaceSearchResult place, String title) {
+        String originalTitle = place.title();
         String address = place.address();
         if (address != null && (address.equals(originalTitle) || address.startsWith(originalTitle + ","))) {
             address = title + address.substring(originalTitle.length());
@@ -160,5 +204,12 @@ public class PlaceSearchService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색어 길이와 형식을 확인해 주세요.");
         }
         return value;
+    }
+
+    private record DomesticRegion(int code, String areaName) {
+        boolean contains(String address) {
+            return Pattern.compile(", (?:" + areaName + ")(?:특별시|광역시|특별자치시|특별자치도|도)?,")
+                    .matcher(address).find();
+        }
     }
 }
