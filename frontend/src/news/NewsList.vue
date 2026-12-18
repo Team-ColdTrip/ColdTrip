@@ -5,16 +5,8 @@ import { useNews } from './useNews.js'
 const props = defineProps({
     cityCode: { type: String, default: '' },
 })
-const { cityCode, items, loading, error, load, cancel } = useNews(toRef(props, 'cityCode'))
-const cities = [
-    { value: '', label: '전체' },
-    { value: 'BUSAN', label: '부산' },
-    { value: 'TOKYO', label: '도쿄' },
-    { value: 'FUKUOKA', label: '후쿠오카' },
-    { value: 'OSAKA', label: '오사카' },
-    { value: 'BANGKOK', label: '방콕' },
-    { value: 'PARIS', label: '파리' },
-]
+const { items, loading, error, load, cancel } = useNews(toRef(props, 'cityCode'))
+
 
 function formatDate(value, includeTime = false) {
     if (!value) return '시각 정보 없음'
@@ -36,12 +28,7 @@ onBeforeUnmount(cancel)
                 <h2 id="travel-news-title" class="text-xl font-bold text-slate-900">여행·규정 소식</h2>
                 <p class="mt-1 text-sm text-slate-600">공개 기관이 새로 발행한 안내를 제목과 원문 링크로 확인해요.</p>
             </div>
-            <label class="text-sm font-semibold text-slate-700">
-                도시
-                <select v-model="cityCode" class="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-normal" @change="load">
-                    <option v-for="city in cities" :key="city.value" :value="city.value">{{ city.label }}</option>
-                </select>
-            </label>
+
         </div>
 
         <p v-if="loading" class="mt-5 text-sm text-slate-600" role="status">여행 소식을 불러오는 중…</p>

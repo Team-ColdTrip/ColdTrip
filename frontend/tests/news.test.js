@@ -1,3 +1,4 @@
+import { travelCity } from '../src/explore/travelCities.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createPinia, setActivePinia } from 'pinia'
@@ -111,4 +112,13 @@ test('서버가 배열이 아닌 응답을 보내면 빈 목록과 오류를 표
     assert.equal(await news.load(), false)
     assert.deepEqual(news.items.value, [])
     assert.match(news.error.value, /불러오지 못했어요/)
+})
+
+test('탐색 주소의 도시가 없거나 지원하지 않는 값이면 전체 소식을 표시한다', () => {
+    for (const value of [undefined, null, 'SEOUL', ['BUSAN', 'TOKYO']]) {
+        assert.equal(travelCity(value), '')
+    }
+    for (const city of ['BUSAN', 'TOKYO', 'OSAKA', 'FUKUOKA', 'BANGKOK', 'PARIS']) {
+        assert.equal(travelCity(city), city)
+    }
 })
