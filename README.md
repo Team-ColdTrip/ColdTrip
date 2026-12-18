@@ -162,6 +162,8 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 
 ## 장소 검색과 직접 입력
 
-`/explore`에서 출발지·경유지·목적지를 지정합니다. `GET /api/v1/places`는 한국관광공사 국문 관광정보 서비스(TourAPI)에서 국내 장소를 찾으며 `city`(예: `BUSAN`), `contentType`, `q`로 검색 범위를 좁힐 수 있습니다. 국내 결과의 `source`는 `TOUR_API`이고 `externalId`는 TourAPI 콘텐츠 ID입니다. `GET /api/v1/places/autocomplete?q=...`는 Geoapify로 주소와 장소를 검색합니다.
+`/explore`에서 출발지·경유지·목적지를 지정합니다. `GET /api/v1/places`는 한국관광공사 국문 관광정보 서비스(TourAPI)에서 국내 장소를 찾으며 `city`(예: `BUSAN`), `contentType`, `q`로 검색 범위를 좁힐 수 있습니다. 관광 유형을 지정하지 않은 검색에서 TourAPI에 이름이 일치하는 장소가 없으면 Geoapify의 국내 장소로 보완합니다. `GET /api/v1/places/autocomplete?q=...`는 Geoapify로 해외 주소와 장소를 검색합니다.
+
+두 API는 `data`에 장소명, 주소, 좌표, 출처와 외부 장소 ID를 담아 반환합니다. `source`는 `TOUR_API` 또는 `GEOAPIFY`이며, `externalId`는 해당 서비스의 장소 ID입니다. S-15 장소 검색에는 별도의 DB 스키마 변경이나 마이그레이션이 필요하지 않습니다.
 
 저장소 루트의 `.env`에 국내 검색용 `TOUR_API_KEY`와 해외 검색용 `GEOAPIFY_API_KEY`를 설정한 뒤 백엔드를 재시작합니다. `TOUR_API_KEY`는 [공공데이터포털의 한국관광공사 국문 관광정보 서비스](https://www.data.go.kr/data/15101578/openapi.do?recommendDataYn=Y)에서 발급받습니다. 검색 결과가 없거나 제공자에 연결하지 못해도 장소 이름을 직접 입력할 수 있습니다. 직접 입력한 장소의 좌표는 미확인 상태로 표시됩니다.

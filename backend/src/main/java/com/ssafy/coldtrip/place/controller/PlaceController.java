@@ -6,7 +6,6 @@ import com.ssafy.coldtrip.global.exception.ErrorResponse;
 import com.ssafy.coldtrip.global.response.ApiResponse;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import com.ssafy.coldtrip.place.service.PlaceSearchService;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,10 +50,5 @@ class PlaceErrorHandler {
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
     ResponseEntity<ErrorResponse> invalidParameter() {
         return ResponseEntity.badRequest().body(new ErrorResponse("ERR_VALIDATION_FAILED", "검색 조건을 확인해 주세요."));
-    }
-
-    @ExceptionHandler(DataAccessException.class)
-    ResponseEntity<ErrorResponse> unavailable() {
-        return ResponseEntity.status(503).body(new ErrorResponse("ERR_SERVICE_UNAVAILABLE", "장소 목록을 불러올 수 없어요."));
     }
 }
