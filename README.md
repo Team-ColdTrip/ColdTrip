@@ -167,3 +167,23 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 두 API는 `data`에 장소명, 주소, 좌표, 출처와 외부 장소 ID를 담아 반환합니다. `source`는 `TOUR_API` 또는 `GEOAPIFY`이며, `externalId`는 해당 서비스의 장소 ID입니다. S-15 장소 검색에는 별도의 DB 스키마 변경이나 마이그레이션이 필요하지 않습니다.
 
 저장소 루트의 `.env`에 국내 검색용 `TOUR_API_KEY`와 해외 검색용 `GEOAPIFY_API_KEY`를 설정한 뒤 백엔드를 재시작합니다. `TOUR_API_KEY`는 [공공데이터포털의 한국관광공사 국문 관광정보 서비스](https://www.data.go.kr/data/15101578/openapi.do?recommendDataYn=Y)에서 발급받습니다. 검색 결과가 없거나 제공자에 연결하지 못해도 장소 이름을 직접 입력할 수 있습니다. 직접 입력한 장소의 좌표는 미확인 상태로 표시됩니다.
+
+## AI 실내 대안 브리핑
+
+로그인한 회원은 `POST /api/v1/plans/{planId}/ai-briefings`로 현재 계획의 야외 경유지를 같은 도시의 실내 장소로 바꾼 결과를 요청합니다. `Authorization: Bearer <accessToken>`이 필요하며 요청 본문은 질문, 0부터 세는 교체할 경유지 번호, 현재 계획 버전입니다.
+
+```json
+{
+  "question": "부산에서 야외 체류를 줄이고 싶어요",
+  "replaceStopIndex": 1,
+  "planVersion": 0
+}
+```
+
+응답의 `data.status`는 `OK`, `NO_CANDIDATES`, `FALLBACK` 중 하나입니다. `comparison`은 기존 `SimulationResponse`를 재사용하며 최상위가 변경 후, `comparison.before`가 변경 전 결과입니다. `candidates`는 실제 `spot.id`와 좌표만 담고, `sources`는 제목·URL·유형·기준일·요약이 있는 검증 문서입니다. `inputType`은 `FIXTURE` 또는 향후 W05 계획 저장소의 `PLAN`입니다.
+
+- 기본 프로필은 외부 모델을 호출하지 않습니다. Java가 후보와 전후 결과를 계산하고 모델 설명은 `FALLBACK`으로 대체합니다.
+- `ai-live` 프로필은 OpenAI 채팅·임베딩과 `SimpleVectorStore`를 켭니다. 임베딩 검색부터 설명 생성까지 10초를 넘기거나 잘못된 JSON, 미제공 장소 ID, 허용되지 않은 출처, 설명 안의 수치가 발견되면 기본 Java 비교를 유지하고 `FALLBACK`을 반환합니다.
+- 현재 W05 계획 저장 API가 아직 없으므로 기본 고정 계획은 `planId=9001`, `owner-id=1`, 버전 0입니다. 환경 변수 `COLDTRIP_ROUTE_COACH_FIXTURE_OWNER_ID`에 해당하는 Spring 설정 `coldtrip.route-coach.fixture.owner-id`로 소유자를 바꿀 수 있습니다. fixture 요청 성공은 실제 S02 계획 연동 완료를 뜻하지 않습니다.
+- 검색 결과가 없으면 원래 동선의 Java 리포트와 빈 후보 목록을 `NO_CANDIDATES`로 돌려줍니다. 수령지 교체, 범위 밖 경유지, 타인 계획, 오래된 버전은 각각 400, 400, 404, 409로 거절하며 정상 대안으로 숨기지 않습니다.
+- 시뮬레이터에서 대안을 적용하면 차트·비교표·저장 요청이 모두 같은 변경 동선을 사용합니다. 기존 스냅샷은 자동으로 바뀌지 않습니다.
