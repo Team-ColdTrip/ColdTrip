@@ -4,7 +4,7 @@ import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import { useTrips } from '../simulator/useTrips.js'
 
-const { trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh,
+const { trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh, needsLogin,
     loadTrips, selectTrip, rename, remove, refresh } = useTrips()
 const editingId = ref(null)
 const draftTitle = ref('')
@@ -74,7 +74,8 @@ onMounted(async () => {
 
             <div v-if="error" class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
                 <span>{{ error }}</span>
-                <button class="rounded-lg bg-rose-800 px-3 py-1.5 font-bold text-white" type="button" @click="reloadAll">{{ needsRefresh ? '최신 버전 불러오기' : '다시 시도' }}</button>
+                <RouterLink v-if="needsLogin" class="rounded-lg bg-rose-800 px-3 py-1.5 font-bold text-white" to="/login">로그인</RouterLink>
+                <button v-else class="rounded-lg bg-rose-800 px-3 py-1.5 font-bold text-white" type="button" @click="reloadAll">{{ needsRefresh ? '최신 버전 불러오기' : '다시 시도' }}</button>
             </div>
             <p v-if="notice" class="mt-6 rounded-xl bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-900" role="status">{{ notice }}</p>
 

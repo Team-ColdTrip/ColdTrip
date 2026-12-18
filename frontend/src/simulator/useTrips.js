@@ -18,6 +18,7 @@ export function useTrips() {
     const error = ref('')
     const notice = ref('')
     const needsRefresh = ref(false)
+    const needsLogin = ref(false)
 
     let listRequestId = 0
     let detailRequestId = 0
@@ -25,6 +26,7 @@ export function useTrips() {
     function showFailure(failure, fallback) {
         error.value = messageFor(failure, fallback)
         needsRefresh.value = failure?.response?.status === 409
+        needsLogin.value = [401, 403].includes(failure?.response?.status)
     }
 
     function findTrip(tripId) {
@@ -48,6 +50,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             const result = await listTrips()
             if (requestId === listRequestId) trips.value = Array.isArray(result) ? result : []
@@ -58,19 +61,30 @@ export function useTrips() {
         }
     }
 
-    async function selectTrip(tripId) {
+    async function selectTrip(tripId, allowRefresh = true) {
         const requestId = ++detailRequestId
         detailLoading.value = true
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             const result = await getTrip(tripId)
-            if (requestId === detailRequestId) {
-                selected.value = result
-                const { id, title, version, createdAt } = result
-                replaceSummary({ id, title, version, createdAt })
+            if (requestId !== detailRequestId) return
+            const known = findTrip(result.id)
+            const isOlder = known && Number.isFinite(known.version) && Number.isFinite(result.version)
+                && result.version < known.version
+            if (isOlder) {
+                const needsDetail = selected.value?.id !== result.id
+                    || selected.value?.version !== known.version
+                if (needsDetail && allowRefresh) {
+                    await selectTrip(result.id, false)
+                }
+                return
             }
+            selected.value = result
+            const { id, title, version, createdAt } = result
+            replaceSummary({ id, title, version, createdAt })
         } catch (failure) {
             if (requestId !== detailRequestId) return
             showFailure(failure, '저장된 일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -88,6 +102,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             const result = await renameTrip(tripId, cleanTitle, current.version)
             replaceSummary(result ?? { id: tripId, title: cleanTitle, version: current.version + 1 })
@@ -108,6 +123,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             await deleteTrip(tripId, current.version)
             ++detailRequestId
@@ -133,7 +149,7 @@ export function useTrips() {
     }
 
     return {
-        trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh,
+        trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh, needsLogin,
         loadTrips, selectTrip, rename, remove, refresh,
     }
 }
