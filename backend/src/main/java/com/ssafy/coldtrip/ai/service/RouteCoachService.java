@@ -79,7 +79,7 @@ public class RouteCoachService {
             return fallback(List.of());
         }
         CompletableFuture<Explanation> future = CompletableFuture.supplyAsync(() -> explain(
-                question, plan, selected, comparison));
+                question, plan, selected, comparison, deadlineNanos));
         try {
             return future.get(remainingNanos, TimeUnit.NANOSECONDS);
         } catch (TimeoutException exception) {
@@ -94,12 +94,15 @@ public class RouteCoachService {
     }
 
     private Explanation explain(String question, com.ssafy.coldtrip.ai.plan.TripPlanSnapshot plan,
-            SpotCandidate selected, SimulationResponse comparison) {
+            SpotCandidate selected, SimulationResponse comparison, long deadlineNanos) {
         List<RegulationSource> sources;
         try {
             sources = regulations.retrieve(question, plan.request().cityCode().name());
         } catch (RuntimeException exception) {
             return noSource();
+        }
+        if (deadlineNanos - System.nanoTime() <= 0) {
+            return fallback(sources);
         }
         if (sources.isEmpty()) {
             return noSource();

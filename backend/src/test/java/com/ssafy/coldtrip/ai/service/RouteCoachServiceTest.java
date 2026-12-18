@@ -10,6 +10,9 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.ssafy.coldtrip.ai.dto.BriefingDto;
@@ -175,6 +178,40 @@ class RouteCoachServiceTest {
         assertThat(response.comparison().before()).isNotNull();
         assertThat(elapsedMs).isLessThan(200);
         assertThat(context.get()).isNull();
+    }
+
+    @Test
+    void skipsTheModelWhenSlowRegulationSearchExhaustsTheDeadline() throws InterruptedException {
+        when(places.findIndoorPlaces("BUSAN")).thenReturn(List.of(MUSEUM));
+        var retrievalFinished = new CountDownLatch(1);
+        var modelCalls = new AtomicInteger();
+        RegulationRetriever slowRetrieval = (question, city) -> {
+            try {
+                Thread.sleep(120);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            } finally {
+                retrievalFinished.countDown();
+            }
+            return sources;
+        };
+        RouteCoachNarrator countingNarrator = input -> {
+            modelCalls.incrementAndGet();
+            return Optional.of(new RouteCoachNarration(
+                    STORED_ID, List.of(CDC.id()), "늦게 시작한 모델 설명"));
+        };
+
+        long started = System.nanoTime();
+        var response = service(Duration.ofMillis(40), slowRetrieval, countingNarrator)
+                .brief(2, 9001, request(1, 0));
+        long elapsedMs = Duration.ofNanos(System.nanoTime() - started).toMillis();
+
+        assertThat(retrievalFinished.await(1, TimeUnit.SECONDS)).isTrue();
+        Thread.sleep(30);
+        assertThat(response.status()).isEqualTo(BriefingDto.Status.FALLBACK);
+        assertThat(response.comparison().before()).isNotNull();
+        assertThat(elapsedMs).isLessThan(200);
+        assertThat(modelCalls).hasValue(0);
     }
 
     private RouteCoachService service(Duration timeout, List<RegulationSource> found,
