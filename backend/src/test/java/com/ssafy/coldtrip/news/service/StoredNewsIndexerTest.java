@@ -1,0 +1,53 @@
+package com.ssafy.coldtrip.news.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.ssafy.coldtrip.ai.service.VectorDocumentIndexer;
+import com.ssafy.coldtrip.news.dto.NewsDto;
+import com.ssafy.coldtrip.news.mapper.NewsMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+
+class StoredNewsIndexerTest {
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void retriesFailedDocumentWithTheSameStableIdWithoutDeletingTheDatabaseRow() {
+        var mapper = mock(NewsMapper.class);
+        ObjectProvider<VectorDocumentIndexer> provider = mock(ObjectProvider.class);
+        var attempts = new AtomicInteger();
+        var indexedIds = new ArrayList<String>();
+        VectorDocumentIndexer vectorIndexer = (id, text, metadata) -> {
+            if ("travel-news:1".equals(id) && attempts.getAndIncrement() == 0) {
+                throw new IllegalStateException("embedding unavailable");
+            }
+            indexedIds.add(id);
+        };
+        when(provider.getIfAvailable()).thenReturn(vectorIndexer);
+        when(mapper.findAllForIndex()).thenReturn(List.of(
+                news(1, "France"), news(2, "Japan")));
+        var indexer = new StoredNewsIndexer(mapper, provider);
+
+        var first = indexer.indexStored();
+        var retry = indexer.indexStored();
+
+        assertThat(first.indexed()).isEqualTo(1);
+        assertThat(first.failed()).isEqualTo(1);
+        assertThat(retry.indexed()).isEqualTo(2);
+        assertThat(retry.failed()).isZero();
+        assertThat(indexedIds).contains("travel-news:1", "travel-news:2");
+    }
+
+    private static NewsDto.Item news(long id, String title) {
+        LocalDateTime time = LocalDateTime.of(2026, 12, 18, 8, 0);
+        return new NewsDto.Item(id, "PARIS", title, "https://www.gov.uk/news/" + id,
+                "GOV.UK", time, time);
+    }
+}

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import PlacePicker from '../explore/PlacePicker.vue'
 import RouteMap from '../explore/RouteMap.vue'
+import NewsList from '../news/NewsList.vue'
 
 const origin = ref(null)
 const destination = ref(null)
@@ -47,5 +48,6 @@ const itinerary = computed(() => [origin.value, ...waypoints.value.map(({ place 
                 </footer>
             </section>
         </div>
+        <NewsList city-code="BUSAN"/>
     </main>
 </template>
