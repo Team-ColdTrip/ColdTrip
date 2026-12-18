@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createPinia, setActivePinia } from 'pinia'
-import { effectScope, ref } from 'vue'
+import { effectScope, reactive, ref } from 'vue'
 import { apiClient } from '../src/api/client.js'
 import { requestBriefing } from '../src/api/briefings.js'
 import { saveTrip } from '../src/api/trips.js'
@@ -260,7 +260,7 @@ test('부산 체류를 35분으로 바꾼 예시 계획에는 70분 대안을 �
 test('실제 계획 대안은 서버가 비교한 원본과 교체 인덱스로 복사한다', () => {
     setActivePinia(createPinia())
     const view = useSimulator()
-    const original = createBusanRequest(35, 35)
+    const original = reactive(createBusanRequest(35, 35))
     const result = briefing()
     result.inputType = 'PLAN'
     result.candidates.push({
@@ -271,12 +271,18 @@ test('실제 계획 대안은 서버가 비교한 원본과 교체 인덱스로 
         originalRequest: original,
         replaceStopIndex: 1,
         candidateId: 9,
+    }), false)
+    assert.equal(view.comparedRequest.value, null)
+    assert.equal(view.applyAlternative(result, {
+        originalRequest: original,
+        replaceStopIndex: 1,
+        candidateId: 8,
     }), true)
 
     assert.deepEqual(original.route.itinerary.stops[1].location, { latitude: 35.1587, longitude: 129.1604 })
     assert.equal(view.comparedRequest.value.route.itinerary.stops[1].stayMinutes, 35)
-    assert.equal(view.comparedRequest.value.route.itinerary.stops[1].placeId, 9)
-    assert.equal(view.comparedRequest.value.route.itinerary.stops[1].location.latitude, 35.17)
+    assert.equal(view.comparedRequest.value.route.itinerary.stops[1].placeId, 8)
+    assert.equal(view.comparedRequest.value.route.itinerary.stops[1].location.latitude, 35.1666)
     assert.equal(view.beforeMinutes.value, 35)
     assert.equal(view.afterMinutes.value, 35)
 })
@@ -289,4 +295,55 @@ test('실제 계획 표시인데 원본이 없으면 적용하지 않는다', ()
 
     assert.equal(view.applyAlternative(result, { replaceStopIndex: 1 }), false)
     assert.match(view.error.value, /실제 계획 원본/)
+})
+
+test('부산 70분 비교 후에도 같은 원본에 대안을 적용한다', async t => {
+    setActivePinia(createPinia())
+    const view = useSimulator()
+    t.mock.method(apiClient, 'post', async () => response(exampleReport))
+    view.loadBusanExample()
+    await view.compare()
+    assert.equal(view.applyAlternative(briefing()), true)
+    assert.equal(view.beforeMinutes.value, 70)
+    assert.equal(view.afterMinutes.value, 70)
+})
+
+test('계산 중 대안을 적용하면 늦은 응답이 저장할 장소를 덮지 않는다', async t => {
+    setActivePinia(createPinia())
+    const view = useSimulator()
+    const late = deferred()
+    t.mock.method(apiClient, 'post', () => late.promise)
+    view.loadBusanExample()
+    const pending = view.compare()
+    assert.equal(view.applyAlternative(briefing()), true)
+    late.resolve(response(exampleReport))
+    await pending
+    assert.equal(view.comparedRequest.value.route.itinerary.stops[1].placeId, 8)
+})
+
+test('도시 전환과 화면 종료 후 이전 비교의 성공과 실패는 무시한다', async t => {
+    setActivePinia(createPinia())
+    const scope = effectScope()
+    const view = scope.run(() => useSimulator())
+    const calls = [deferred(), deferred(), deferred()]
+    let index = 0
+    const post = t.mock.method(apiClient, 'post', () => calls[index++].promise)
+    const tokyo = view.compare()
+    view.loadBusanExample()
+    assert.equal(post.mock.calls[0].arguments[2].signal.aborted, true)
+    const busan = view.compare()
+    calls[0].resolve(response(exampleReport))
+    await tokyo
+    assert.equal(view.busy.value, true)
+    assert.equal(view.comparedRequest.value, null)
+    view.loadTokyoExample()
+    calls[1].reject(new Error())
+    await busan
+    assert.equal(view.error.value, '')
+    const last = view.compare()
+    scope.stop()
+    calls[2].resolve(response(exampleReport))
+    await last
+    assert.equal(view.comparedRequest.value, null)
+    assert.equal(view.busy.value, false)
 })
