@@ -30,6 +30,10 @@ mybatis:
     map-underscore-to-camel-case: true
 
 coldtrip:
+  tour-api:
+    api-key: ${TOUR_API_KEY:}
+  geoapify:
+    api-key: ${GEOAPIFY_API_KEY:}
   security:
     jwt:
       secret: ${JWT_SECRET:}

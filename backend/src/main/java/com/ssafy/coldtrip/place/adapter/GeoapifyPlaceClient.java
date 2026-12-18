@@ -1,0 +1,98 @@
+package com.ssafy.coldtrip.place.adapter;
+
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
+
+@Component
+public class GeoapifyPlaceClient {
+    private final RestClient http;
+    private final String apiKey;
+
+    @Autowired
+    public GeoapifyPlaceClient(@Value("${coldtrip.geoapify.api-key}") String apiKey) {
+        this(client(), apiKey);
+    }
+
+    GeoapifyPlaceClient(RestClient http, String apiKey) {
+        this.http = http;
+        this.apiKey = apiKey;
+    }
+
+    private static RestClient client() {
+        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(3)).build());
+        factory.setReadTimeout(Duration.ofSeconds(5));
+        return RestClient.builder().baseUrl("https://api.geoapify.com").requestFactory(factory).build();
+    }
+
+    public List<PlaceSearchResult> search(String query) {
+        return search("/v1/geocode/autocomplete", query, Optional.empty());
+    }
+
+    public List<PlaceSearchResult> searchNear(String query, double latitude, double longitude) {
+        return search("/v1/geocode/autocomplete", query, nearbyFilter(latitude, longitude));
+    }
+
+    public List<PlaceSearchResult> geocodeNear(String query, double latitude, double longitude) {
+        return search("/v1/geocode/search", query, nearbyFilter(latitude, longitude));
+    }
+
+    private static Optional<String> nearbyFilter(double latitude, double longitude) {
+        return Optional.of("circle:" + longitude + "," + latitude + ",3000");
+    }
+
+    private List<PlaceSearchResult> search(String operation, String query, Optional<String> filter) {
+        if (apiKey.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "해외 장소 검색이 설정되지 않았어요.");
+        }
+        JsonNode response;
+        try {
+            response = http.get().uri(uri -> uri.path(operation)
+                    .queryParam("text", "{query}")
+                    .queryParam("format", "json")
+                    .queryParam("limit", 6)
+                    .queryParam("lang", "ko")
+                    .queryParam("apiKey", "{key}")
+                    .queryParamIfPresent("filter", filter)
+                    .build(query, apiKey)).retrieve().body(JsonNode.class);
+        } catch (RestClientException exception) {
+            // The upstream request URL can contain the API key.
+            throw unavailable();
+        }
+        if (response == null || !response.path("results").isArray()) throw unavailable();
+
+        var results = new ArrayList<PlaceSearchResult>();
+        for (JsonNode result : response.path("results")) {
+            String address = result.path("formatted").asString("");
+            String name = result.path("name").asString("");
+            String id = result.path("place_id").asString("");
+            double lat = result.path("lat").asDouble(Double.NaN);
+            double lng = result.path("lon").asDouble(Double.NaN);
+            if (!"kr".equalsIgnoreCase(result.path("country_code").asString(""))
+                    && !id.isBlank() && !address.isBlank() && Double.isFinite(lat) && Double.isFinite(lng)
+                    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                results.add(new PlaceSearchResult(null, name.isBlank() ? address : name,
+                        null, lat, lng, "GEOAPIFY", address, id));
+            }
+        }
+        return results;
+    }
+
+    private static ResponseStatusException unavailable() {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "해외 장소 검색에 연결할 수 없어요.");
+    }
+}
