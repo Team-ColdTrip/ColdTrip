@@ -42,7 +42,6 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** JWT 인증을 추가할 때 토큰 전달 방식에 맞춰 CSRF 예외 범위를 함께 정한다. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
