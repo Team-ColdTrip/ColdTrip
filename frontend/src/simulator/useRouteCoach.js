@@ -1,4 +1,4 @@
-import { ref, unref } from 'vue'
+import { getCurrentScope, onScopeDispose, ref, unref, watch } from 'vue'
 import { requestBriefing } from '../api/briefings.js'
 import { useAuthStore } from '../stores/auth.js'
 
@@ -14,7 +14,7 @@ function errorMessage(error) {
 
 export function useRouteCoach(options = {}) {
     const auth = useAuthStore()
-    const question = ref(options.initialQuestion ?? '부산에서 야외 체류를 줄이고 싶어요')
+    const question = ref(options.initialQuestion ?? '')
     const briefing = ref(null)
     const busy = ref(false)
     const error = ref('')
@@ -28,6 +28,18 @@ export function useRouteCoach(options = {}) {
         busy.value = false
         briefing.value = null
         error.value = ''
+    }
+
+    // 입력이나 계획 조건이 바뀌면 이전 조건으로 보낸 응답은 더 이상 보여주지 않는다.
+    watch(question, cancel, { flush: 'sync' })
+    watch(() => [
+        unref(options.city),
+        unref(options.planId),
+        unref(options.planVersion),
+        unref(options.replaceStopIndex),
+    ], cancel, { flush: 'sync' })
+    if (getCurrentScope()) {
+        onScopeDispose(cancel)
     }
 
     async function ask() {
@@ -44,11 +56,11 @@ export function useRouteCoach(options = {}) {
         busy.value = true
         try {
             const result = await requestBriefing(
-                unref(options.planId ?? 9001),
+                unref(options.planId),
                 {
                     question: question.value.trim(),
-                    replaceStopIndex: unref(options.replaceStopIndex ?? 1),
-                    planVersion: unref(options.planVersion ?? 0),
+                    replaceStopIndex: unref(options.replaceStopIndex),
+                    planVersion: unref(options.planVersion),
                 },
                 auth.accessToken,
                 request.signal,
@@ -70,7 +82,11 @@ export function useRouteCoach(options = {}) {
 
     function apply() {
         if (!briefing.value?.candidates?.length) return false
-        options.onApply?.(briefing.value)
+        const accepted = options.onApply?.(briefing.value) !== false
+        if (!accepted) {
+            error.value = '현재 계획 조건과 맞지 않아 이 대안을 적용할 수 없어요.'
+            return false
+        }
         cancel()
         return true
     }

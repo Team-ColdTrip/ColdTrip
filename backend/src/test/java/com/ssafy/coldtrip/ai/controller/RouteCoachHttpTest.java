@@ -79,14 +79,14 @@ class RouteCoachHttpTest {
     }
 
     @Test
-    void returnsFallbackComparisonAndSourcesWhenLiveModelIsDisabled() throws Exception {
+    void returnsFallbackComparisonWithoutForeignRuleSources() throws Exception {
         mockMvc.perform(bearer(post(URL), token(1)).contentType(APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("FALLBACK"))
                 .andExpect(jsonPath("$.data.candidates[0].placeId").value(8))
                 .andExpect(jsonPath("$.data.comparison.before.verdict").isString())
                 .andExpect(jsonPath("$.data.comparison.verdict").isString())
-                .andExpect(jsonPath("$.data.sources[0].id").value("cdc-vaccine-storage"))
+                .andExpect(jsonPath("$.data.sources").isEmpty())
                 .andExpect(jsonPath("$.data.inputType").value("FIXTURE"))
                 .andExpect(jsonPath("$.data.reason").isString());
     }

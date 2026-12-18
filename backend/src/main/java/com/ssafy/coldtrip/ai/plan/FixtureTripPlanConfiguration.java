@@ -37,8 +37,8 @@ public class FixtureTripPlanConfiguration {
         var schedule = new AirportSchedule(start.plusHours(1), start.plusHours(2));
         var itinerary = new Itinerary(
                 new Location(35.1578, 129.0596),
-                List.of(new Stop(new Location(35.1578, 129.0596), 10),
-                        new Stop(new Location(35.1587, 129.1604), 70)),
+                List.of(new Stop(new Location(35.1578, 129.0596), 10, 4L),
+                        new Stop(new Location(35.1587, 129.1604), 70, 6L)),
                 new Location(35.1710, 128.9460));
         var request = new SimulationRequest(
                 City.BUSAN, TravelMode.PICKUP_RETURN, start, schedule, start.plusHours(3), 60, 0,

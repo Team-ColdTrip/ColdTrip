@@ -23,6 +23,8 @@ import org.springframework.stereotype.Service;
 public class RouteCoachService {
     private static final String FALLBACK_REASON =
             "AI 설명을 표시할 수 없습니다. 서버가 다시 계산한 변경 전후 결과를 확인해 주세요.";
+    private static final String NO_SOURCE_REASON =
+            "이 도시에 적용되는 공식 규정 근거를 찾지 못했습니다. 현지 규정은 별도로 확인하고 서버 계산 결과를 참고해 주세요.";
     private final TripPlanRepository plans;
     private final SearchAlternativePlacesTool search;
     private final ReevaluateColdChainRouteTool reevaluate;
@@ -43,6 +45,7 @@ public class RouteCoachService {
     }
 
     public BriefingDto.Response brief(long ownerId, long planId, BriefingDto.Request body) {
+        long deadlineNanos = System.nanoTime() + timeout.toNanos();
         var plan = plans.findOwned(planId, ownerId);
         if (plan == null) {
             throw new Failure(404, "ERR_NOT_FOUND", "해당 여행 계획을 찾을 수 없습니다.");
@@ -62,18 +65,23 @@ public class RouteCoachService {
         SpotCandidate selected = found.get(0);
         SimulationResponse comparison = reevaluate.reevaluate(
                 plan, body.replaceStopIndex(), found, selected.placeId());
-        Explanation explanation = explainWithinDeadline(body.question(), plan, selected, comparison);
+        Explanation explanation = explainWithinDeadline(
+                body.question(), plan, selected, comparison, deadlineNanos);
         return new BriefingDto.Response(explanation.ok() ? BriefingDto.Status.OK : BriefingDto.Status.FALLBACK,
                 found.stream().map(RouteCoachService::candidate).toList(), comparison,
                 explanation.reason(), explanation.sources(), plan.inputType());
     }
 
     private Explanation explainWithinDeadline(String question, com.ssafy.coldtrip.ai.plan.TripPlanSnapshot plan,
-            SpotCandidate selected, SimulationResponse comparison) {
+            SpotCandidate selected, SimulationResponse comparison, long deadlineNanos) {
+        long remainingNanos = deadlineNanos - System.nanoTime();
+        if (remainingNanos <= 0) {
+            return fallback(List.of());
+        }
         CompletableFuture<Explanation> future = CompletableFuture.supplyAsync(() -> explain(
                 question, plan, selected, comparison));
         try {
-            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return future.get(remainingNanos, TimeUnit.NANOSECONDS);
         } catch (TimeoutException exception) {
             future.cancel(true);
             return fallback(List.of());
@@ -91,10 +99,10 @@ public class RouteCoachService {
         try {
             sources = regulations.retrieve(question, plan.request().cityCode().name());
         } catch (RuntimeException exception) {
-            return fallback(List.of());
+            return noSource();
         }
         if (sources.isEmpty()) {
-            return fallback(List.of());
+            return noSource();
         }
 
         try {
@@ -113,6 +121,7 @@ public class RouteCoachService {
         if (narration.placeId() != selected.placeId() || narration.reason() == null
                 || narration.reason().isBlank() || narration.reason().length() > 300
                 || narration.reason().codePoints().anyMatch(Character::isDigit)
+                || narration.reason().codePoints().noneMatch(RouteCoachService::isHangul)
                 || narration.sourceIds() == null || narration.sourceIds().isEmpty()) {
             return false;
         }
@@ -122,6 +131,14 @@ public class RouteCoachService {
 
     private static Explanation fallback(List<RegulationSource> sources) {
         return new Explanation(false, FALLBACK_REASON, sources);
+    }
+
+    private static Explanation noSource() {
+        return new Explanation(false, NO_SOURCE_REASON, List.of());
+    }
+
+    private static boolean isHangul(int codePoint) {
+        return Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HANGUL;
     }
 
     private static BriefingDto.Candidate candidate(SpotCandidate place) {

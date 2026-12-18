@@ -5,12 +5,12 @@ import RouteCoach from '../components/RouteCoach.vue'
 import SaveTrip from '../components/SaveTrip.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import SimulationComparison from '../components/SimulationComparison.vue'
+import { routeCoachExample } from '../simulator/routeCoachExample.js'
 import { useSimulator } from '../simulator/useSimulator.js'
 
-const { stay, report, comparedRequest, busy, error, example, scenario, clearReport,
+const { stay, report, comparedRequest, busy, error, example, scenario, beforeMinutes, afterMinutes, clearReport,
     compare, loadTokyoExample, loadBusanExample, applyAlternative } = useSimulator()
 const busan = computed(() => scenario.value === 'BUSAN')
-const beforeStay = computed(() => busan.value ? 80 : 60)
 </script>
 
 <template>
@@ -27,7 +27,7 @@ const beforeStay = computed(() => busan.value ? 80 : 60)
                 <button type="button" class="rounded-lg border px-3 py-1.5 text-sm font-bold" :class="busan ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-300 bg-white'" :aria-pressed="busan" @click="loadBusanExample">부산 실내 대안</button>
             </div>
             <form class="my-7 flex flex-wrap items-end gap-4 border-y border-teal-800/25 py-5" @submit.prevent="compare">
-                <label>기존 {{ beforeStay }}분에서
+                <label>기존 {{ beforeMinutes }}분에서
                     <input v-model.number="stay" type="number" min="1" max="120" required
                         class="w-20 rounded border bg-white p-2 text-center font-bold"
                         :disabled="busy" @input="clearReport"> 분으로 변경
@@ -42,10 +42,17 @@ const beforeStay = computed(() => busan.value ? 80 : 60)
                 <p v-if="example" class="mb-3 font-semibold text-teal-900">화면 예시 · 실제 계산 전입니다.</p>
                 <AirportDeadlineNotice :report="report" />
                 <TemperatureCurve :samples="report.samples" :before="report.before.samples" />
-                <SimulationComparison :report="report" :stay="stay" :before-label="'기존 ' + beforeStay + '분'" />
+                <SimulationComparison :report="report" :stay="afterMinutes"
+                    :before-label="'기존 ' + beforeMinutes + '분'" :after-label="'변경 ' + afterMinutes + '분'" />
                 <SaveTrip v-if="comparedRequest" :request="comparedRequest" />
             </section>
-            <RouteCoach v-if="busan" @apply="applyAlternative" />
+            <RouteCoach v-if="busan"
+                :city="scenario"
+                :plan-id="routeCoachExample.planId"
+                :plan-version="routeCoachExample.planVersion"
+                :replace-stop-index="routeCoachExample.replaceStopIndex"
+                :initial-question="routeCoachExample.question"
+                :apply-alternative="applyAlternative" />
             <p class="mt-6 text-sm text-slate-600">보관 기준 2~8°C를 가정한 모의 계산입니다. 실제 보관은 제품별 안내를 따르세요.</p>
         </article>
     </main>

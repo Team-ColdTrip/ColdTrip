@@ -27,6 +27,9 @@ public class CuratedRegulationRetriever implements RegulationRetriever {
         boolean storage = STORAGE_QUESTION.matcher(normalized).find();
         boolean flight = FLIGHT_QUESTION.matcher(normalized).find();
         return sources.stream().filter(source -> {
+            if (!source.appliesTo(cityCode)) {
+                return false;
+            }
             if ("보관".equals(source.type())) {
                 return storage || flight;
             }

@@ -29,7 +29,7 @@ class RouteCoachToolsTest {
         when(mapper.findIndoorPlaces("BUSAN")).thenReturn(List.of(
                 new SpotCandidate(4, "기존 수령지", 35.1578, 129.0596),
                 new SpotCandidate(5, "공항", 35.1710, 128.9460),
-                new SpotCandidate(6, "기존 야외지", 35.1587, 129.1604),
+                new SpotCandidate(6, "기존 야외지와 같은 장소 번호", 35.1601, 129.1602),
                 new SpotCandidate(10, "먼 곳", 35.2000, 129.2000),
                 new SpotCandidate(9, "세 번째", 35.1700, 129.1300),
                 new SpotCandidate(7, "가장 가까운 곳", 35.1600, 129.1600),
@@ -68,6 +68,7 @@ class RouteCoachToolsTest {
         assertThat(changed.itinerary().stops().get(1).location().longitude()).isEqualTo(129.1372);
         assertThat(changed.itinerary().stops().get(1).stayMinutes())
                 .isEqualTo(plan.request().route().itinerary().stops().get(1).stayMinutes());
+        assertThat(changed.itinerary().stops().get(1).placeId()).isEqualTo(candidate.placeId());
         assertThat(changed.pickupIndex()).isEqualTo(plan.request().route().pickupIndex());
         assertThat(changed.itinerary().start()).isEqualTo(plan.request().route().itinerary().start());
         assertThat(changed.itinerary().airport()).isEqualTo(plan.request().route().itinerary().airport());

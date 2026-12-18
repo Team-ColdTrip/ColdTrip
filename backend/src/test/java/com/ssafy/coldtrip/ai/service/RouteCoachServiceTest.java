@@ -2,6 +2,8 @@ package com.ssafy.coldtrip.ai.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -30,7 +32,7 @@ class RouteCoachServiceTest {
     private static final RegulationSource CDC = new RegulationSource(
             "cdc-vaccine-storage", "CDC Vaccine Storage and Handling",
             "https://www.cdc.gov/vaccines/hcp/storage-handling/index.html",
-            "2026-07-14", "보관", "권장 온도와 기록을 확인한다.");
+            "2026-07-14", "보관", "US", "권장 온도와 기록을 확인한다.");
 
     private final AlternativePlaceMapper places = mock(AlternativePlaceMapper.class);
     private final List<RegulationSource> sources = List.of(CDC);
@@ -90,6 +92,7 @@ class RouteCoachServiceTest {
         for (RouteCoachNarration invalid : List.of(
                 new RouteCoachNarration(999, List.of(CDC.id()), "다른 장소를 골랐어요."),
                 new RouteCoachNarration(STORED_ID, List.of(CDC.id()), "기온이 3도 내려갔어요."),
+                new RouteCoachNarration(STORED_ID, List.of(CDC.id()), "Indoor alternative is safe."),
                 new RouteCoachNarration(STORED_ID, List.of("unknown"), "근거 없는 출처예요."))) {
             answer.set(invalid);
             var response = service.brief(2, 9001, request(1, 0));
@@ -124,6 +127,7 @@ class RouteCoachServiceTest {
                 .brief(2, 9001, request(1, 0));
         assertThat(noSourceResponse.status()).isEqualTo(BriefingDto.Status.FALLBACK);
         assertThat(noSourceResponse.sources()).isEmpty();
+        assertThat(noSourceResponse.reason()).contains("확인");
     }
 
     @Test
@@ -145,6 +149,32 @@ class RouteCoachServiceTest {
         assertThat(response.status()).isEqualTo(BriefingDto.Status.FALLBACK);
         assertThat(response.comparison().before()).isNotNull();
         assertThat(elapsedMs).isLessThan(200);
+    }
+
+    @Test
+    void countsCandidateSearchTimeAgainstTheTotalDeadline() {
+        var search = mock(SearchAlternativePlacesTool.class);
+        when(search.search(any(), eq(1))).thenAnswer(invocation -> {
+            Thread.sleep(120);
+            return List.of(MUSEUM);
+        });
+        answer.set(new RouteCoachNarration(STORED_ID, List.of(CDC.id()), "검색 뒤에 도착한 설명"));
+        var external = new StubExternalDataAdapter();
+        var simulator = new SimulationService(new ColdChainTimelineService(external),
+                new TemperatureService(), new CustomsService(external), external);
+        var plans = new FixtureTripPlanConfiguration().fixtureTripPlanRepository(9001, 2);
+        var timed = new RouteCoachService(plans, search,
+                new ReevaluateColdChainRouteTool(simulator), (question, city) -> sources,
+                narrator, Duration.ofMillis(60));
+
+        long started = System.nanoTime();
+        var response = timed.brief(2, 9001, request(1, 0));
+        long elapsedMs = Duration.ofNanos(System.nanoTime() - started).toMillis();
+
+        assertThat(response.status()).isEqualTo(BriefingDto.Status.FALLBACK);
+        assertThat(response.comparison().before()).isNotNull();
+        assertThat(elapsedMs).isLessThan(200);
+        assertThat(context.get()).isNull();
     }
 
     private RouteCoachService service(Duration timeout, List<RegulationSource> found,

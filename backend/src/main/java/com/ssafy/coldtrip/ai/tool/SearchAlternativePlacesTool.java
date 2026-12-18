@@ -3,6 +3,7 @@ package com.ssafy.coldtrip.ai.tool;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import com.ssafy.coldtrip.ai.plan.TripPlanSnapshot;
@@ -26,7 +27,11 @@ public class SearchAlternativePlacesTool {
         var itinerary = request.route().itinerary();
         requireReplaceableStop(request, replaceStopIndex);
 
-        Set<Long> usedIds = new HashSet<>();
+        Set<Long> usedPlaceIds = new HashSet<>();
+        itinerary.stops().stream()
+                .map(Stop::placeId)
+                .filter(Objects::nonNull)
+                .forEach(usedPlaceIds::add);
         List<Location> usedLocations = new ArrayList<>();
         usedLocations.add(itinerary.start());
         usedLocations.add(itinerary.airport());
@@ -36,13 +41,15 @@ public class SearchAlternativePlacesTool {
         List<SpotCandidate> ordered = mapper.findIndoorPlaces(request.cityCode().name()).stream()
                 .filter(candidate -> candidate.placeId() > 0)
                 .filter(candidate -> validLocation(candidate.latitude(), candidate.longitude()))
+                .filter(candidate -> !usedPlaceIds.contains(candidate.placeId()))
                 .filter(candidate -> usedLocations.stream().noneMatch(location -> samePoint(location, candidate)))
                 .sorted((left, right) -> Double.compare(distance(target, left), distance(target, right)))
                 .toList();
 
+        Set<Long> resultIds = new HashSet<>();
         List<SpotCandidate> result = new ArrayList<>();
         for (SpotCandidate candidate : ordered) {
-            if (usedIds.add(candidate.placeId())) {
+            if (resultIds.add(candidate.placeId())) {
                 result.add(candidate);
             }
             if (result.size() == MAX_CANDIDATES) {

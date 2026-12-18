@@ -13,7 +13,7 @@ function route(stayMinutes) {
 }
 
 /** W05 계획 저장 전 W11이 재사용하는 결정론적 부산 S02 예시다. */
-export function createBusanRequest(stayMinutes = 70) {
+export function createBusanRequest(stayMinutes = 70, beforeMinutes = 80) {
     return {
         cityCode: 'BUSAN',
         mode: 'PICKUP_RETURN',
@@ -34,7 +34,7 @@ export function createBusanRequest(stayMinutes = 70) {
             halfMinutes: 60,
         },
         purchases: { totalUsd: 0, additionalJpy: 0 },
-        before: route(80),
+        before: route(beforeMinutes),
         route: route(stayMinutes),
     }
 }
