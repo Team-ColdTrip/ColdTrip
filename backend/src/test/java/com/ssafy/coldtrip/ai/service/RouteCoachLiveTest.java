@@ -47,7 +47,7 @@ class RouteCoachLiveTest {
             sources = List.of(new RegulationSource(
                     "cdc-vaccine-storage", "CDC Vaccine Storage and Handling",
                     "https://www.cdc.gov/vaccines/hcp/storage-handling/index.html",
-                    "2026-07-14", "보관", "권장 온도와 기록을 확인한다."));
+                    "2026-07-14", "보관", "US", "권장 온도와 기록을 확인한다."));
         }
         var narration = narrator.explain(new NarrationContext(
                 question, plan, candidate, comparison, sources)).orElseThrow();

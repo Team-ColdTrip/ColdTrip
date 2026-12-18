@@ -2,6 +2,7 @@ package com.ssafy.coldtrip.ai.service;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -9,6 +10,7 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
@@ -40,10 +42,19 @@ public class SimpleVectorRegulationRetriever implements RegulationRetriever {
 
     @Override
     public List<RegulationSource> retrieve(String question, String cityCode) {
-        if (!ready) {
+        if (!ready || cityCode == null || cityCode.isBlank()) {
             return List.of();
         }
-        var request = SearchRequest.builder().query(question).topK(3).similarityThreshold(0.2).build();
+        String city = cityCode.strip().toUpperCase(Locale.ROOT);
+        var filters = new FilterExpressionBuilder();
+        var regionFilter = filters.or(
+                filters.eq("region", "GLOBAL"),
+                filters.eq("region", city));
+        var searchFilter = filters.and(
+                filters.eq("documentType", "regulation"),
+                regionFilter).build();
+        var request = SearchRequest.builder().query(question).topK(3)
+                .similarityThreshold(0.2).filterExpression(searchFilter).build();
         Set<String> ids = new LinkedHashSet<>();
         try {
             for (Document result : vectorStore.similaritySearch(request)) {
@@ -53,11 +64,18 @@ public class SimpleVectorRegulationRetriever implements RegulationRetriever {
             log.warn("Regulation vector search failed ({}).", exception.getClass().getSimpleName());
             return List.of();
         }
-        return sources.stream().filter(source -> ids.contains(source.id())).toList();
+        return sources.stream()
+                .filter(source -> source.appliesTo(city))
+                .filter(source -> ids.contains(source.id()))
+                .toList();
     }
 
     private static Document document(RegulationSource source) {
         String text = source.title() + "\n" + source.excerpt() + "\n유형: " + source.type();
-        return new Document(source.id(), text, Map.of("url", source.url(), "verifiedOn", source.verifiedOn()));
+        return new Document(source.id(), text, Map.of(
+                "documentType", "regulation",
+                "region", source.region(),
+                "url", source.url(),
+                "verifiedOn", source.verifiedOn()));
     }
 }
