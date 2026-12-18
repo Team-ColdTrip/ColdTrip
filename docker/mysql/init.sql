@@ -1,14 +1,23 @@
 -- Run in the target schema. Docker Compose selects MYSQL_DATABASE for this script.
 CREATE TABLE IF NOT EXISTS member (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(254) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    nickname VARCHAR(40) NOT NULL,
+    email VARCHAR(254) NULL,
+    password_hash VARCHAR(255) NULL,
+    nickname VARCHAR(50) NOT NULL,
+    provider VARCHAR(10) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'email',
+    provider_subject VARCHAR(255) COLLATE utf8mb4_0900_bin,
     role VARCHAR(16) NOT NULL DEFAULT 'MEMBER',
     default_gear_code VARCHAR(32),
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-    CONSTRAINT uq_member_email UNIQUE (email)
+    auth_version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_member_email UNIQUE (email),
+    CONSTRAINT uq_member_provider_identity UNIQUE (provider, provider_subject),
+    CONSTRAINT chk_member_credentials CHECK (
+        (provider = 'email' AND email IS NOT NULL AND password_hash IS NOT NULL AND provider_subject IS NULL)
+        OR (provider IN ('google', 'kakao', 'naver') AND email IS NULL AND password_hash IS NULL
+            AND provider_subject IS NOT NULL)
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS spot (
