@@ -67,18 +67,45 @@ class NewsCollectorTest {
         assertThat(collector.collect().totalStored()).isEqualTo(2);
     }
 
+    @Test
+    void updatingTheSameUrlKeepsItsStoredIdAndChangesTheTitle() {
+        var catalog = mock(NewsFeedSourceCatalog.class);
+        var client = mock(NewsFeedClient.class);
+        var mapper = new MemoryMapper();
+        var indexer = mock(StoredNewsIndexer.class);
+        when(catalog.all()).thenReturn(List.of(GOOD));
+        when(client.fetch(GOOD)).thenReturn(List.of(item("France", "https://good.example/news?id=42")));
+        when(indexer.indexStored()).thenReturn(new StoredNewsIndexer.IndexSummary(1, 0));
+        var collector = new NewsCollector(catalog, client, new NewsUrlNormalizer(), mapper, indexer);
+
+        collector.collect();
+        long storedId = mapper.rows.get("https://good.example/news?id=42").id();
+        when(client.fetch(GOOD)).thenReturn(List.of(
+                item("France travel advice updated", "https://good.example/news?id=42&utm_source=feed")));
+        var summary = collector.collect();
+
+        assertThat(summary.totalStored()).isEqualTo(1);
+        assertThat(mapper.rows.get("https://good.example/news?id=42").id()).isEqualTo(storedId);
+        assertThat(mapper.rows.get("https://good.example/news?id=42").title())
+                .isEqualTo("France travel advice updated");
+    }
+
     private static NewsFeedItem item(String title, String url) {
         return new NewsFeedItem("PARIS", title, url, "Good Feed", PUBLISHED);
     }
 
     private static final class MemoryMapper implements NewsMapper {
-        private final Map<String, NewsFeedItem> rows = new LinkedHashMap<>();
+        private final Map<String, NewsDto.Item> rows = new LinkedHashMap<>();
+        private long nextId;
 
         @Override
-        public int upsert(String cityCode, String title, String url, String source, LocalDateTime publishedAt) {
-            boolean added = !rows.containsKey(url);
-            rows.put(url, new NewsFeedItem(cityCode, title, url, source, publishedAt));
-            return added ? 1 : 0;
+        public synchronized int upsert(String cityCode, String title, String url,
+                                       String source, LocalDateTime publishedAt) {
+            NewsDto.Item existing = rows.get(url);
+            long id = existing == null ? ++nextId : existing.id();
+            LocalDateTime collectedAt = existing == null ? PUBLISHED.plusHours(1) : existing.collectedAt();
+            rows.put(url, new NewsDto.Item(id, cityCode, title, url, source, publishedAt, collectedAt));
+            return existing == null ? 1 : 0;
         }
 
         @Override

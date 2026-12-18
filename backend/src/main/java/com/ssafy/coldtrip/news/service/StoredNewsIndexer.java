@@ -23,7 +23,7 @@ public class StoredNewsIndexer {
     public IndexSummary indexStored() {
         VectorDocumentIndexer indexer = indexers.getIfAvailable();
         if (indexer == null) {
-            return new IndexSummary(0, 0);
+            return IndexSummary.notAttempted();
         }
         int indexed = 0;
         int failed = 0;
@@ -56,6 +56,13 @@ public class StoredNewsIndexer {
         return metadata;
     }
 
-    public record IndexSummary(int indexed, int failed) {
+    public record IndexSummary(int indexed, int failed, boolean attempted) {
+        public IndexSummary(int indexed, int failed) {
+            this(indexed, failed, true);
+        }
+
+        static IndexSummary notAttempted() {
+            return new IndexSummary(0, 0, false);
+        }
     }
 }

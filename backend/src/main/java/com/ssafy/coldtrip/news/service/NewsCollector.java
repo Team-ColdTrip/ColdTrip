@@ -67,12 +67,12 @@ public class NewsCollector {
         }
         StoredNewsIndexer.IndexSummary indexed = indexer.indexStored();
         return new CollectionSummary(sources.size(), fetched, unique.size(), failedSources,
-                mapper.count(), indexed.indexed(), indexed.failed());
+                mapper.count(), indexed.indexed(), indexed.failed(), indexed.attempted());
     }
 
     public record CollectionSummary(int sourceCount, int fetched, int uniqueUrls,
                                     List<String> failedSources, long totalStored,
-                                    int indexed, int indexFailed) {
+                                    int indexed, int indexFailed, boolean indexAttempted) {
         public CollectionSummary {
             failedSources = List.copyOf(failedSources);
         }

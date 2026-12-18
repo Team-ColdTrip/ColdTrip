@@ -40,9 +40,24 @@ class StoredNewsIndexerTest {
 
         assertThat(first.indexed()).isEqualTo(1);
         assertThat(first.failed()).isEqualTo(1);
+        assertThat(first.attempted()).isTrue();
         assertThat(retry.indexed()).isEqualTo(2);
         assertThat(retry.failed()).isZero();
         assertThat(indexedIds).contains("travel-news:1", "travel-news:2");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void reportsNotAttemptedWhenNoVectorIndexerIsActive() {
+        var mapper = mock(NewsMapper.class);
+        ObjectProvider<VectorDocumentIndexer> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(null);
+
+        var summary = new StoredNewsIndexer(mapper, provider).indexStored();
+
+        assertThat(summary.indexed()).isZero();
+        assertThat(summary.failed()).isZero();
+        assertThat(summary.attempted()).isFalse();
     }
 
     private static NewsDto.Item news(long id, String title) {
