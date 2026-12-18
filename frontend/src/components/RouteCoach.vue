@@ -3,19 +3,30 @@ import { computed } from 'vue'
 import { useRouteCoach } from '../simulator/useRouteCoach.js'
 
 const props = defineProps({
-    planId: { type: Number, default: 9001 },
-    planVersion: { type: Number, default: 0 },
-    replaceStopIndex: { type: Number, default: 1 },
+    city: { type: String, required: true },
+    planId: { type: Number, required: true },
+    planVersion: { type: Number, required: true },
+    replaceStopIndex: { type: Number, required: true },
+    initialQuestion: { type: String, required: true },
+    planRequest: { type: Object, default: null },
+    applyAlternative: { type: Function, required: true },
 })
-const emit = defineEmits(['apply'])
 const { question, briefing, busy, error, ask, apply, cancel } = useRouteCoach({
+    city: computed(() => props.city),
     planId: computed(() => props.planId),
     planVersion: computed(() => props.planVersion),
     replaceStopIndex: computed(() => props.replaceStopIndex),
-    onApply: result => emit('apply', result),
+    initialQuestion: props.initialQuestion,
+    onApply: result => props.applyAlternative(result, {
+        replaceStopIndex: props.replaceStopIndex,
+        originalRequest: props.planRequest,
+    }),
 })
 
 const recommended = computed(() => briefing.value?.candidates?.[0] ?? null)
+const cityLabels = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카' }
+const cityLabel = computed(() => cityLabels[props.city] ?? props.city)
+const planBadge = computed(() => briefing.value?.inputType === 'PLAN' ? '내 여행 계획' : '개발용 고정 계획')
 const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
 function verdict(value) { return verdictLabels[value] ?? value ?? '확인 필요' }
 function temperature(report) {
@@ -33,9 +44,9 @@ function airportMargin(report) {
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h2 id="route-coach-title" class="text-2xl font-bold">AI 실내 대안 코치</h2>
-                <p class="mt-1 text-sm text-slate-600">현재 부산 예시 계획의 야외 경유지를 같은 도시 실내 장소로 바꿔 비교해요.</p>
+                <p class="mt-1 text-sm text-slate-600">현재 {{ cityLabel }} 계획의 야외 경유지를 같은 도시 실내 장소로 바꿔 비교해요.</p>
             </div>
-            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">개발용 고정 계획</span>
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{{ planBadge }}</span>
         </div>
 
         <form class="mt-5 flex flex-col gap-3 sm:flex-row" @submit.prevent="ask">
