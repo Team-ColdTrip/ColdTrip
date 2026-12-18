@@ -40,7 +40,8 @@ public class ReevaluateColdChainRouteTool {
         List<Stop> changedStops = new ArrayList<>(originalStops);
         int stayMinutes = originalStops.get(replaceStopIndex).stayMinutes();
         changedStops.set(replaceStopIndex,
-                new Stop(new Location(candidate.latitude(), candidate.longitude()), stayMinutes));
+                new Stop(new Location(candidate.latitude(), candidate.longitude()),
+                        stayMinutes, candidate.placeId()));
         var changedRoute = new SimulationRoute(
                 new Itinerary(source.route().itinerary().start(), changedStops,
                         source.route().itinerary().airport()),
