@@ -6,6 +6,10 @@ import { useAuthStore } from '../stores/auth.js'
 import { loginDestination } from '../router/index.js'
 import { accountApi } from './api.js'
 
+import googleIcon from '../assets/providers/google.svg'
+import naverIcon from '../assets/providers/naver.svg'
+import kakaoIcon from '../assets/providers/kakao.svg'
+
 const route = useRoute()
 const router = useRouter()
 const account = useAuthStore()
@@ -22,9 +26,9 @@ const enabledProviders = ref(null)
 const socialLoadError = ref(false)
 
 const providers = [
-    { id: 'kakao', label: '카카오로 3초 만에 시작하기', mark: '' },
-    { id: 'naver', label: '네이버로 시작하기', mark: 'N' },
-    { id: 'google', label: 'Google 계정으로 계속하기', mark: 'G' },
+    { id: 'kakao', label: '카카오로 3초 만에 시작하기', icon: kakaoIcon },
+    { id: 'naver', label: '네이버로 시작하기', icon: naverIcon },
+    { id: 'google', label: 'Google 계정으로 계속하기', icon: googleIcon },
 ]
 
 const statusMessage = computed(() => {
@@ -131,7 +135,7 @@ async function startSocial(provider) {
                 type="button"
                 @click="startSocial(provider.id)"
             >
-                <span class="provider-mark" aria-hidden="true">{{ provider.mark }}</span>
+                <img :src="provider.icon" width="20" height="20" alt="">
                 {{ socialPending === provider.id ? '연결 중…' : provider.label }}
             </button>
         </div>
