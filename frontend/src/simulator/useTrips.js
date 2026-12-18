@@ -58,7 +58,7 @@ export function useTrips() {
         }
     }
 
-    async function selectTrip(tripId) {
+    async function selectTrip(tripId, allowRefresh = true) {
         const requestId = ++detailRequestId
         detailLoading.value = true
         error.value = ''
@@ -66,11 +66,21 @@ export function useTrips() {
         needsRefresh.value = false
         try {
             const result = await getTrip(tripId)
-            if (requestId === detailRequestId) {
-                selected.value = result
-                const { id, title, version, createdAt } = result
-                replaceSummary({ id, title, version, createdAt })
+            if (requestId !== detailRequestId) return
+            const known = findTrip(result.id)
+            const isOlder = known && Number.isFinite(known.version) && Number.isFinite(result.version)
+                && result.version < known.version
+            if (isOlder) {
+                const needsDetail = selected.value?.id !== result.id
+                    || selected.value?.version !== known.version
+                if (needsDetail && allowRefresh) {
+                    await selectTrip(result.id, false)
+                }
+                return
             }
+            selected.value = result
+            const { id, title, version, createdAt } = result
+            replaceSummary({ id, title, version, createdAt })
         } catch (failure) {
             if (requestId !== detailRequestId) return
             showFailure(failure, '저장된 일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
