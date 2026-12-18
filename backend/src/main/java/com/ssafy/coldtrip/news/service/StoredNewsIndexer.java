@@ -1,5 +1,6 @@
 package com.ssafy.coldtrip.news.service;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -14,13 +15,14 @@ import org.springframework.stereotype.Component;
 public class StoredNewsIndexer {
     private final NewsMapper mapper;
     private final ObjectProvider<VectorDocumentIndexer> indexers;
+    private final Map<String, String> indexedSignatures = new HashMap<>();
 
     public StoredNewsIndexer(NewsMapper mapper, ObjectProvider<VectorDocumentIndexer> indexers) {
         this.mapper = mapper;
         this.indexers = indexers;
     }
 
-    public IndexSummary indexStored() {
+    public synchronized IndexSummary indexStored() {
         VectorDocumentIndexer indexer = indexers.getIfAvailable();
         if (indexer == null) {
             return IndexSummary.notAttempted();
@@ -28,8 +30,14 @@ public class StoredNewsIndexer {
         int indexed = 0;
         int failed = 0;
         for (NewsDto.Item item : mapper.findAllForIndex()) {
+            String id = documentId(item.id());
+            String signature = signature(item);
+            if (signature.equals(indexedSignatures.get(id))) {
+                continue;
+            }
             try {
-                indexer.index(documentId(item.id()), documentText(item), metadata(item));
+                indexer.index(id, documentText(item), metadata(item));
+                indexedSignatures.put(id, signature);
                 indexed += 1;
             } catch (RuntimeException exception) {
                 failed += 1;
@@ -54,6 +62,15 @@ public class StoredNewsIndexer {
         metadata.put("cityCode", item.cityCode() == null ? "" : item.cityCode());
         metadata.put("publishedAt", item.publishedAt().toString());
         return metadata;
+    }
+
+    private static String signature(NewsDto.Item item) {
+        return String.join("\n",
+                String.valueOf(item.title()),
+                String.valueOf(item.source()),
+                String.valueOf(item.publishedAt()),
+                String.valueOf(item.url()),
+                String.valueOf(item.cityCode()));
     }
 
     public record IndexSummary(int indexed, int failed, boolean attempted) {
