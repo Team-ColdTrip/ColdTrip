@@ -11,6 +11,16 @@ function response(data) {
     return { data: { data } }
 }
 
+function deferred() {
+    let resolve
+    let reject
+    const promise = new Promise((done, fail) => {
+        resolve = done
+        reject = fail
+    })
+    return { promise, resolve, reject }
+}
+
 test('예시를 제외하고 실제 비교에 성공한 입력만 저장한다', async t => {
     setActivePinia(createPinia())
     const view = useSimulator()
@@ -45,6 +55,101 @@ test('409 후 최신 버전으로 다시 조회하고 수정된 버전으로 삭
     assert.equal(patch.mock.calls[1].arguments[1].version, 1)
     await view.remove(3)
     assert.equal(remove.mock.calls[0].arguments[1].params.version, 2)
+    assert.equal(view.selected.value, null)
+    assert.equal(view.trips.value.length, 0)
+})
+
+test('수정 응답보다 늦게 도착한 낮은 버전 상세를 버리고 최신 상세를 다시 읽는다', async t => {
+    setActivePinia(createPinia())
+    const view = useTrips()
+    let row = { id: 1, version: 0, title: '이전 제목', createdAt: '2026-12-18T00:00:00' }
+    const staleDetail = deferred()
+    let detailCalls = 0
+    t.mock.method(apiClient, 'get', async url => {
+        if (url === '/my-trips') return response([row])
+        detailCalls += 1
+        return detailCalls === 1 ? staleDetail.promise : response(row)
+    })
+    t.mock.method(apiClient, 'patch', async (_, body) => {
+        assert.equal(body.version, row.version)
+        row = { ...row, title: body.title, version: row.version + 1 }
+        return response(row)
+    })
+    const remove = t.mock.method(apiClient, 'delete', async () => {})
+
+    await view.loadTrips()
+    const pendingSelect = view.selectTrip(1)
+    assert.equal(await view.rename(1, '새 제목'), true)
+    staleDetail.resolve(response({ ...row, title: '이전 제목', version: 0 }))
+    await pendingSelect
+
+    assert.equal(detailCalls, 2)
+    assert.equal(view.trips.value[0].title, '새 제목')
+    assert.equal(view.trips.value[0].version, 1)
+    assert.equal(view.selected.value.title, '새 제목')
+    assert.equal(view.selected.value.version, 1)
+    assert.equal(await view.rename(1, '다음 제목'), true)
+    assert.equal(remove.mock.calls.length, 0)
+    await view.remove(1)
+    assert.equal(remove.mock.calls[0].arguments[1].params.version, 2)
+})
+
+test('상세 조회 뒤 제목이 수정되면 이미 읽은 상세를 최신 내용으로 바꾼다', async t => {
+    setActivePinia(createPinia())
+    const view = useTrips()
+    let row = { id: 2, version: 0, title: '처음 제목', createdAt: '2026-12-18T00:00:00' }
+    t.mock.method(apiClient, 'get', async url => response(url === '/my-trips' ? [row] : row))
+    t.mock.method(apiClient, 'patch', async (_, body) => {
+        row = { ...row, title: body.title, version: row.version + 1 }
+        return response(row)
+    })
+
+    await view.loadTrips()
+    await view.selectTrip(2)
+    await view.rename(2, '바뀐 제목')
+
+    assert.equal(view.selected.value.title, '바뀐 제목')
+    assert.equal(view.selected.value.version, 1)
+    assert.equal(view.trips.value[0].title, '바뀐 제목')
+})
+
+test('다른 일정을 선택하면 늦게 도착한 이전 상세 응답을 무시한다', async t => {
+    setActivePinia(createPinia())
+    const view = useTrips()
+    const rows = [
+        { id: 1, version: 0, title: '첫 일정', createdAt: '2026-12-18T00:00:00' },
+        { id: 2, version: 0, title: '둘째 일정', createdAt: '2026-12-18T00:00:00' },
+    ]
+    const firstDetail = deferred()
+    t.mock.method(apiClient, 'get', async url => {
+        if (url === '/my-trips') return response(rows)
+        return url.endsWith('/1') ? firstDetail.promise : response(rows[1])
+    })
+
+    await view.loadTrips()
+    const pendingFirst = view.selectTrip(1)
+    await view.selectTrip(2)
+    firstDetail.resolve(response(rows[0]))
+    await pendingFirst
+
+    assert.equal(view.selected.value.id, 2)
+    assert.equal(view.selected.value.title, '둘째 일정')
+})
+
+test('삭제 뒤 늦게 도착한 상세 응답은 목록과 선택 상태를 되살리지 않는다', async t => {
+    setActivePinia(createPinia())
+    const view = useTrips()
+    const row = { id: 4, version: 0, title: '삭제할 일정', createdAt: '2026-12-18T00:00:00' }
+    const lateDetail = deferred()
+    t.mock.method(apiClient, 'get', async url => response(url === '/my-trips' ? [row] : lateDetail.promise))
+    t.mock.method(apiClient, 'delete', async () => {})
+
+    await view.loadTrips()
+    const pendingSelect = view.selectTrip(4)
+    await view.remove(4)
+    lateDetail.resolve(response(row))
+    await pendingSelect
+
     assert.equal(view.selected.value, null)
     assert.equal(view.trips.value.length, 0)
 })
