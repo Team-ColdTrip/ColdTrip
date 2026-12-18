@@ -11,13 +11,17 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** ai-live 프로필에서 공식 문서를 임베딩하고 관련 근거만 검색한다. */
 @Component
 @Profile("ai-live")
 public class SimpleVectorRegulationRetriever implements RegulationRetriever {
+    private static final Logger log = LoggerFactory.getLogger(SimpleVectorRegulationRetriever.class);
     private final SimpleVectorStore vectorStore;
     private final List<RegulationSource> sources;
+    private volatile boolean ready;
 
     public SimpleVectorRegulationRetriever(SimpleVectorStore vectorStore, RegulationCatalog catalog) {
         this.vectorStore = vectorStore;
@@ -26,15 +30,28 @@ public class SimpleVectorRegulationRetriever implements RegulationRetriever {
 
     @PostConstruct
     void index() {
-        vectorStore.add(sources.stream().map(SimpleVectorRegulationRetriever::document).toList());
+        try {
+            vectorStore.add(sources.stream().map(SimpleVectorRegulationRetriever::document).toList());
+            ready = true;
+        } catch (RuntimeException exception) {
+            log.warn("Regulation embedding index is unavailable ({}).", exception.getClass().getSimpleName());
+        }
     }
 
     @Override
     public List<RegulationSource> retrieve(String question, String cityCode) {
+        if (!ready) {
+            return List.of();
+        }
         var request = SearchRequest.builder().query(question).topK(3).similarityThreshold(0.2).build();
         Set<String> ids = new LinkedHashSet<>();
-        for (Document result : vectorStore.similaritySearch(request)) {
-            ids.add(result.getId());
+        try {
+            for (Document result : vectorStore.similaritySearch(request)) {
+                ids.add(result.getId());
+            }
+        } catch (RuntimeException exception) {
+            log.warn("Regulation vector search failed ({}).", exception.getClass().getSimpleName());
+            return List.of();
         }
         return sources.stream().filter(source -> ids.contains(source.id())).toList();
     }
