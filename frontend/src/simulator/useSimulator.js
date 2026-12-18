@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, toRaw } from 'vue'
 import { requestComparison } from '../api/simulations.js'
 import { useAuthStore } from '../stores/auth.js'
 import { createBusanRequest } from './busanExample.js'
@@ -29,55 +29,72 @@ export function useSimulator() {
     const fixturePlan = ref(false)
     const scenario = ref('TOKYO')
 
+    const appliedIndex = ref(null)
+    let pending
+
+    function cancelComparison() {
+        pending?.abort()
+        pending = undefined
+        busy.value = false
+    }
+
+    if (getCurrentScope()) onScopeDispose(cancelComparison)
+
     function clearReport() {
+        cancelComparison()
+        appliedIndex.value = null
         report.value = null
         comparedRequest.value = null
         error.value = ''
         example.value = false
-        fixturePlan.value = false
     }
 
     async function compare() {
         if (busy.value) return
         clearReport()
+        const controller = new AbortController()
+        pending = controller
         busy.value = true
         try {
             const request = scenario.value === 'BUSAN'
                 ? createBusanRequest(stay.value)
                 : createTokyoRequest(stay.value)
-            report.value = await requestComparison(request, auth.accessToken)
+            const result = await requestComparison(request, auth.accessToken, controller.signal)
+            if (pending !== controller) return
+            report.value = result
             comparedRequest.value = request
         } catch (failure) {
+            if (pending !== controller) return
             const needsLogin = [401, 403].includes(failure.response?.status)
             error.value = needsLogin
                 ? '로그인 후 다시 비교해 주세요.'
                 : '비교 결과를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'
         } finally {
-            busy.value = false
+            if (pending === controller) {
+                pending = undefined
+                busy.value = false
+            }
         }
     }
 
     function loadTokyoExample() {
+        clearReport()
         scenario.value = 'TOKYO'
         stay.value = 10
         report.value = exampleReport
-        comparedRequest.value = null
-        error.value = ''
         example.value = true
         fixturePlan.value = false
     }
 
     function loadBusanExample() {
+        clearReport()
         scenario.value = 'BUSAN'
         stay.value = BUSAN_FIXTURE_STAY_MINUTES
-        report.value = null
-        comparedRequest.value = null
-        error.value = ''
         example.value = true
         fixturePlan.value = true
     }
 
-    const targetStopIndex = computed(() => scenario.value === 'BUSAN' ? BUSAN_TARGET_INDEX : 0)
+    const targetStopIndex = computed(() => appliedIndex.value ?? (scenario.value === 'BUSAN' ? BUSAN_TARGET_INDEX : 0))
     const beforeMinutes = computed(() => stopStay(
         comparedRequest.value, 'before', targetStopIndex.value) ?? (scenario.value === 'BUSAN' ? 80 : 60))
     const afterMinutes = computed(() => stopStay(
@@ -94,9 +111,11 @@ export function useSimulator() {
      */
     function applyAlternative(briefing, context = {}) {
         const candidates = Array.isArray(briefing?.candidates) ? briefing.candidates : []
-        const candidate = context.candidateId == null
-            ? candidates[0]
-            : candidates.find(item => item.placeId === context.candidateId)
+        // 서버가 재계산한 대상은 첫 번째 후보뿐이다.
+        const candidate = candidates[0]
+        if (context.candidateId != null && candidate?.placeId !== context.candidateId) {
+            return reject('다른 후보는 다시 비교한 뒤 적용해 주세요.')
+        }
         if (!candidate || !briefing?.comparison?.before || !validCandidate(candidate)) {
             return reject('적용할 수 있는 대안 장소와 비교 결과가 없습니다.')
         }
@@ -120,7 +139,7 @@ export function useSimulator() {
             if (!context.originalRequest || !Number.isInteger(replaceIndex)) {
                 return reject('서버가 비교한 실제 계획 원본이 연결되지 않아 대안을 적용할 수 없습니다.')
             }
-            original = structuredClone(context.originalRequest)
+            original = structuredClone(toRaw(context.originalRequest))
         } else {
             return reject('비교한 계획 종류를 확인할 수 없어 대안을 적용할 수 없습니다.')
         }
@@ -142,6 +161,8 @@ export function useSimulator() {
             location: { latitude: candidate.latitude, longitude: candidate.longitude },
             placeId: candidate.placeId,
         }
+        cancelComparison()
+        appliedIndex.value = replaceIndex
         comparedRequest.value = { ...original, before, route }
         report.value = briefing.comparison
         stay.value = stayMinutes
