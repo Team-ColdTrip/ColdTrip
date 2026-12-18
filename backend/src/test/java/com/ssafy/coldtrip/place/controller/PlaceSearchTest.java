@@ -43,6 +43,51 @@ class PlaceSearchTest {
     }
 
     @Test
+    void usesTourApiAloneWhenThePlaceNameMatchesAfterNormalization() throws Exception {
+        when(tourApi.search(26, null, "해운대 해수욕장")).thenReturn(List.of(
+                new PlaceSearchResult(null, "해운대해수욕장", null, 35.159, 129.160,
+                        "TOUR_API", "부산광역시 해운대구", "beach")));
+
+        mvc.perform(get("/api/v1/places").param("city", "BUSAN").param("q", "해운대 해수욕장"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].externalId").value("beach"));
+        verifyNoInteractions(geoapify, wikipedia);
+    }
+
+    @Test
+    void addsTheVerifiedRailwayBeforeTourApiResultsInTheRequestedRegion() throws Exception {
+        when(tourApi.search(26, null, "부산역")).thenReturn(List.of(
+                new PlaceSearchResult(null, "부산역 식당가", null, 35.115, 129.041,
+                        "TOUR_API", "부산광역시 동구 중앙대로", "food")));
+        PlaceSearchResult station = new PlaceSearchResult(null, "부산", null, 35.116, 129.043,
+                "GEOAPIFY", "부산, 중앙대로214번길, 부산광역시, 대한민국", "railway");
+        when(geoapify.searchDomestic("부산역")).thenReturn(List.of(station,
+                new PlaceSearchResult(null, "부산역", null, 37.55, 126.97,
+                        "GEOAPIFY", "부산역, 서울특별시, 대한민국", "wrong-region")));
+        when(geoapify.findRailwaysNear(station.lat(), station.lng())).thenReturn(List.of(station));
+
+        mvc.perform(get("/api/v1/places").param("city", "BUSAN").param("q", "부산역"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].title").value("부산역"))
+                .andExpect(jsonPath("$.data[0].externalId").value("railway"))
+                .andExpect(jsonPath("$.data[1].externalId").value("food"))
+                .andExpect(jsonPath("$.data.length()").value(2));
+    }
+
+    @Test
+    void retainsTourApiResultsWhenTheDomesticSupplementFails() throws Exception {
+        when(tourApi.search(null, null, "서울역")).thenReturn(List.of(
+                new PlaceSearchResult(null, "서울역 상점", null, 37.55, 126.97,
+                        "TOUR_API", "서울특별시 용산구", "shop")));
+        when(geoapify.searchDomestic("서울역"))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        mvc.perform(get("/api/v1/places").param("q", "서울역"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].externalId").value("shop"));
+    }
+
+    @Test
     void returnsEmptyListForAnUnmatchedSearch() throws Exception {
         when(geoapify.search("Paris")).thenReturn(List.of());
         mvc.perform(get("/api/v1/places/autocomplete").param("q", "Paris"))
@@ -99,6 +144,24 @@ class PlaceSearchTest {
         mvc.perform(get("/api/v1/places/autocomplete").param("q", "런던 타워 브리지"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].externalId").value("bridge"));
+    }
+
+    @Test
+    void doesNotReplaceOriginalCandidatesWithUnrelatedNearbyPlaces() throws Exception {
+        String query = "도쿄 역";
+        PlaceSearchResult entrance = new PlaceSearchResult(null, "도쿄역 남출입구", null, 35.68, 139.76,
+                "GEOAPIFY", "도쿄", "entrance");
+        PlaceSearchResult hotel = new PlaceSearchResult(null, "Tokyo Station Hotel", null, 35.68, 139.76,
+                "GEOAPIFY", "Tokyo Station Hotel, 일본", "hotel");
+        when(geoapify.search(query)).thenReturn(List.of(entrance));
+        when(wikipedia.findPlace(query)).thenReturn(Optional.of(new PlaceReference("Tokyo Station", "도쿄역", 35.68, 139.76)));
+        when(geoapify.searchNear("Tokyo Station", 35.68, 139.76)).thenReturn(List.of(hotel));
+        when(geoapify.geocodeNear("Tokyo Station", 35.68, 139.76)).thenReturn(List.of(hotel));
+
+        mvc.perform(get("/api/v1/places/autocomplete").param("q", query))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].externalId").value("entrance"))
+                .andExpect(jsonPath("$.data.length()").value(1));
     }
 
     @Test

@@ -76,23 +76,31 @@ public class PlaceSearchService {
         }
 
         Predicate<PlaceSearchResult> matchesName = titleMatch(searchTerm);
-        if (searchTerm.endsWith("역")) {
-            Predicate<PlaceSearchResult> matchesRailway = matchesName.or(titleMatch(searchTerm.substring(0,
-                    searchTerm.length() - 1)));
-            var anchor = candidates.stream().filter(matchesRailway).findFirst();
-            if (anchor.isPresent()) {
-                try {
-                    var origin = anchor.get();
-                    List<PlaceSearchResult> stations = geoapify.findRailwaysNear(origin.lat(), origin.lng()).stream()
-                            .filter(inRegion).filter(matchesRailway)
-                            .map(place -> renamePlace(place, searchTerm)).toList();
-                    if (!stations.isEmpty()) return stations;
-                } catch (ResponseStatusException exception) {
-                    return candidates.stream().filter(matchesName).toList();
-                }
-            }
+        List<PlaceSearchResult> stations = findVerifiedRailways(searchTerm, candidates, inRegion, matchesName);
+        return stations.isEmpty() ? candidates.stream().filter(matchesName).toList() : stations;
+    }
+
+    private List<PlaceSearchResult> findVerifiedRailways(String searchTerm, List<PlaceSearchResult> candidates,
+            Predicate<PlaceSearchResult> inRegion, Predicate<PlaceSearchResult> matchesName) {
+        if (searchTerm.length() < 2 || !searchTerm.endsWith("역")) {
+            return List.of();
         }
-        return candidates.stream().filter(matchesName).toList();
+
+        Predicate<PlaceSearchResult> matchesRailway = matchesName.or(titleMatch(searchTerm.substring(0,
+                searchTerm.length() - 1)));
+        return candidates.stream().filter(matchesRailway).findFirst()
+                .map(origin -> searchRailwaysNear(origin, inRegion.and(matchesRailway), searchTerm))
+                .orElseGet(List::of);
+    }
+
+    private List<PlaceSearchResult> searchRailwaysNear(PlaceSearchResult origin,
+            Predicate<PlaceSearchResult> matchesRailway, String searchTerm) {
+        try {
+            return geoapify.findRailwaysNear(origin.lat(), origin.lng()).stream()
+                    .filter(matchesRailway).map(place -> renamePlace(place, searchTerm)).toList();
+        } catch (ResponseStatusException exception) {
+            return List.of();
+        }
     }
 
     public List<PlaceSearchResult> worldwide(String query) {
@@ -121,6 +129,9 @@ public class PlaceSearchService {
         Predicate<PlaceSearchResult> matchesName = matchesKorean.or(titleMatch(reference.koreanTitle()))
                 .or(titleMatch(reference.title()));
         List<PlaceSearchResult> candidates = nearbyCandidates(reference, matchesName);
+        if (candidates.stream().noneMatch(matchesName)) {
+            return List.of();
+        }
         return candidates.stream()
                 .sorted(Comparator.comparing(matchesName.negate()::test)
                         .thenComparingDouble(place -> distanceFromReference(place, reference)))
@@ -206,10 +217,13 @@ public class PlaceSearchService {
         return value;
     }
 
-    private record DomesticRegion(int code, String areaName) {
+    private record DomesticRegion(int code, Pattern addressPattern) {
+        DomesticRegion(int code, String areaName) {
+            this(code, Pattern.compile(", (?:" + areaName + ")(?:특별시|광역시|특별자치시|특별자치도|도)?,"));
+        }
+
         boolean contains(String address) {
-            return Pattern.compile(", (?:" + areaName + ")(?:특별시|광역시|특별자치시|특별자치도|도)?,")
-                    .matcher(address).find();
+            return address != null && addressPattern.matcher(address).find();
         }
     }
 }
