@@ -1,0 +1,159 @@
+.temperature-curve {
+    width: 100%;
+    color: #334155;
+    font-family: inherit;
+}
+
+.temperature-curve__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 1rem;
+    margin-bottom: 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.temperature-curve__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.temperature-curve__swatch {
+    display: inline-block;
+    width: 1.75rem;
+    height: 0;
+    border-top: 3px solid #0f4c81;
+    border-radius: 9999px;
+}
+
+.temperature-curve__swatch--previous {
+    border-top: 2px dashed #64748b;
+    border-radius: 0;
+}
+
+.temperature-curve__band-swatch {
+    display: inline-block;
+    width: 1rem;
+    height: 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+}
+
+.temperature-curve__band-swatch--safe { background: #ccfbf1; border-color: #5eead4; }
+.temperature-curve__band-swatch--warm { background: #fffbeb; border-color: #fcd34d; }
+.temperature-curve__band-swatch--transition { background: #f0f9ff; border-color: #7dd3fc; }
+.temperature-curve__band-swatch--freeze { background: #e0f2fe; border-color: #38bdf8; }
+
+.temperature-curve__readout {
+    display: flex;
+    min-height: 2.65rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    margin-bottom: 0.6rem;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    font-size: 0.8125rem;
+}
+
+.temperature-curve__readout--active {
+    border-color: #bfdbfe;
+    background: #ffffff;
+    color: #334155;
+}
+
+.temperature-curve__time { color: #1e3a5f; }
+.temperature-curve__hint { color: #64748b; }
+.temperature-curve__value--current { color: #0f4c81; }
+.temperature-curve__value--previous { color: #64748b; }
+.temperature-curve__value strong { font-variant-numeric: tabular-nums; }
+
+.temperature-curve__canvas {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 0.75rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+.temperature-curve__svg {
+    display: block;
+    width: 100%;
+    min-width: 26rem;
+    height: auto;
+    border-radius: 0.75rem;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.temperature-curve__svg:focus-visible {
+    outline: 2px solid #0f4c81;
+    outline-offset: 3px;
+}
+
+
+
+.temperature-curve__grid { stroke: #cbd5e1; stroke-opacity: 0.28; stroke-width: 1; }
+.temperature-curve__axis { stroke: #94a3b8; stroke-width: 1; }
+.temperature-curve__tick-mark { stroke: #94a3b8; stroke-width: 1; }
+.temperature-curve__tick-label { fill: #475569; font-size: 12.5px; }
+.temperature-curve__axis-title { fill: #475569; font-size: 12.5px; font-weight: 600; }
+
+.temperature-curve__line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.temperature-curve__line--current { stroke: #0f4c81; stroke-width: 3; }
+.temperature-curve__line--previous { stroke: #64748b; stroke-width: 2.5; stroke-dasharray: 8 7; }
+.temperature-curve__point { stroke: #ffffff; stroke-width: 2; }
+.temperature-curve__point--current { fill: #0f4c81; }
+.temperature-curve__point--previous { fill: #64748b; }
+
+.temperature-curve__cursor-line {
+    stroke: #0f4c81;
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+    pointer-events: none;
+}
+
+.temperature-curve__cursor-point {
+    stroke: #ffffff;
+    stroke-width: 3;
+    pointer-events: none;
+}
+
+.temperature-curve__cursor-point--current { fill: #0f4c81; }
+.temperature-curve__cursor-point--previous { fill: #64748b; }
+
+.temperature-curve__empty {
+    display: flex;
+    min-height: 16rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.5rem;
+    border: 1px dashed #cbd5e1;
+    border-radius: 1rem;
+    background: #f8fafc;
+    color: #64748b;
+    text-align: center;
+}
+
+.temperature-curve__empty-icon { width: 2.5rem; height: 2.5rem; color: #94a3b8; }
+.temperature-curve__empty-title { margin: 0; color: #334155; font-size: 0.95rem; font-weight: 600; }
+.temperature-curve__empty-help { margin: 0; color: #64748b; font-size: 0.85rem; line-height: 1.5; }
+
+@media (max-width: 480px) {
+    .temperature-curve__legend { gap: 0.35rem 0.75rem; font-size: 0.75rem; }
+    .temperature-curve__readout { font-size: 0.75rem; }
+}
