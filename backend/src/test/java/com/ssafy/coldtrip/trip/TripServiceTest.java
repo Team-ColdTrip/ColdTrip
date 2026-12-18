@@ -18,6 +18,7 @@ import com.ssafy.coldtrip.simulation.service.ColdChainTimelineService;
 import com.ssafy.coldtrip.simulation.service.TemperatureService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -106,7 +107,27 @@ class TripServiceTest {
                 () -> service.rename(1, 5, new TripDto.Rename("New", 3))).status);
         assertEquals(409, assertThrows(TripService.Failure.class, () -> service.delete(1, 5, 3)).status);
         assertEquals(404, assertThrows(TripService.Failure.class, () -> service.get(2, 5)).status);
-        assertEquals(401, assertThrows(TripService.Failure.class, () -> service.owner(null)).status);
         assertThrows(IllegalArgumentException.class, () -> service.delete(1, 5, -1));
+    }
+
+    @Test
+    void ownerAcceptsOnlyRegisteredPositiveNumericPrincipals() {
+        when(mapper.findMemberIdById(2L)).thenReturn(2L);
+
+        assertEquals(2L, service.owner(() -> "2"));
+
+        for (String invalid : List.of("", " ", "member@example.com", "9223372036854775808", "0", "-1")) {
+            assertUnauthorized(() -> service.owner(() -> invalid));
+        }
+        when(mapper.findMemberIdById(3L)).thenReturn(null);
+        assertUnauthorized(() -> service.owner(() -> "3"));
+        assertUnauthorized(() -> service.owner(null));
+        assertUnauthorized(() -> service.owner(() -> null));
+    }
+
+    private static void assertUnauthorized(org.junit.jupiter.api.function.Executable action) {
+        var failure = assertThrows(TripService.Failure.class, action);
+        assertEquals(401, failure.status);
+        assertEquals("ERR_UNAUTHORIZED", failure.code);
     }
 }

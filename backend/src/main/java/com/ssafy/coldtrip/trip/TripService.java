@@ -20,11 +20,23 @@ public class TripService {
     }
 
     long owner(Principal principal) {
-        Long id = principal == null ? null : mapper.memberId(principal.getName());
-        if (id == null || id <= 0) {
+        if (principal == null || principal.getName() == null || principal.getName().isBlank()) {
             throw new Failure(401, "ERR_UNAUTHORIZED", "회원 인증이 필요합니다.");
         }
-        return id;
+        try {
+            long id = Long.parseLong(principal.getName());
+            Long memberId = id > 0 ? mapper.findMemberIdById(id) : null;
+            if (memberId == null || memberId <= 0) {
+                throw unauthorized();
+            }
+            return memberId;
+        } catch (NumberFormatException exception) {
+            throw unauthorized();
+        }
+    }
+
+    private static Failure unauthorized() {
+        return new Failure(401, "ERR_UNAUTHORIZED", "회원 인증이 필요합니다.");
     }
 
     private String validateTitle(String title) {

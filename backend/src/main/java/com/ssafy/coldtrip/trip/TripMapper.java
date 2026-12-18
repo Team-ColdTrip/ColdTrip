@@ -18,9 +18,9 @@ public interface TripMapper {
     String SNAPSHOT_COLUMNS = "id, title, input_snapshot AS inputJson, result_snapshot AS resultJson, "
             + "version, created_at AS createdAt";
 
-    /** 로그인한 회원의 이메일로 내부 회원 번호를 찾는다. */
-    @Select("SELECT id FROM member WHERE email = #{email}")
-    Long memberId(@Param("email") String email);
+    /** 인증된 회원 번호가 실제 회원인지 확인한다. 소셜 회원은 이메일이 없을 수 있다. */
+    @Select("SELECT id FROM member WHERE id = #{id}")
+    Long findMemberIdById(@Param("id") long id);
 
     /** 판정을 마친 요청과 결과를 버전 0의 새 스냅샷으로 저장한다. */
     @Insert("""
