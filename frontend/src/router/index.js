@@ -18,7 +18,7 @@ const router = createRouter({
         { path: '/login', name: 'login', component: EmailAuthView },
         { path: '/signup', name: 'signup', component: EmailAuthView },
         { path: '/account', name: 'account', component: AccountView },
-        placeholder('/explore', '여행 안전 체크 · 동선 편집'),
+        { path: '/explore', name: 'explore', component: () => import('../views/ExploreView.vue') },
         {
             path: '/simulator',
             component: () => import('../views/SimulatorView.vue'),
