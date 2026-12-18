@@ -18,6 +18,7 @@ export function useTrips() {
     const error = ref('')
     const notice = ref('')
     const needsRefresh = ref(false)
+    const needsLogin = ref(false)
 
     let listRequestId = 0
     let detailRequestId = 0
@@ -25,6 +26,7 @@ export function useTrips() {
     function showFailure(failure, fallback) {
         error.value = messageFor(failure, fallback)
         needsRefresh.value = failure?.response?.status === 409
+        needsLogin.value = [401, 403].includes(failure?.response?.status)
     }
 
     function findTrip(tripId) {
@@ -48,6 +50,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             const result = await listTrips()
             if (requestId === listRequestId) trips.value = Array.isArray(result) ? result : []
@@ -64,6 +67,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             const result = await getTrip(tripId)
             if (requestId !== detailRequestId) return
@@ -98,6 +102,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             const result = await renameTrip(tripId, cleanTitle, current.version)
             replaceSummary(result ?? { id: tripId, title: cleanTitle, version: current.version + 1 })
@@ -118,6 +123,7 @@ export function useTrips() {
         error.value = ''
         notice.value = ''
         needsRefresh.value = false
+        needsLogin.value = false
         try {
             await deleteTrip(tripId, current.version)
             ++detailRequestId
@@ -143,7 +149,7 @@ export function useTrips() {
     }
 
     return {
-        trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh,
+        trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh, needsLogin,
         loadTrips, selectTrip, rename, remove, refresh,
     }
 }
