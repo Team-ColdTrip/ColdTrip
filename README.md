@@ -187,3 +187,15 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 - 현재 W05 계획 저장 API가 아직 없으므로 기본 고정 계획은 `planId=9001`, `owner-id=1`, 버전 0입니다. 환경 변수 `COLDTRIP_ROUTE_COACH_FIXTURE_OWNER_ID`에 해당하는 Spring 설정 `coldtrip.route-coach.fixture.owner-id`로 소유자를 바꿀 수 있습니다. fixture 요청 성공은 실제 S02 계획 연동 완료를 뜻하지 않습니다.
 - 검색 결과가 없으면 원래 동선의 Java 리포트와 빈 후보 목록을 `NO_CANDIDATES`로 돌려줍니다. 수령지 교체, 범위 밖 경유지, 타인 계획, 오래된 버전은 각각 400, 400, 404, 409로 거절하며 정상 대안으로 숨기지 않습니다.
 - 시뮬레이터에서 대안을 적용하면 차트·비교표·저장 요청이 모두 같은 변경 동선을 사용합니다. 기존 스냅샷은 자동으로 바뀌지 않습니다.
+
+## 여행·규정 뉴스 수집과 조회
+
+`travel_news` 테이블에는 본문 열이 없으므로 제목, 매체, 원문 URL, 발행 시각, 수집 시각만 저장합니다. 제목만으로 규정 내용을 단정하지 않고 원문 링크를 함께 제공합니다.
+
+- 허용 출처는 GOV.UK Foreign Travel Advice Atom 피드 `https://www.gov.uk/foreign-travel-advice.atom` 하나이며 갱신 주기는 6시간, 기준 시간대는 UTC입니다. 사용자가 입력한 URL은 수집하지 않습니다.
+- `NewsCollector.scheduledCollect()`는 매일 6시간 간격 스케줄러와 수동 검증이 함께 호출합니다. 출처 하나가 실패해도 다른 출처 수집은 계속합니다.
+- 원문 URL은 fragment와 `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `source`만 제거하고 기사 식별 쿼리는 유지합니다. DB의 `url` 유니크 키와 `INSERT ... ON DUPLICATE KEY UPDATE`로 동시 중복과 재실행을 처리합니다.
+- 저장 직후 `ai-live` 프로필에서는 `travel-news:{id}` 안정 ID로 W11 `SimpleVectorStore`에 색인합니다. 임베딩이 실패해도 DB 원문은 남고, 다음 `indexStored()` 호출과 재기동 시 전체 DB 행을 다시 색인해 회복합니다.
+- 조회 API는 `GET /api/v1/news?cityCode=BUSAN&limit=5`이며 Bearer 인증이 필요합니다. `cityCode`는 지정 도시와 공통(`city_code IS NULL`) 뉴스를 최신 발행 순서로 반환하고 `limit`은 1~20입니다.
+- `/explore`의 뉴스 목록은 도시 필터, 제목, 매체, 발행일, 수집 시각, 원문 링크와 빈 상태를 표시합니다.
+- 실제 외부 피드 파서 확인은 `COLDTRIP_LIVE_FEED_CHECK=true` 환경에서만 실행하는 선택적 테스트로 분리합니다. MySQL 저장·재기동·실제 임베딩 회복은 DB와 `ai-live` 환경에서 별도로 검증합니다.
