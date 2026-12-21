@@ -24,6 +24,7 @@ function readSession() {
 export const useAuthStore = defineStore('auth', () => {
     const profile = ref(null)
     const expired = ref(false)
+    const accessToken = ref(null)
     let session = readSession()
     let pendingProfile
     let expiryTimer
@@ -53,6 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
         clearTimeout(expiryTimer)
         pendingProfile = undefined
         session = null
+        accessToken.value = null
         profile.value = null
         tabStorage?.removeItem(sessionKey)
     }
@@ -64,6 +66,7 @@ export const useAuthStore = defineStore('auth', () => {
         tabStorage?.setItem(sessionKey, JSON.stringify(result))
         expired.value = false
         session = result
+        accessToken.value = result.accessToken
         pendingProfile = undefined
         scheduleExpiry()
         profile.value = null
@@ -92,8 +95,12 @@ export const useAuthStore = defineStore('auth', () => {
         return request
     }
 
-    if (valid(session)) scheduleExpiry()
-    else if (session) clearSession()
+    if (valid(session)) {
+        accessToken.value = session.accessToken
+        scheduleExpiry()
+    } else if (session) {
+        clearSession()
+    }
 
-    return { profile, expired, currentSession, setSession, clearSession, refresh }
+    return { profile, expired, accessToken, currentSession, setSession, clearSession, refresh }
 })

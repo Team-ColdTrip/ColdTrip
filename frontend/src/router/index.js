@@ -6,6 +6,11 @@ import RoutePlaceholderView from '../views/RoutePlaceholderView.vue'
 
 const EmailAuthView = () => import('../auth/EmailAuthView.vue')
 
+// 아직 구현하지 않은 페이지는 같은 화면에 제목만 바꿔 표시한다.
+function placeholder(path, title) {
+    return { path, component: RoutePlaceholderView, props: { title } }
+}
+
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -16,34 +21,13 @@ const router = createRouter({
         { path: '/explore', name: 'explore', component: () => import('../views/ExploreView.vue') },
         {
             path: '/simulator',
-            component: RoutePlaceholderView,
-            props: { title: '여행 안전 리포트 · AI 코치' },
+            component: () => import('../views/SimulatorView.vue'),
         },
-        {
-            path: '/my-trips',
-            component: RoutePlaceholderView,
-            props: { title: '내 안전 일정' },
-        },
-        {
-            path: '/hotplaces',
-            component: RoutePlaceholderView,
-            props: { title: '핫플레이스 · 현장 후기' },
-        },
-        {
-            path: '/places/:placeId',
-            component: RoutePlaceholderView,
-            props: { title: '장소 상세 · 후기' },
-        },
-        {
-            path: '/notices',
-            component: RoutePlaceholderView,
-            props: { title: '공지사항' },
-        },
-        {
-            path: '/community',
-            component: RoutePlaceholderView,
-            props: { title: '공유게시판' },
-        },
+        { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
+        placeholder('/hotplaces', '핫플레이스 · 현장 후기'),
+        placeholder('/places/:placeId', '장소 상세 · 후기'),
+        placeholder('/notices', '공지사항'),
+        placeholder('/community', '공유게시판'),
     ],
 })
 
