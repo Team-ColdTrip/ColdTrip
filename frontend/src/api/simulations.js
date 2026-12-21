@@ -6,8 +6,9 @@ function hasReportFields(result) {
         && Number.isFinite(result.maxTempC)
 }
 
-export async function requestComparison(request, accessToken) {
+export async function requestComparison(request, accessToken, signal) {
     const response = await apiClient.post('/simulations', request, {
+        signal,
         timeout: 15000,
         headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {},
     })

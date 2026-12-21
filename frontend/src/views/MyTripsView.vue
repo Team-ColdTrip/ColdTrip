@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import { useTrips } from '../simulator/useTrips.js'
 
 const { trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh, needsLogin,
     loadTrips, selectTrip, rename, remove, refresh } = useTrips()
+const route = useRoute()
 const editingId = ref(null)
 const draftTitle = ref('')
 
@@ -55,7 +57,9 @@ async function confirmRemove(trip) {
 async function reloadAll() { cancelRename(); await refresh() }
 onMounted(async () => {
     await loadTrips()
-    if (!error.value && trips.value.length > 0) await selectTrip(trips.value[0].id)
+    const requestedId = Number(route.query.tripId)
+    const initial = trips.value.find(trip => trip.id === requestedId) ?? trips.value[0]
+    if (!error.value && initial) await selectTrip(initial.id)
 })
 </script>
 
@@ -103,6 +107,7 @@ onMounted(async () => {
                                 <p class="mt-1 text-xs text-slate-500">v{{ trip.version }} · {{ formatDate(trip.createdAt) }}</p>
                                 <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                                     <button class="rounded-lg bg-teal-800 px-3 py-1.5 text-sm font-bold text-white hover:bg-teal-900 disabled:opacity-50" type="button" :aria-pressed="selected?.id === trip.id" :disabled="busyId === trip.id" @click="selectTrip(trip.id)">결과 보기</button>
+                                    <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">동선 수정</RouterLink>
                                     <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold" type="button" :disabled="busyId !== null" @click="startRename(trip)">제목 수정</button>
                                     <button class="ml-auto rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" :disabled="busyId !== null" @click="confirmRemove(trip)">{{ busyId === trip.id ? '삭제 중…' : '삭제' }}</button>
                                 </div>

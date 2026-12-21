@@ -196,3 +196,37 @@ Tool 흐름을 도입할 때는 범위 전달이 필요합니다.
 통합 테스트에서 실제 어댑터를 활성화하는 경우에도 `@MockitoBean ExternalDataPort`로 포트를
 교체해 네트워크 없이 Controller → Service 흐름을 검증합니다. 어댑터의 캐시·장애 동작은 별도
 Mock 클라이언트와 지연 작업으로 검증합니다.
+## AI 실내 대안 브리핑
+
+로그인한 회원은 `POST /api/v1/plans/{planId}/ai-briefings`로 현재 계획의 야외 경유지를 같은 도시의 실내 장소로 바꾼 결과를 요청합니다. `Authorization: Bearer <accessToken>`이 필요하며 요청 본문은 질문, 0부터 세는 교체할 경유지 번호, 현재 계획 버전입니다.
+
+```json
+{
+  "question": "부산에서 야외 체류를 줄이고 싶어요",
+  "replaceStopIndex": 1,
+  "planVersion": 0
+}
+```
+
+응답의 `data.status`는 `OK`, `NO_CANDIDATES`, `FALLBACK` 중 하나입니다. `comparison`은 기존 `SimulationResponse`를 재사용하며 최상위가 변경 후, `comparison.before`가 변경 전 결과입니다. `candidates`는 실제 `spot.id`와 좌표만 담고, `sources`는 제목·URL·유형·기준일·요약이 있는 검증 문서입니다. `inputType`은 내가 저장한 계획의 `PLAN` 또는 개발용 예시의 `FIXTURE`입니다.
+
+- 기본 프로필은 외부 모델을 호출하지 않습니다. Java가 후보와 전후 결과를 계산하고 모델 설명은 `FALLBACK`으로 대체합니다.
+- `ai-live` 프로필은 OpenAI 채팅·임베딩과 `SimpleVectorStore`를 켭니다. 임베딩 검색부터 설명 생성까지 10초를 넘기거나 잘못된 JSON, 미제공 장소 ID, 허용되지 않은 출처, 설명 안의 수치가 발견되면 기본 Java 비교를 유지하고 `FALLBACK`을 반환합니다.
+- `planId`는 `saved_trip.id`입니다. 서버는 JWT 회원 번호와 `saved_trip.member_id`가 일치하는 계획만 읽어 제목, 현재 버전, 저장된 동선을 브리핑에 사용합니다. 다른 회원의 계획은 404입니다.
+- 저장된 계획이 없을 때만 개발용 예시를 돌려줍니다. 기본 값은 `planId=9001`, `owner-id=1`, 버전 0이며 Spring 설정 `coldtrip.route-coach.fixture.plan-id`와 `coldtrip.route-coach.fixture.owner-id`로 바꿀 수 있습니다. 시뮬레이터의 `부산 실내 대안` 예시와 별도 계획을 저장하지 않은 개발 환경에서 사용합니다.
+- 검색 결과가 없으면 원래 동선의 Java 리포트와 빈 후보 목록을 `NO_CANDIDATES`로 돌려줍니다. 수령지 교체, 범위 밖 경유지, 타인 계획, 오래된 버전은 각각 400, 400, 404, 409로 거절하며 정상 대안으로 숨기지 않습니다.
+- `/my-trips`의 `동선 수정`은 저장 계획을 `/simulator?planId={id}`로 불러옵니다. 대안을 적용한 뒤 `PATCH /api/v1/my-trips/{id}`에 `title`, 변경한 `request`, 현재 `version`을 보내면 서버가 다시 계산한 입력·결과 스냅샷을 저장하고 버전을 하나 올립니다. 오래된 버전은 409이며 기존 저장 결과는 유지됩니다.
+- 개발용 예시는 체류 70분 기준입니다. 화면에서 체류 시간을 바꾸거나 장소를 교체해도 서버에 저장하기 전에는 내 계획이 바뀌지 않습니다. 실내 체류 온도 변화는 아직 계산 범위에 포함하지 않습니다.
+
+## 여행·규정 뉴스 수집과 조회
+
+`travel_news` 테이블에는 본문 열이 없으므로 제목, 매체, 원문 URL, 발행 시각, 수집 시각만 저장합니다. 제목만으로 규정 내용을 단정하지 않고 원문 링크를 함께 제공합니다.
+
+- 허용 출처는 GOV.UK Foreign Travel Advice Atom 피드 `https://www.gov.uk/foreign-travel-advice.atom` 하나이며 갱신 주기는 6시간, 기준 시간대는 UTC입니다. 사용자가 입력한 URL은 수집하지 않습니다.
+- `NewsCollector.scheduledCollect()`는 매일 6시간 간격 스케줄러와 수동 검증이 함께 호출합니다. 출처 하나가 실패해도 다른 출처 수집은 계속합니다.
+- 원문 URL은 fragment와 `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `source`만 제거하고 기사 식별 쿼리는 유지합니다. DB의 `url` 유니크 키와 `INSERT ... ON DUPLICATE KEY UPDATE`로 동시 중복과 재실행을 처리합니다.
+- 저장 직후 `ai-live` 프로필에서는 `travel-news:{id}` 안정 ID로 W11 `SimpleVectorStore`에 색인합니다. 임베딩이 실패해도 DB 원문은 남고, 다음 `indexStored()` 호출과 재기동 시 전체 DB 행을 다시 색인해 회복합니다.
+- 재기동 시 색인 복원은 `news-index-restore` 전용 백그라운드 실행기에서 한 건씩 진행합니다. 외부 임베딩 호출이 느려도 서버 준비와 뉴스 원문 API는 먼저 응답하며, 애플리케이션 종료 시 실행기를 정리합니다.
+- 조회 API는 `GET /api/v1/news?cityCode=BUSAN&limit=5`이며 Bearer 인증이 필요합니다. `cityCode`는 지정 도시와 공통(`city_code IS NULL`) 뉴스를 최신 발행 순서로 반환하고 `limit`은 1~20입니다.
+- `/explore`의 뉴스 목록은 도시 필터, 제목, 매체, 발행일, 수집 시각, 원문 링크와 빈 상태를 표시합니다.
+- 실제 외부 피드 파서 확인은 `COLDTRIP_LIVE_FEED_CHECK=true` 환경에서만 실행하는 선택적 테스트로 분리합니다. MySQL 저장·재기동·실제 임베딩 회복은 격리 DB와 `ai-live` 환경에서 `COLDTRIP_LIVE_NEWS_EMBEDDING_CHECK=true`로 실행합니다.
