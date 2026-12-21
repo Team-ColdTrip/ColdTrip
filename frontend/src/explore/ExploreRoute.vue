@@ -1,0 +1,245 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { searchPlaces } from '../api/places.js'
+import RouteMap from './RouteMap.vue'
+import { cities, maxStops, maxTripMinutes } from './plan.js'
+import { catalogFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
+import { useExplorePlan } from './useExplorePlan.js'
+
+const emit = defineEmits(['toggle-schedule'])
+const draft = useExplorePlan()
+const tab = ref('route')
+const query = ref('')
+const group = ref('all')
+const role = ref('stop')
+const searchInput = ref(null)
+const results = ref([])
+const phase = ref('idle')
+const activePlace = ref(null)
+const invalidated = ref('')
+let pending
+
+const itinerary = computed(() => [
+    ...(draft.plan.origin ? [{ id: 'origin', place: draft.plan.origin, label: '출발지' }] : []),
+    ...draft.plan.waypoints.map((stop, index) => ({ ...stop, index, label: draft.plan.pickupId === stop.id
+        && draft.plan.mode === 'PICKUP_RETURN' ? '약 수령' : '경유지' })),
+    ...(draft.plan.destination ? [{ id: 'destination', place: draft.plan.destination, label: '귀국 공항' }] : []),
+])
+const routePlaces = computed(() => itinerary.value.map(({ place }) => place))
+const catalog = computed(() => catalogFor(draft.plan.cityCode))
+const term = computed(() => query.value.trim())
+const matches = computed(() => {
+    const word = term.value.toLowerCase()
+    const found = [...catalog.value.filter(({ title, address }) => (title + ' ' + address).toLowerCase().includes(word)), ...results.value]
+    const distinct = new Map(found.map((place) => [placeKey(place), place]))
+    return Array.from(distinct.values()).filter((place) => group.value === 'all' || kindOf(place) === group.value)
+})
+const suggestions = computed(() => tab.value === 'catalog' ? matches.value.slice(0, 32) : catalog.value)
+const hasCurrentQuery = computed(() => Array.from(term.value).length >= 2)
+const plannedDuration = computed(() => {
+    const { departureAt, flightAt, flightToHomeMinutes } = draft.plan
+    const minutes = Math.round((Date.parse(flightAt + ':00Z') - Date.parse(departureAt + ':00Z')) / 60000) + flightToHomeMinutes
+    return Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes / 60) + '시간 ' + minutes % 60 + '분' : '시간 미입력'
+})
+const addDisabled = computed(() => role.value === 'stop' && draft.plan.waypoints.length >= maxStops)
+const slots = { origin: '출발지', stop: '경유지', destination: '목적지' }
+const actions = { origin: '출발지로 선택', stop: '경유지로 추가', destination: '목적지로 선택' }
+
+function resetSearch() {
+    pending?.abort()
+    pending = undefined
+    results.value = []
+    phase.value = 'idle'
+}
+
+watch(query, resetSearch)
+onBeforeUnmount(resetSearch)
+
+async function openCatalog(target = 'stop') {
+    if (tab.value !== 'catalog') {
+        resetSearch()
+        query.value = ''
+    }
+    role.value = target
+    group.value = target === 'destination' ? 'AIRPORT' : 'all'
+    tab.value = 'catalog'
+    await nextTick()
+    searchInput.value?.focus({ preventScroll: true })
+}
+
+defineExpose({ openCatalog })
+
+async function search() {
+    if (!hasCurrentQuery.value || phase.value === 'loading') return
+    const controller = new AbortController()
+    pending = controller
+    phase.value = 'loading'
+    results.value = []
+    const { incomplete } = await searchPlaces(term.value, controller.signal, (places) => {
+        if (pending === controller) results.value.push(...places)
+    })
+    if (pending !== controller) return
+    pending = undefined
+    phase.value = incomplete ? 'incomplete' : 'ready'
+}
+
+function addPlace(place, target) {
+    if (target === 'stop') {
+        if (addDisabled.value) return
+        draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place, stayMinutes: 30 })
+    } else {
+        draft.plan[target] = place
+    }
+    activePlace.value = place
+    invalidated.value = slots[target] + ' · ' + place.title + '을(를) 선택했어요.'
+    tab.value = 'route'
+}
+
+function manualPlace(target) {
+    addPlace({ title: term.value, lat: null, lng: null, source: 'MANUAL' }, target)
+}
+
+function removePlace(item) {
+    if (item.id === 'origin' || item.id === 'destination') {
+        draft.plan[item.id] = null
+    } else {
+        draft.plan.waypoints.splice(item.index, 1)
+        if (draft.plan.pickupId === item.id) draft.plan.pickupId = null
+    }
+    invalidated.value = item.place.title + '을(를) 삭제했어요.'
+}
+
+function moveStop(index, direction) {
+    const [stop] = draft.plan.waypoints.splice(index, 1)
+    draft.plan.waypoints.splice(index + direction, 0, stop)
+}
+
+function changeStay(item, difference) {
+    draft.plan.waypoints[item.index].stayMinutes = Math.max(0, Math.min(maxTripMinutes, (item.stayMinutes || 0) + difference))
+}
+
+function showPlace(place) {
+    activePlace.value = { ...place }
+}
+</script>
+
+<template>
+    <div class="travel-route-heading">
+        <div>
+            <h1 id="travel-step-heading" tabindex="-1">{{ cities[draft.plan.cityCode] }}에서 들를 곳과 숙소를 확인해 보세요</h1>
+            <p>지도 핀이나 장소 이름을 눌러 위치를 확인하고, 동선에서 머무는 시간을 조정하세요.</p>
+        </div>
+        <div class="travel-route-estimate">
+            <span>총 예상 소요 <strong>{{ plannedDuration }}</strong></span>
+            <button type="button" class="travel-map-link" @click="emit('toggle-schedule')">계산 조건</button>
+        </div>
+    </div>
+    <div class="travel-route-grid">
+        <section class="travel-route-panel" aria-label="동선과 장소 검색">
+            <div class="travel-route-tabs">
+                <button type="button" :aria-pressed="tab === 'route'" @click="tab = 'route'">내 이동 순서 ({{ itinerary.length }})</button>
+                <button type="button" :aria-pressed="tab === 'catalog'" @click="openCatalog()">장소·병원 추가하기</button>
+            </div>
+            <div class="travel-route-scroll">
+                <p class="sr-only" role="status">{{ invalidated }}</p>
+                <div v-if="tab === 'route'" class="travel-route-cards">
+                    <article v-if="!draft.plan.origin" class="travel-stop-card travel-empty-stop">
+                        <div><strong>출발지</strong><small>여행 동선의 시작 장소</small></div>
+                        <button type="button" class="travel-endpoint-button" @click="openCatalog('origin')">＋ 출발지 선택</button>
+                    </article>
+                    <article v-for="(item, index) in itinerary" :key="item.id" class="travel-stop-card">
+                        <div class="travel-stop-head">
+                            <span class="travel-stop-number">{{ index + 1 }}</span>
+                            <div class="travel-stop-name">
+                                <button type="button" @click="showPlace(item.place)">{{ item.place.title }}</button>
+                                <small>{{ item.label }}<template v-if="item.place.source === 'MANUAL'"> · 좌표 미확인</template></small>
+                            </div>
+                            <div class="travel-stop-actions">
+                                <button v-if="item.id === 'origin' || item.id === 'destination'" type="button"
+                                        class="travel-endpoint-button" :aria-label="slots[item.id] + ' 변경'"
+                                        @click="openCatalog(item.id)">변경</button>
+                                <template v-if="item.index !== undefined">
+                                    <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 위로 이동'" :disabled="item.index === 0"
+                                            @click="moveStop(item.index, -1)">↑</button>
+                                    <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 아래로 이동'"
+                                            :disabled="item.index === draft.plan.waypoints.length - 1" @click="moveStop(item.index, 1)">↓</button>
+                                </template>
+                                <button type="button" class="travel-remove" :aria-label="(index + 1) + '번 ' + item.place.title + ' 삭제'" @click="removePlace(item)">×</button>
+                            </div>
+                        </div>
+                        <div v-if="item.index !== undefined" class="travel-stop-duration">
+                            <span>머무는 시간</span>
+                            <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 줄이기'" @click="changeStay(item, -15)">−</button>
+                            <label>
+                                <input v-model.number="draft.plan.waypoints[item.index].stayMinutes" type="number" min="0"
+                                       :max="maxTripMinutes" step="1" :aria-label="(index + 1) + '번 ' + item.place.title + ' 체류 시간'">분
+                            </label>
+                            <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 늘리기'" @click="changeStay(item, 15)">+</button>
+                            <button v-if="draft.plan.mode === 'PICKUP_RETURN'" type="button" class="travel-pickup-button"
+                                    :aria-pressed="draft.plan.pickupId === item.id" @click="draft.plan.pickupId = item.id">
+                                {{ draft.plan.pickupId === item.id ? '수령지로 선택됨' : '수령지로 지정' }}
+                            </button>
+                        </div>
+                    </article>
+                    <article v-if="!draft.plan.destination" class="travel-stop-card travel-empty-stop">
+                        <div><strong>목적지</strong><small>여행 동선의 마지막 장소</small></div>
+                        <button type="button" class="travel-endpoint-button" @click="openCatalog('destination')">＋ 목적지 선택</button>
+                    </article>
+                </div>
+                <div v-else class="travel-catalog">
+                    <form class="travel-input-row" @submit.prevent="search">
+                        <input ref="searchInput" v-model="query" type="search" :aria-label="slots[role] + ' 검색'"
+                               :placeholder="role === 'destination' ? '귀국 공항 이름 또는 주소 검색' : cities[draft.plan.cityCode] + ' 장소 이름 또는 주소 검색'">
+                        <button type="submit" class="travel-primary" :disabled="!hasCurrentQuery || phase === 'loading'">검색</button>
+                    </form>
+                    <div class="travel-catalog-tools">
+                        <div class="travel-filters" aria-label="장소 유형">
+                            <button type="button" :aria-pressed="group === 'all'" @click="group = 'all'">전체</button>
+                            <button v-for="(label, value) in { MEDICAL: '병원·약국', STAY: '숙소', OUTDOOR: '관광·야외', AIRPORT: '공항' }"
+                                    :key="value" type="button" :aria-pressed="group === value" @click="group = value">{{ label }}</button>
+                        </div>
+                    </div>
+                    <p v-if="phase === 'loading'" class="travel-caption" role="status">장소를 찾고 있어요.</p>
+                    <p v-if="phase === 'incomplete'" class="travel-caption" role="status">일부 검색에 실패했어요. 도착한 결과를 선택하거나 다시 검색할 수 있어요.</p>
+                    <p v-if="!matches.length && phase !== 'loading'" class="travel-caption" role="status">표시할 장소가 없어요. 검색하거나 이름을 직접 입력해 주세요.</p>
+                    <article v-for="place in matches" :key="placeKey(place)" class="travel-result-card">
+                        <div class="travel-result-head">
+                            <img v-if="place.photo" :src="place.photo" alt="" class="travel-result-photo" title="프로토타입 유형 예시 이미지">
+                            <span v-else class="travel-result-icon" :style="{ color: placeKinds[kindOf(place)].color }" aria-hidden="true">
+                                {{ placeKinds[kindOf(place)].icon }}
+                            </span>
+                            <div>
+                                <strong>{{ place.title }}</strong>
+                                <small v-if="place.address">{{ place.address }}</small>
+                            </div>
+                            <span class="travel-kind">{{ placeKinds[kindOf(place)].label }}</span>
+                        </div>
+                        <div class="travel-result-actions">
+                            <button type="button" class="travel-map-link" :aria-label="place.title + ' 지도에서 보기'" @click="showPlace(place)">⌖ 지도에서 보기</button>
+                            <div class="travel-place-actions">
+                                <button v-for="(label, target) in actions" :key="target" type="button"
+                                        :class="{ 'travel-place-action-primary': target === role }"
+                                        :disabled="target === 'stop' && addDisabled" :aria-label="place.title + ' ' + label"
+                                        @click="addPlace(place, target)">{{ label }}</button>
+                            </div>
+                        </div>
+                    </article>
+                    <article v-if="term" class="travel-result-card" aria-label="직접 입력한 장소">
+                        <div class="travel-result-head">
+                            <div><strong>{{ term }}</strong><small>직접 입력 · 좌표 미확인</small></div>
+                        </div>
+                        <div class="travel-result-actions">
+                            <div class="travel-place-actions">
+                                <button v-for="(label, target) in actions" :key="target" type="button"
+                                        :class="{ 'travel-place-action-primary': target === role }"
+                                        :disabled="target === 'stop' && addDisabled" :aria-label="term + ' 직접 입력 ' + label"
+                                        @click="manualPlace(target)">{{ label }}</button>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+        <RouteMap :places="routePlaces" :suggestions="suggestions" :active-place="activePlace" @select="showPlace"/>
+    </div>
+</template>
