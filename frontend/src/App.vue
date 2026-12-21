@@ -1,19 +1,36 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth.js'
 import { accountApi } from './auth/api.js'
 import headerLogo from './assets/coldtrip-header.png'
 
 const account = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const loggingOut = ref(false)
 const logoutError = ref('')
+const mobileMenuOpen = ref(false)
+
+function closeMobileMenu() {
+    mobileMenuOpen.value = false
+}
+
+function onKeydown(event) {
+    if (event.key === 'Escape') closeMobileMenu()
+}
+
+watch(() => route.fullPath, closeMobileMenu)
 
 onMounted(() => {
+    window.addEventListener('keydown', onKeydown)
     if (router.currentRoute.value.name !== 'account') {
         account.refresh().catch(() => {})
     }
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKeydown)
 })
 
 async function logout() {
@@ -42,11 +59,33 @@ async function logout() {
             <RouterLink to="/" class="brand" aria-label="ColdTrip 홈">
                 <img :src="headerLogo" alt="ColdTrip" width="360" height="87">
             </RouterLink>
-            <nav class="site-nav" aria-label="주요 메뉴">
+            <button type="button" class="menu-toggle" :aria-expanded="mobileMenuOpen" aria-controls="primary-navigation"
+                    :aria-label="mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'" @click="mobileMenuOpen = !mobileMenuOpen">
+                <svg v-if="!mobileMenuOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+            </button>
+            <nav id="primary-navigation" class="site-nav" :class="{ 'is-open': mobileMenuOpen }" aria-label="주요 메뉴">
                 <RouterLink to="/">홈</RouterLink>
                 <RouterLink to="/explore">여행 안전 체크</RouterLink>
+                <template v-if="account.profile">
+                    <RouterLink to="/simulator">안전 리포트</RouterLink>
+                    <RouterLink to="/my-trips">내 일정</RouterLink>
+                </template>
                 <RouterLink to="/reviews">현장 후기</RouterLink>
                 <RouterLink to="/notices">공지사항</RouterLink>
+                <div class="mobile-account">
+                    <template v-if="account.profile">
+                        <RouterLink to="/account" class="profile-link">내 정보</RouterLink>
+                        <button type="button" class="outline-button" :disabled="loggingOut" @click="logout">
+                            {{ loggingOut ? '로그아웃 중…' : '로그아웃' }}
+                        </button>
+                    </template>
+                    <RouterLink v-else to="/login" class="outline-button">로그인</RouterLink>
+                </div>
             </nav>
             <nav class="account-nav" aria-label="계정">
                 <template v-if="account.profile">
@@ -64,4 +103,7 @@ async function logout() {
         <p v-if="logoutError" class="header-error" role="alert">{{ logoutError }}</p>
     </header>
     <RouterView :key="$route.name ?? $route.path"/>
+    <footer class="site-footer">
+        <div class="site-footer-inner">ColdTrip · 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 함께 확인하세요.</div>
+    </footer>
 </template>
