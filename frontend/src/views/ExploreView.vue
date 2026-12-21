@@ -3,13 +3,13 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NewsList from '../news/NewsList.vue'
 import { travelCity } from '../explore/travelCities.js'
-import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
-import TemperatureCurve from '../components/TemperatureCurve.vue'
+import ReportPanel from '../components/ReportPanel.vue'
 import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
 import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
-import { missingCoordinates, validateStep } from '../explore/plan.js'
+import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
+import { kindOf } from '../explore/prototypeOptions.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { useAuthStore } from '../stores/auth.js'
 import '../explore/travel-check.css'
@@ -21,7 +21,6 @@ const steps = [
     { label: '보냉 파우치', title: '어떤 보냉 가방을 쓰실 계획인가요?', detail: '사용할 보냉 장비를 선택하면 시뮬레이션 조건을 채워 드려요.' },
     { label: '지도 · 동선' },
 ]
-const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
 const draft = useExplorePlan()
 const auth = useAuthStore()
 const shownStep = computed(() => steps[draft.step - 1])
@@ -31,6 +30,16 @@ const calculation = useExploreReport(() => draft.plan)
 const { report, busy, failed, needsLogin } = calculation
 const resultSection = ref(null)
 const showSchedule = ref(false)
+const reportContext = computed(() => ({
+    plan: simulationRequest(draft.plan),
+    medicine: draft.plan.medicine,
+    opened: draft.plan.opened,
+    quantity: draft.plan.quantity,
+    cooler: draft.plan.cooler,
+}))
+const reportStops = computed(() => draft.plan.waypoints.map(stop => ({
+    id: stop.id, place: stop.place, stayMinutes: stop.stayMinutes,
+})))
 
 const route = useRoute()
 const router = useRouter()
@@ -59,6 +68,51 @@ async function openStep(target) {
     await nextTick()
     document.getElementById('travel-step-heading')?.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })
+}
+
+async function recalculate() {
+    if (busy.value) return
+    if (await calculation.calculate(auth.accessToken)) {
+        await nextTick()
+    }
+}
+
+async function changeCooler(id) {
+    if (draft.plan.cooler === id) return
+    draft.setCooler(id)
+    await recalculate()
+}
+
+async function trimOutdoor(minutes) {
+    const target = draft.plan.waypoints
+        .filter(stop => kindOf(stop.place) === 'OUTDOOR' && stop.stayMinutes > 10)
+        .sort((left, right) => right.stayMinutes - left.stayMinutes)[0]
+    if (!target) return
+    target.stayMinutes = Math.max(10, target.stayMinutes - minutes)
+    await recalculate()
+}
+
+async function moveStop({ index, delta }) {
+    const stops = draft.plan.waypoints
+    const target = index + delta
+    if (target < 0 || target >= stops.length) return
+    const [moved] = stops.splice(index, 1)
+    stops.splice(target, 0, moved)
+    await recalculate()
+}
+
+async function removeStop(index) {
+    const stops = draft.plan.waypoints
+    if (index < 0 || index >= stops.length) return
+    const [removed] = stops.splice(index, 1)
+    if (draft.plan.pickupId === removed.id) {
+        draft.plan.pickupId = stops[0]?.id ?? null
+    }
+    await recalculate()
+}
+
+function restart() {
+    openStep(1)
 }
 
 async function calculate() {
@@ -146,21 +200,12 @@ async function calculate() {
                 </button>
             </div>
         </div>
-        <section v-if="draft.step === 5 && report" ref="resultSection" tabindex="-1" class="travel-panel travel-result"
-                 aria-labelledby="travel-result-heading" aria-live="polite">
-            <h2 id="travel-result-heading" class="text-lg font-bold">시뮬레이션 결과</h2>
-            <p v-if="report.degradedMode" class="mt-2 text-sm text-amber-900">일부 데이터에 대체값을 사용했어요.</p>
-            <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-                <div><dt class="text-slate-600">종합 판정</dt><dd class="font-semibold">{{ verdictLabels[report.verdict] }}</dd></div>
-                <div><dt class="text-slate-600">공항 여유</dt><dd class="font-semibold">{{ report.airportMarginMin }}분</dd></div>
-                <div><dt class="text-slate-600">동결 위험</dt><dd class="font-semibold">{{ report.freezeRisk ? '있음' : '없음' }}</dd></div>
-                <div><dt class="text-slate-600">상한 초과</dt><dd class="font-semibold">{{ report.heatRisk ? '있음' : '없음' }}</dd></div>
-                <div><dt class="text-slate-600">면세 기준</dt><dd class="font-semibold">{{ report.customsApplicable ? (report.customsCompliant ? '충족' : '초과') : '해당 없음' }}</dd></div>
-            </dl>
-            <AirportDeadlineNotice :report="report"/>
-            <div class="mt-5"><TemperatureCurve :samples="report.samples"/></div>
-        </section>
-
+        <div v-if="draft.step === 5 && report" ref="resultSection" tabindex="-1" aria-live="polite">
+            <ReportPanel :report="report" :context="reportContext" :stops="reportStops" :editable="true"
+                         :show-save="true" :save-request="reportContext.plan"
+                         @change-cooler="changeCooler" @trim-outdoor="trimOutdoor"
+                         @move-stop="moveStop" @remove-stop="removeStop" @restart="restart" />
+        </div>
         <footer class="travel-footer">
             <span>ColdTrip · 이동 시간과 온도는 입력한 조건을 바탕으로 한 모의 계산입니다.</span>
             <span>실제 출발 전 항공사 수하물 규정과 제품별 보관 지침을 확인해 주세요.</span>

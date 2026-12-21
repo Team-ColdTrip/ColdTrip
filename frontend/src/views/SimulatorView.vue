@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import RouteCoach from '../components/RouteCoach.vue'
+import ReportPanel from '../components/ReportPanel.vue'
 import SaveTrip from '../components/SaveTrip.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import SimulationComparison from '../components/SimulationComparison.vue'
@@ -23,6 +24,21 @@ const description = computed(() => savedPlan.value
     : busan.value ? '부산 예시 일정 · 해운대 야외 체류를 실내 장소로 교체' : '도쿄 예시 일정 · 12월 16일 현지 수령 · 13시 출발편')
 const coachPlanId = computed(() => savedPlan.value?.id ?? routeCoachExample.planId)
 const coachPlanVersion = computed(() => savedPlan.value?.version ?? routeCoachExample.planVersion)
+function coolerFromConditions(conditions) {
+    const minutes = conditions?.packMinutes
+    if (minutes === 0) return 'none'
+    if (minutes === 600) return 'medical'
+    if (minutes === 480) return 'tumbler'
+    return 'ice'
+}
+
+const reportContext = computed(() => comparedRequest.value ? {
+    plan: comparedRequest.value,
+    medicine: 'other',
+    opened: false,
+    quantity: 1,
+    cooler: coolerFromConditions(comparedRequest.value.conditions),
+} : null)
 const coachQuestion = computed(() => savedPlan.value
     ? `${cityNames[scenario.value] ?? scenario.value}에서 야외 체류를 줄이고 싶어요`
     : routeCoachExample.question)
@@ -69,6 +85,7 @@ watch(() => route.query.planId, value => {
                     :initial-title="savedPlan?.title ?? ''" :trip-id="savedPlan?.id ?? null"
                     :trip-version="savedPlan?.version ?? null" />
             </section>
+            <ReportPanel v-if="report && reportContext" :report="report" :context="reportContext" :editable="false" />
             <RouteCoach v-if="coachIndex >= 0 && !loadingPlan"
                 :key="coachPlanId + '-' + coachPlanVersion"
                 :city="scenario"
