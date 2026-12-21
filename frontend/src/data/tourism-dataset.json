@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "version": 1,
+    "generatedAt": "2026-12-21",
+    "recordCount": 12,
+    "methodology": "City-radius Wikipedia geosearch in English and the local language, Wikidata place labels, coordinates, and official website links, and Wikimedia Commons photo URLs with license metadata. City official tourism portals are recorded as cross-check sources.",
+    "sources": [
+      {
+        "name": "Wikipedia Geosearch",
+        "url": "https://www.mediawiki.org/wiki/Extension:GeoData",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+        "license": "CC0 1.0"
+      },
+      {
+        "name": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+        "license": "파일별 라이선스"
+      }
+    ]
+  },
+  "cities": {
+    "TOKYO": {
+      "country": "일본",
+      "localLanguage": "ja",
+      "center": {
+        "lat": 35.6762,
+        "lng": 139.6503
+      },
+      "officialSources": [
+        {
+          "name": "GO TOKYO",
+          "url": "https://www.gotokyo.org/",
+          "kind": "도쿄도 공식 관광 포털"
+        },
+        {
+          "name": "Tokyo Open Data Catalog",
+          "url": "https://catalog.data.metro.tokyo.lg.jp/",
+          "kind": "도쿄도 공공데이터 포털"
+        }
+      ],
+      "hero": {
+        "wikidataId": "Q183536",
+        "title": "도쿄 타워",
+        "localName": "東京タワー",
+        "image": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Tokyo_Tower_2023.jpg/960px-Tokyo_Tower_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower_2023.jpg",
+          "author": "Akonnchiroll",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+        }
+      }
+    },
+    "OSAKA": {
+      "country": "일본",
+      "localLanguage": "ja",
+      "center": {
+        "lat": 34.6937,
+        "lng": 135.5023
+      },
+      "officialSources": [
+        {
+          "name": "Osaka Info",
+          "url": "https://osaka-info.jp/",
+          "kind": "오사카 관광 공식 안내"
+        },
+        {
+          "name": "Osaka City Open Data",
+          "url": "https://data.city.osaka.lg.jp/",
+          "kind": "오사카시 공공데이터 포털"
+        }
+      ],
+      "hero": {
+        "wikidataId": "Q321242",
+        "title": "오사카성",
+        "localName": "大坂城",
+        "image": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Osaka_Castle_02bs3200.jpg/960px-Osaka_Castle_02bs3200.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_02bs3200.jpg",
+          "author": "663highland",
+          "license": "CC BY 2.5",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+        }
+      }
+    },
+    "BANGKOK": {
+      "country": "태국",
+      "localLanguage": "th",
+      "center": {
+        "lat": 13.7563,
+        "lng": 100.5018
+      },
+      "officialSources": [
+        {
+          "name": "Amazing Thailand",
+          "url": "https://www.tourismthailand.org/",
+          "kind": "태국 관광청 공식 포털"
+        },
+        {
+          "name": "data.go.th",
+          "url": "https://data.go.th/",
+          "kind": "태국 정부 공공데이터 포털"
+        }
+      ],
+      "hero": {
+        "wikidataId": "Q873769",
+        "title": "방콕 왕궁",
+        "localName": "พระบรมมหาราชวัง",
+        "image": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/0005574-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%A3%E0%B8%A1%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%A8%E0%B8%94%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg/960px-0005574-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%A3%E0%B8%A1%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%A8%E0%B8%94%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:0005574-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%A3%E0%B8%A1%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%A8%E0%B8%94%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg",
+          "author": "Preecha.MJ",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+        }
+      }
+    },
+    "PARIS": {
+      "country": "프랑스",
+      "localLanguage": "fr",
+      "center": {
+        "lat": 48.8566,
+        "lng": 2.3522
+      },
+      "officialSources": [
+        {
+          "name": "Paris je t’aime",
+          "url": "https://parisjetaime.com/",
+          "kind": "파리 관광청 공식 포털"
+        },
+        {
+          "name": "DATAtourisme",
+          "url": "https://www.datatourisme.gouv.fr/",
+          "kind": "프랑스 관광 공개데이터 플랫폼"
+        }
+      ],
+      "hero": {
+        "wikidataId": "Q243",
+        "title": "에펠탑",
+        "localName": "tour Eiffel",
+        "image": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/960px-Tour_Eiffel_Wikimedia_Commons.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons.jpg",
+          "author": "Benh LIEU SONG",
+          "license": "Public domain",
+          "licenseUrl": ""
+        }
+      }
+    },
+    "BUSAN": {
+      "country": "대한민국",
+      "localLanguage": "ko",
+      "center": {
+        "lat": 35.1796,
+        "lng": 129.0756
+      },
+      "officialSources": [
+        {
+          "name": "Visit Busan",
+          "url": "https://www.visitbusan.net/",
+          "kind": "부산관광공사 공식 포털"
+        },
+        {
+          "name": "한국관광공사 TourAPI",
+          "url": "https://api.visitkorea.or.kr/",
+          "kind": "한국관광공사 공개 API 안내"
+        }
+      ],
+      "hero": {
+        "wikidataId": "Q491203",
+        "title": "해운대해수욕장",
+        "localName": "해운대해수욕장",
+        "image": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Haeundae_Beach_in_Busan.jpg/960px-Haeundae_Beach_in_Busan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_in_Busan.jpg",
+          "author": "StephNurnberg",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+        }
+      }
+    },
+    "FUKUOKA": {
+      "country": "일본",
+      "localLanguage": "ja",
+      "center": {
+        "lat": 33.5902,
+        "lng": 130.4017
+      },
+      "officialSources": [
+        {
+          "name": "Welcome to Fukuoka",
+          "url": "https://www.welcome-fukuoka.or.jp/",
+          "kind": "후쿠오카 관광 공식 포털"
+        },
+        {
+          "name": "Fukuoka City",
+          "url": "https://www.city.fukuoka.lg.jp/",
+          "kind": "후쿠오카시 공식 포털"
+        }
+      ],
+      "hero": {
+        "wikidataId": "Q847033",
+        "title": "후쿠오카 타워",
+        "localName": "福岡タワー",
+        "image": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Fukuoka_Tower_October_2011_01.jpg/960px-Fukuoka_Tower_October_2011_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fukuoka_Tower_October_2011_01.jpg",
+          "author": "STA3816",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+        }
+      }
+    }
+  },
+  "places": [
+    {
+      "id": "TOKYO-Q204853",
+      "cityCode": "TOKYO",
+      "kind": "AIRPORT",
+      "title": "도쿄 국제공항",
+      "localName": "東京国際空港",
+      "nameKo": "도쿄 국제공항",
+      "nameEn": "Tokyo International Airport",
+      "address": "오타구",
+      "lat": 35.553333,
+      "lng": 139.781111,
+      "wikidataId": "Q204853",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q204853",
+      "officialUrl": "http://www.haneda-airport.jp",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tokyo-International-Airport_Satellite.jpg/960px-Tokyo-International-Airport_Satellite.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tokyo-International-Airport_Satellite.jpg",
+        "author": "MaedaAkihiko",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "TOKYO-Q183536",
+      "cityCode": "TOKYO",
+      "kind": "OUTDOOR",
+      "title": "도쿄 타워",
+      "localName": "東京タワー",
+      "nameKo": "도쿄 타워",
+      "nameEn": "Tokyo Tower",
+      "address": "芝公園",
+      "lat": 35.658611,
+      "lng": 139.745556,
+      "wikidataId": "Q183536",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q183536",
+      "officialUrl": "https://www.tokyotower.co.jp",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Tokyo_Tower_2023.jpg/960px-Tokyo_Tower_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower_2023.jpg",
+        "author": "Akonnchiroll",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "OSAKA-Q193682",
+      "cityCode": "OSAKA",
+      "kind": "AIRPORT",
+      "title": "간사이 국제공항",
+      "localName": "関西国際空港",
+      "nameKo": "간사이 국제공항",
+      "nameEn": "Kansai International Airport",
+      "address": "이즈미사노시",
+      "lat": 34.430556,
+      "lng": 135.230278,
+      "wikidataId": "Q193682",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q193682",
+      "officialUrl": "https://www.kansai-airport.or.jp/en/",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/%E9%96%A2%E8%A5%BF%E5%9B%BD%E9%9A%9B%E7%A9%BA%E6%B8%AF%E5%85%A8%E4%BD%93%E5%86%99%E7%9C%9F20220811.jpg/960px-%E9%96%A2%E8%A5%BF%E5%9B%BD%E9%9A%9B%E7%A9%BA%E6%B8%AF%E5%85%A8%E4%BD%93%E5%86%99%E7%9C%9F20220811.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E9%96%A2%E8%A5%BF%E5%9B%BD%E9%9A%9B%E7%A9%BA%E6%B8%AF%E5%85%A8%E4%BD%93%E5%86%99%E7%9C%9F20220811.jpg",
+        "author": "Ankou1192",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "OSAKA-Q321242",
+      "cityCode": "OSAKA",
+      "kind": "OUTDOOR",
+      "title": "오사카성",
+      "localName": "大坂城",
+      "nameKo": "오사카성",
+      "nameEn": "Osaka Castle",
+      "address": "大阪城",
+      "lat": 34.687222,
+      "lng": 135.525833,
+      "wikidataId": "Q321242",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q321242",
+      "officialUrl": "http://www.osakacastle.net/english/",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Osaka_Castle_02bs3200.jpg/960px-Osaka_Castle_02bs3200.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_02bs3200.jpg",
+        "author": "663highland",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "BANGKOK-Q194316",
+      "cityCode": "BANGKOK",
+      "kind": "AIRPORT",
+      "title": "수완나품 국제공항",
+      "localName": "ท่าอากาศยานสุวรรณภูมิ",
+      "nameKo": "수완나품 국제공항",
+      "nameEn": "Suvarnabhumi Airport",
+      "address": "ตำบลหนองปรือ",
+      "lat": 13.681111,
+      "lng": 100.747222,
+      "wikidataId": "Q194316",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q194316",
+      "officialUrl": "https://suvarnabhumi.airportthai.co.th/",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Bangkok_-_Suvarnabhumi_International_%28BKK_-_VTBS%29_AN1822384.jpg/960px-Bangkok_-_Suvarnabhumi_International_%28BKK_-_VTBS%29_AN1822384.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangkok_-_Suvarnabhumi_International_(BKK_-_VTBS)_AN1822384.jpg",
+        "author": "Gleb Osokin - Russian AviaPhoto Team",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "BANGKOK-Q873769",
+      "cityCode": "BANGKOK",
+      "kind": "OUTDOOR",
+      "title": "방콕 왕궁",
+      "localName": "พระบรมมหาราชวัง",
+      "nameKo": "방콕 왕궁",
+      "nameEn": "Grand Palace",
+      "address": "แขวงพระบรมมหาราชวัง",
+      "lat": 13.750139,
+      "lng": 100.492028,
+      "wikidataId": "Q873769",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q873769",
+      "officialUrl": "https://www.royalgrandpalace.th/en/home",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/0005574-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%A3%E0%B8%A1%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%A8%E0%B8%94%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg/960px-0005574-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%A3%E0%B8%A1%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%A8%E0%B8%94%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:0005574-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%A3%E0%B8%A1%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%A8%E0%B8%94%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg",
+        "author": "Preecha.MJ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "PARIS-Q46280",
+      "cityCode": "PARIS",
+      "kind": "AIRPORT",
+      "title": "파리 샤를 드 골 공항",
+      "localName": "aéroport Paris-Charles-de-Gaulle",
+      "nameKo": "파리 샤를 드 골 공항",
+      "nameEn": "Paris-Charles de Gaulle Airport",
+      "address": "루아시앙프랑스",
+      "lat": 49.009722,
+      "lng": 2.547778,
+      "wikidataId": "Q46280",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q46280",
+      "officialUrl": "https://www.parisaeroport.fr/fr/passagers/roissy-charles-de-gaulle",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Aeroport_de_Roissy.JPG/960px-Aeroport_de_Roissy.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aeroport_de_Roissy.JPG",
+        "author": "Remi Jouan",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "PARIS-Q243",
+      "cityCode": "PARIS",
+      "kind": "OUTDOOR",
+      "title": "에펠탑",
+      "localName": "tour Eiffel",
+      "nameKo": "에펠탑",
+      "nameEn": "Eiffel Tower",
+      "address": "파리 7구",
+      "lat": 48.858296,
+      "lng": 2.294479,
+      "wikidataId": "Q243",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q243",
+      "officialUrl": "https://www.toureiffel.paris",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/960px-Tour_Eiffel_Wikimedia_Commons.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons.jpg",
+        "author": "Benh LIEU SONG",
+        "license": "Public domain",
+        "licenseUrl": ""
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "BUSAN-Q483223",
+      "cityCode": "BUSAN",
+      "kind": "AIRPORT",
+      "title": "김해국제공항",
+      "localName": "김해국제공항",
+      "nameKo": "김해국제공항",
+      "nameEn": "Gimhae International Airport",
+      "address": "부산광역시",
+      "lat": 35.180556,
+      "lng": 128.938056,
+      "wikidataId": "Q483223",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q483223",
+      "officialUrl": "http://www.airport.co.kr/mbs/gimhaeeng/",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Gimhae_International_Airport.jpg/960px-Gimhae_International_Airport.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gimhae_International_Airport.jpg",
+        "author": "螺钉",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "BUSAN-Q491203",
+      "cityCode": "BUSAN",
+      "kind": "OUTDOOR",
+      "title": "해운대해수욕장",
+      "localName": "해운대해수욕장",
+      "nameKo": "해운대해수욕장",
+      "nameEn": "Haeundae Beach",
+      "address": "해운대구",
+      "lat": 35.158552,
+      "lng": 129.160539,
+      "wikidataId": "Q491203",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q491203",
+      "officialUrl": "http://sunnfun.haeundae.go.kr",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Haeundae_Beach_in_Busan.jpg/960px-Haeundae_Beach_in_Busan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_in_Busan.jpg",
+        "author": "StephNurnberg",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "FUKUOKA-Q1137465",
+      "cityCode": "FUKUOKA",
+      "kind": "AIRPORT",
+      "title": "후쿠오카 공항",
+      "localName": "福岡空港",
+      "nameKo": "후쿠오카 공항",
+      "nameEn": "Fukuoka Airport",
+      "address": "하카타구",
+      "lat": 33.584444,
+      "lng": 130.451667,
+      "wikidataId": "Q1137465",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1137465",
+      "officialUrl": "https://www.fukuoka-airport.jp/",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Fukuoka_Airport_Domestic_Terminal.jpg/960px-Fukuoka_Airport_Domestic_Terminal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fukuoka_Airport_Domestic_Terminal.jpg",
+        "author": "Nkmr844",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "verifiedAt": "2026-12-21"
+    },
+    {
+      "id": "FUKUOKA-Q847033",
+      "cityCode": "FUKUOKA",
+      "kind": "OUTDOOR",
+      "title": "후쿠오카 타워",
+      "localName": "福岡タワー",
+      "nameKo": "후쿠오카 타워",
+      "nameEn": "Fukuoka Tower",
+      "address": "百道浜",
+      "lat": 33.593306,
+      "lng": 130.3515,
+      "wikidataId": "Q847033",
+      "source": "WIKIDATA",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q847033",
+      "officialUrl": "https://www.fukuokatower.co.jp/",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Fukuoka_Tower_October_2011_01.jpg/960px-Fukuoka_Tower_October_2011_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fukuoka_Tower_October_2011_01.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      "verifiedAt": "2026-12-21"
+    }
+  ]
+}

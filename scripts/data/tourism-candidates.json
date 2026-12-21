@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-12-22",
+  "status": "normal-dataset-retained",
+  "reason": "Wikimedia/Wikidata API 429으로 공개 위키 정제본을 재생성하지 못했고, 도쿄 숙소 공식 PDF에는 좌표가 없어 정상본을 교체하지 않았습니다.",
+  "officialSources": [
+    {
+      "cityCode": "BUSAN",
+      "name": "전국숙박업소표준데이터",
+      "url": "https://www.data.go.kr/data/15155657/standard.do",
+      "downloadUrl": "https://file.localdata.go.kr/file/download/lodgings/info?orgCode=6260000_ALL",
+      "license": "이용허락범위 제한 없음",
+      "rows": 4799,
+      "activeRows": 2340,
+      "activeWithCoordinates": 2318,
+      "activeMissingCoordinates": 22,
+      "coordinateSystem": "EPSG:5174",
+      "selectedCandidates": [
+        {
+          "id": "BUSAN-OFFICIAL-3250000-201-1974-00005",
+          "name": "부산관광호텔",
+          "address": "부산광역시 중구 광복로97번길 23",
+          "kind": "STAY",
+          "lat": 35.100144,
+          "lng": 129.031895,
+          "sourceId": "3250000-201-1974-00005"
+        },
+        {
+          "id": "BUSAN-OFFICIAL-3270000-201-1985-00005",
+          "name": "라메르관광호텔",
+          "address": "부산광역시 동구 조방로34번길 9",
+          "kind": "STAY",
+          "lat": 35.140136,
+          "lng": 129.059567,
+          "sourceId": "3270000-201-1985-00005"
+        }
+      ]
+    },
+    {
+      "cityCode": "TOKYO",
+      "name": "江東区 観光施設一覧",
+      "url": "https://www.opendata.metro.tokyo.lg.jp/koto/131083_011_tourism.csv",
+      "license": "東京都オープンデータ利用規約",
+      "rows": 25,
+      "rowsWithCoordinates": 25,
+      "selectedCandidates": [
+        {
+          "id": "TOKYO-OFFICIAL-131083A00001",
+          "name": "都立清澄庭園",
+          "nameEn": "Kiyosumi Garden",
+          "address": "東京都江東区清澄2丁目;3丁目",
+          "kind": "OUTDOOR",
+          "lat": 35.681708,
+          "lng": 139.795877,
+          "sourceId": "131083A00001"
+        },
+        {
+          "id": "TOKYO-OFFICIAL-131083A00011",
+          "name": "夢の島熱帯植物館",
+          "nameEn": "Yumenoshima Tropical Greenhouse Dome",
+          "address": "東京都江東区夢の島2-1-2",
+          "kind": "OUTDOOR",
+          "lat": 35.651335,
+          "lng": 139.829369,
+          "sourceId": "131083A00011"
+        },
+        {
+          "id": "TOKYO-OFFICIAL-131083A00002",
+          "name": "深川江戸資料館",
+          "nameEn": "Fukagawa Edo Museum",
+          "address": "東京都江東区白河1-3-28",
+          "kind": "INDOOR_ATTRACTION",
+          "lat": 35.681389,
+          "lng": 139.800675,
+          "sourceId": "131083A00002"
+        },
+        {
+          "id": "TOKYO-OFFICIAL-131083A00004",
+          "name": "東京都現代美術館",
+          "nameEn": "Museum Of Contemporary Art Tokyo",
+          "address": "東京都江東区三好4-1-1",
+          "kind": "INDOOR_ATTRACTION",
+          "lat": 35.679782,
+          "lng": 139.808192,
+          "sourceId": "131083A00004"
+        }
+      ]
+    },
+    {
+      "cityCode": "TOKYO",
+      "name": "江東区 旅館業許可施設一覧",
+      "url": "https://www.city.koto.lg.jp/260403/fukushi/ese/kankyo/documents/202611_ryokan_list.pdf",
+      "license": "江東区 공개 자료",
+      "pages": 13,
+      "hasCoordinates": false,
+      "note": "시설명·주소·허가일은 있으나 좌표가 없어 정상 데이터셋에 넣지 않았습니다."
+    }
+  ],
+  "rejected": [
+    {
+      "cityCode": "BUSAN",
+      "source": "전국숙박업소표준데이터",
+      "reason": "missing-coordinates",
+      "count": 22
+    },
+    {
+      "cityCode": "TOKYO",
+      "source": "江東区 旅館業許可施設一覧",
+      "reason": "missing-coordinates-in-official-pdf",
+      "count": 1
+    },
+    {
+      "cityCode": "ALL",
+      "source": "Wikimedia/Wikidata API",
+      "reason": "provider-429-rate-limit",
+      "count": 1
+    }
+  ]
+}
