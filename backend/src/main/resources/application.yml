@@ -30,6 +30,12 @@ mybatis:
     map-underscore-to-camel-case: true
 
 coldtrip:
+  external:
+    connect-timeout-ms: 3000
+    read-timeout-ms: 3000
+    weather-base-url: https://api.open-meteo.com
+    exchange-base-url: https://api.frankfurter.app
+    route-base-url: https://router.project-osrm.org
   security:
     jwt:
       secret: ${JWT_SECRET:}
