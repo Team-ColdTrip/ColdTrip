@@ -53,6 +53,17 @@ public interface TripMapper {
     int rename(@Param("owner") long owner, @Param("id") long id,
                @Param("version") int version, @Param("title") String title);
 
+    /** 예상 버전과 일치할 때만 제목과 동선, 재계산한 스냅샷을 함께 바꾸고 버전을 올린다. */
+    @Update("""
+            UPDATE saved_trip
+            SET title = #{title}, input_snapshot = #{inputJson}, result_snapshot = #{resultJson},
+                version = version + 1
+            WHERE member_id = #{owner} AND id = #{id} AND version = #{version}
+            """)
+    int update(@Param("owner") long owner, @Param("id") long id, @Param("version") int version,
+               @Param("title") String title, @Param("inputJson") String inputJson,
+               @Param("resultJson") String resultJson);
+
     /** 예상 버전과 일치할 때만 일정을 삭제한다. 삭제한 행 수를 돌려준다. */
     @Delete("""
             DELETE FROM saved_trip

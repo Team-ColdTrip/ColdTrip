@@ -10,6 +10,7 @@ public final class TripDto {
 
     public record Create(String title, SimulationRequest request) { }
     public record Rename(String title, Integer version) { }
+    public record Update(String title, SimulationRequest request, Integer version) { }
     public record Summary(long id, String title, int version, LocalDateTime createdAt) { }
     public record Detail(long id, String title, int version, LocalDateTime createdAt,
                          SimulationRequest request, SimulationResponse report, Status status) { }

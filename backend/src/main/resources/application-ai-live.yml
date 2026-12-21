@@ -1,0 +1,26 @@
+spring:
+  config:
+    activate:
+      on-profile: ai-live
+  ai:
+    model:
+      chat: openai
+      embedding: openai
+    openai:
+      timeout: 8s
+      max-retries: 0
+      # 채팅용 인증 정보를 임베딩의 기본값으로 공유하지 않는다.
+      chat:
+        api-key: ${OPENAI_API_KEY}
+        base-url: "${OPENAI_BASE_URL}"
+        model: ${OPENAI_CHAT_MODEL:${OPENAI_MODEL:gpt-5-mini}}
+      embedding:
+        api-key: ${GMS_API_KEY}
+        base-url: "${GMS_BASE_URL}"
+        model: ${EMBEDDING_MODEL:text-embedding-3-small}
+
+coldtrip:
+  ai:
+    retrieval: vector
+  route-coach:
+    timeout: 10s
