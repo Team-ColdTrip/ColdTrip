@@ -70,7 +70,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/api/auth/csrf",
                                 "/api/auth/social/providers", "/api/auth/social/*/callback",
                                 "/api/v1/places", "/api/v1/places/autocomplete",
-                                "/api/v1/place-reviews", "/api/v1/place-reviews/summary").permitAll()
+                                "/api/v1/place-reviews", "/api/v1/place-reviews/summary",
+                                "/api/v1/notices", "/api/v1/notices/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/social/*/start", "/api/auth/social/exchange").permitAll()
                         .anyRequest().authenticated())

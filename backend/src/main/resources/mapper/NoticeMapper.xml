@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.coldtrip.community.mapper.NoticeMapper">
+    <sql id="columns">n.id, n.author_id AS authorId, COALESCE(m.nickname, '탈퇴한 사용자') AS nickname,
+        n.title, n.content, n.created_at AS createdAt, n.updated_at AS updatedAt</sql>
+    <select id="list" resultType="com.ssafy.coldtrip.community.dto.NoticeDto$Notice">
+        SELECT <include refid="columns"/> FROM notice n LEFT JOIN member m ON m.id = n.author_id
+        ORDER BY n.created_at DESC, n.id DESC
+    </select>
+    <select id="find" resultType="com.ssafy.coldtrip.community.dto.NoticeDto$Notice">
+        SELECT <include refid="columns"/> FROM notice n LEFT JOIN member m ON m.id = n.author_id WHERE n.id = #{id}
+    </select>
+    <insert id="insert">INSERT INTO notice (author_id, title, content) VALUES (#{authorId}, #{title}, #{content})</insert>
+    <select id="lastId" resultType="long">SELECT LAST_INSERT_ID()</select>
+    <update id="update">UPDATE notice SET title = #{title}, content = #{content}, updated_at = CURRENT_TIMESTAMP(6)
+        WHERE id = #{id} AND author_id = #{authorId}</update>
+    <delete id="delete">DELETE FROM notice WHERE id = #{id} AND author_id = #{authorId}</delete>
+</mapper>

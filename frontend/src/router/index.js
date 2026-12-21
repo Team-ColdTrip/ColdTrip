@@ -27,7 +27,7 @@ const router = createRouter({
         { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
         { path: '/reviews', alias: '/hotplaces', name: 'reviews', component: () => import('../views/ReviewsView.vue') },
         { path: '/places/:placeId', name: 'place-detail', component: () => import('../views/PlaceDetailView.vue') },
-        placeholder('/notices', '공지사항'),
+        { path: '/notices', name: 'notices', component: () => import('../views/NoticesView.vue') },
         placeholder('/community', '공유게시판'),
     ],
 })
