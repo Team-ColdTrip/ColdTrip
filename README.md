@@ -196,6 +196,7 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 - `NewsCollector.scheduledCollect()`는 매일 6시간 간격 스케줄러와 수동 검증이 함께 호출합니다. 출처 하나가 실패해도 다른 출처 수집은 계속합니다.
 - 원문 URL은 fragment와 `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `source`만 제거하고 기사 식별 쿼리는 유지합니다. DB의 `url` 유니크 키와 `INSERT ... ON DUPLICATE KEY UPDATE`로 동시 중복과 재실행을 처리합니다.
 - 저장 직후 `ai-live` 프로필에서는 `travel-news:{id}` 안정 ID로 W11 `SimpleVectorStore`에 색인합니다. 임베딩이 실패해도 DB 원문은 남고, 다음 `indexStored()` 호출과 재기동 시 전체 DB 행을 다시 색인해 회복합니다.
+- 재기동 시 색인 복원은 `news-index-restore` 전용 백그라운드 실행기에서 한 건씩 진행합니다. 외부 임베딩 호출이 느려도 서버 준비와 뉴스 원문 API는 먼저 응답하며, 애플리케이션 종료 시 실행기를 정리합니다.
 - 조회 API는 `GET /api/v1/news?cityCode=BUSAN&limit=5`이며 Bearer 인증이 필요합니다. `cityCode`는 지정 도시와 공통(`city_code IS NULL`) 뉴스를 최신 발행 순서로 반환하고 `limit`은 1~20입니다.
 - `/explore`의 뉴스 목록은 도시 필터, 제목, 매체, 발행일, 수집 시각, 원문 링크와 빈 상태를 표시합니다.
 - 실제 외부 피드 파서 확인은 `COLDTRIP_LIVE_FEED_CHECK=true` 환경에서만 실행하는 선택적 테스트로 분리합니다. MySQL 저장·재기동·실제 임베딩 회복은 DB와 `ai-live` 환경에서 별도로 검증합니다.

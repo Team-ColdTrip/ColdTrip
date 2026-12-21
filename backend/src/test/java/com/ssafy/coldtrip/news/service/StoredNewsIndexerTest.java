@@ -73,6 +73,32 @@ class StoredNewsIndexerTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void rebuildsEveryStoredDocumentAfterRestartWithStableIdAndOriginalUrl() {
+        var mapper = mock(NewsMapper.class);
+        var stored = List.of(news(1, "France"), news(2, "Japan"));
+        when(mapper.findAllForIndex()).thenReturn(stored);
+        var beforeRestart = new ArrayList<String>();
+        var afterRestart = new ArrayList<String>();
+        var urls = new ArrayList<String>();
+
+        var firstProvider = providerReturning((id, text, metadata) -> beforeRestart.add(id));
+        assertThat(new StoredNewsIndexer(mapper, firstProvider).indexStored().indexed()).isEqualTo(2);
+        var restartedProvider = providerReturning((id, text, metadata) -> {
+            afterRestart.add(id);
+            urls.add(String.valueOf(metadata.get("url")));
+        });
+        var restored = new StoredNewsIndexer(mapper, restartedProvider).indexStored();
+
+        assertThat(restored.indexed()).isEqualTo(2);
+        assertThat(restored.failed()).isZero();
+        assertThat(afterRestart).containsExactlyElementsOf(beforeRestart);
+        assertThat(afterRestart).containsExactly("travel-news:1", "travel-news:2");
+        assertThat(urls).containsExactly(
+                "https://www.gov.uk/news/1", "https://www.gov.uk/news/2");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void reportsNotAttemptedWhenNoVectorIndexerIsActive() {
         var mapper = mock(NewsMapper.class);
         ObjectProvider<VectorDocumentIndexer> provider = mock(ObjectProvider.class);
@@ -89,5 +115,13 @@ class StoredNewsIndexerTest {
         LocalDateTime time = LocalDateTime.of(2026, 12, 18, 8, 0);
         return new NewsDto.Item(id, "PARIS", title, "https://www.gov.uk/news/" + id,
                 "GOV.UK", time, time);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<VectorDocumentIndexer> providerReturning(
+            VectorDocumentIndexer indexer) {
+        ObjectProvider<VectorDocumentIndexer> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(indexer);
+        return provider;
     }
 }
