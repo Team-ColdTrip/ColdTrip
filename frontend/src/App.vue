@@ -45,6 +45,10 @@ async function logout() {
             </RouterLink>
             <nav class="site-nav" aria-label="주요 메뉴">
                 <RouterLink to="/">홈</RouterLink>
+                <RouterLink to="/explore">여행 안전 체크</RouterLink>
+                <RouterLink to="/simulator">안전 리포트</RouterLink>
+                <RouterLink to="/my-trips">내 일정</RouterLink>
+                <RouterLink to="/reviews">현장 후기</RouterLink>
             </nav>
             <nav class="account-nav" aria-label="계정">
                 <template v-if="account.profile">

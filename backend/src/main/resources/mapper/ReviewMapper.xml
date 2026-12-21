@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.coldtrip.community.mapper.ReviewMapper">
+    <sql id="columns">r.id, s.source_id AS placeId, r.member_id AS memberId, m.nickname,
+        r.content, r.created_at AS createdAt, r.updated_at AS updatedAt</sql>
+    <select id="spotId" resultType="java.lang.Long">
+        SELECT id FROM spot WHERE source = 'REVIEW_PRESET' AND source_id = #{placeId}
+    </select>
+    <select id="list" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Review">
+        SELECT <include refid="columns"/> FROM place_review r
+        JOIN spot s ON s.id = r.spot_id JOIN member m ON m.id = r.member_id
+        WHERE s.source = 'REVIEW_PRESET' AND s.source_id = #{placeId}
+        ORDER BY r.created_at DESC, r.id DESC
+    </select>
+    <select id="summaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Summary">
+        SELECT s.source_id AS placeId, COUNT(*) AS count,
+            (SELECT recent.content FROM place_review recent WHERE recent.spot_id = s.id
+                ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1) AS latestContent
+        FROM place_review r JOIN spot s ON s.id = r.spot_id
+        WHERE s.source = 'REVIEW_PRESET' GROUP BY s.id, s.source_id
+    </select>
+    <insert id="insert">
+        INSERT INTO place_review (spot_id, member_id, content) VALUES (#{spotId}, #{memberId}, #{content})
+    </insert>
+    <select id="lastId" resultType="long">SELECT LAST_INSERT_ID()</select>
+    <select id="find" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Review">
+        SELECT <include refid="columns"/> FROM place_review r
+        JOIN spot s ON s.id = r.spot_id JOIN member m ON m.id = r.member_id
+        WHERE r.id = #{id} AND s.source = 'REVIEW_PRESET'
+    </select>
+    <update id="update">
+        UPDATE place_review SET content = #{content}, updated_at = CURRENT_TIMESTAMP(6)
+        WHERE id = #{id} AND member_id = #{memberId}
+    </update>
+    <delete id="delete">DELETE FROM place_review WHERE id = #{id} AND member_id = #{memberId}</delete>
+</mapper>

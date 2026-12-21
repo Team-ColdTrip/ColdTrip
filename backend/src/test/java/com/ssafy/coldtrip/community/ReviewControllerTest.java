@@ -1,0 +1,66 @@
+package com.ssafy.coldtrip.community;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ssafy.coldtrip.community.controller.ReviewController;
+import com.ssafy.coldtrip.community.dto.ReviewDto;
+import com.ssafy.coldtrip.community.mapper.ReviewMapper;
+import com.ssafy.coldtrip.community.service.ReviewService;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+class ReviewControllerTest {
+    private final ReviewMapper mapper = mock(ReviewMapper.class);
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ReviewController(new ReviewService(mapper))).build();
+    private static final String URL = "/api/v1/place-reviews";
+
+    @Test
+    void listIsPublicAndHasApiEnvelope() throws Exception {
+        when(mapper.spotId("missing")).thenReturn(null);
+        when(mapper.spotId("tyo-haneda")).thenReturn(4L);
+        when(mapper.list("tyo-haneda")).thenReturn(List.of());
+        mvc.perform(get(URL).param("placeId", "tyo-haneda"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").isArray());
+        mvc.perform(get(URL)).andExpect(status().isBadRequest());
+        mvc.perform(get(URL).param("placeId", "missing")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void creationRequiresLoginAndValidContent() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"placeId\":\"tyo-haneda\",\"content\":\"후기\"}"))
+                .andExpect(status().isUnauthorized());
+        when(mapper.spotId("tyo-haneda")).thenReturn(4L);
+        mvc.perform(post(URL).principal(() -> "7").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"placeId\":\"tyo-haneda\",\"content\":\" \"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void returnsCreatedReviewAndOwnerCanDelete() throws Exception {
+        when(mapper.spotId("tyo-haneda")).thenReturn(4L);
+        when(mapper.lastId()).thenReturn(9L);
+        when(mapper.find(9)).thenReturn(new ReviewDto.Review(9, "tyo-haneda", 7, "여행자",
+                "후기", LocalDateTime.now(), LocalDateTime.now()));
+        when(mapper.delete(9, 7)).thenReturn(1);
+        mvc.perform(post(URL).principal(() -> "7").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"placeId\":\"tyo-haneda\",\"content\":\"후기\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.id").value(9));
+        mvc.perform(patch(URL + "/9").principal(() -> "8").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"다른 회원\"}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ERR_FORBIDDEN"));
+        mvc.perform(delete(URL + "/9").principal(() -> "7")).andExpect(status().isNoContent());
+        mvc.perform(delete(URL + "/none").principal(() -> "7")).andExpect(status().isBadRequest());
+    }
+}
