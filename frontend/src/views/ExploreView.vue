@@ -1,5 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import NewsList from '../news/NewsList.vue'
+import { travelCity } from '../explore/travelCities.js'
 import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import TemperatureCurve from '../components/TemperatureCurve.vue'
 import ExploreQuestions from '../explore/ExploreQuestions.vue'
@@ -31,7 +34,21 @@ const failed = ref(false)
 const needsLogin = ref(false)
 const showSchedule = ref(false)
 
+const route = useRoute()
+const router = useRouter()
+
+watch(() => route.query.city, city => {
+    const code = travelCity(city)
+    if (code && code !== draft.plan.cityCode) draft.setCity(code)
+}, { immediate: true })
+
 if (!draft.plan.cityCode) draft.setCity('TOKYO')
+
+watch(() => draft.plan.cityCode, city => {
+    if (city !== travelCity(route.query.city)) {
+        router.replace({ query: { ...route.query, city }, hash: route.hash })
+    }
+})
 
 watch([() => draft.plan.origin, () => draft.plan.destination], () => {
     validation.value = ''
@@ -162,5 +179,6 @@ async function calculate() {
             <span>ColdTrip · 이동 시간과 온도는 입력한 조건을 바탕으로 한 모의 계산입니다.</span>
             <span>실제 출발 전 항공사 수하물 규정과 제품별 보관 지침을 확인해 주세요.</span>
         </footer>
+        <NewsList :city-code="draft.plan.cityCode"/>
     </main>
 </template>

@@ -3,6 +3,7 @@ import { tabStorage } from '../stores/auth.js'
 import AccountView from '../auth/AccountView.vue'
 import DevelopmentHomeView from '../DevelopmentHomeView.vue'
 import RoutePlaceholderView from '../views/RoutePlaceholderView.vue'
+import { readTripReturn, rememberTripReturn } from './tripReturn.js'
 
 const EmailAuthView = () => import('../auth/EmailAuthView.vue')
 
@@ -31,22 +32,12 @@ const router = createRouter({
     ],
 })
 
-const returnKey = 'coldtrip.tripReturn'
-const tripPaths = ['/explore', '/simulator']
-
 router.afterEach((to, from, failure) => {
-    if (failure) return
-    if (to.query.status === 'signed-out' || (to.name !== 'login' && to.name !== 'signup')) {
-        tabStorage?.removeItem(returnKey)
-    } else if (tripPaths.includes(from.path)) {
-        tabStorage?.setItem(returnKey, from.fullPath)
-    }
+    rememberTripReturn(tabStorage, to, from, failure)
 })
 
 export function loginDestination() {
-    const path = tabStorage?.getItem(returnKey)
-    if (path && tripPaths.includes(path.split(/[?#]/, 1)[0])) return path
-    return { name: 'account' }
+    return readTripReturn(tabStorage) ?? { name: 'account' }
 }
 
 export default router

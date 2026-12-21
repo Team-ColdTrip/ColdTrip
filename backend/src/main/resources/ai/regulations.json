@@ -1,0 +1,38 @@
+[
+  {
+    "id": "kr-cabin-medicine",
+    "title": "국토교통부 · 액체·분무·겔류 등 항공기내 휴대 반입 금지물질 운영기준",
+    "url": "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulNm=%EC%95%A1%EC%B2%B4%C2%B7%EB%B6%84%EB%AC%B4%C2%B7%EA%B2%94%EB%A5%98%20%EB%93%B1%20%ED%95%AD%EA%B3%B5%EA%B8%B0%EB%82%B4%20%ED%9C%B4%EB%8C%80%20%EB%B0%98%EC%9E%85%20%EA%B8%88%EC%A7%80%EB%AC%BC%EC%A7%88%20%EC%9A%B4%EC%98%81%EA%B8%B0%EC%A4%80&docType=&joNo=&languageType=KO&paras=1",
+    "verifiedOn": "2026-12-19",
+    "type": "기내 반입",
+    "region": "BUSAN",
+    "excerpt": "부산 출발 국제선에서 액체 의약품의 기내 반입 예외를 요청할 때는 증빙서류를 제시한다. 처방 의약품은 승객 본인 사용 여부를 확인하며 도착국 규정은 별도로 확인한다."
+  },
+  {
+    "id": "cdc-vaccine-storage",
+    "title": "CDC Vaccine Storage and Handling",
+    "url": "https://www.cdc.gov/vaccines/hcp/storage-handling/index.html",
+    "verifiedOn": "2026-07-14",
+    "type": "보관",
+    "region": "US",
+    "excerpt": "백신 보관은 권장 온도 범위와 온도 기록을 확인하고 냉장 또는 냉동 상태를 정기적으로 점검하도록 안내한다."
+  },
+  {
+    "id": "faa-pack-safe",
+    "title": "FAA PackSafe",
+    "url": "https://www.faa.gov/hazmat/packsafe",
+    "verifiedOn": "2026-08-11",
+    "type": "기내 반입",
+    "region": "US",
+    "excerpt": "항공 운송 전 배터리, 에어로졸, 냉각재 등 위험물의 반입 조건을 공식 목록에서 확인하도록 안내한다."
+  },
+  {
+    "id": "tsa-what-can-i-bring",
+    "title": "TSA What Can I Bring?",
+    "url": "https://www.tsa.gov/travel/security-screening/whatcanibring/all",
+    "verifiedOn": "2026-12-18",
+    "type": "기내 반입",
+    "region": "US",
+    "excerpt": "의약품과 액체 등 기내 반입 가능 여부를 공식 검색 목록에서 확인하도록 안내한다."
+  }
+]

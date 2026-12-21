@@ -27,6 +27,11 @@ export async function saveTrip(title, request) {
     return dataOf(response)
 }
 
+export async function updateTrip(tripId, title, request, version) {
+    const response = await apiClient.patch('/my-trips/' + tripId, { title, request, version }, requestConfig())
+    return dataOf(response)
+}
+
 export async function renameTrip(tripId, title, version) {
     const response = await apiClient.patch('/my-trips/' + tripId, { title, version }, requestConfig())
     return dataOf(response)

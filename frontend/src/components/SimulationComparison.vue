@@ -11,6 +11,14 @@ const props = defineProps({
         type: Number,
         required: true,
     },
+    beforeLabel: {
+        type: String,
+        default: '기존 동선',
+    },
+    afterLabel: {
+        type: String,
+        default: '',
+    },
 })
 
 const verdictLabels = {
@@ -61,8 +69,8 @@ const comparisonRows = computed(() => buildComparisonRows(props.report.before, p
         <thead>
             <tr>
                 <th class="text-left">예상 결과</th>
-                <th>기존 60분</th>
-                <th>변경 {{ stay }}분</th>
+                <th>{{ beforeLabel }}</th>
+                <th>{{ afterLabel || '변경 ' + stay + '분' }}</th>
             </tr>
         </thead>
         <tbody>
