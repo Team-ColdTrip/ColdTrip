@@ -200,7 +200,7 @@ async function calculate() {
                 </button>
             </div>
         </div>
-        <div v-if="draft.step === 5 && report" ref="resultSection" tabindex="-1" aria-live="polite">
+        <div v-if="draft.step === 5 && report" ref="resultSection" class="travel-report-body" tabindex="-1" aria-live="polite">
             <ReportPanel :report="report" :context="reportContext" :stops="reportStops" :editable="true"
                          :show-save="true" :save-request="reportContext.plan"
                          @change-cooler="changeCooler" @trim-outdoor="trimOutdoor"

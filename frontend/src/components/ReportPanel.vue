@@ -33,10 +33,10 @@ const modeLabel = computed(() => modes[props.context?.plan?.mode] ?? '')
 const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
 const verdictLabel = computed(() => verdictLabels[props.report?.verdict] ?? props.report?.verdict ?? '확인 필요')
 const verdictClass = computed(() => ({
-    SAFE: 'bg-emerald-100 text-emerald-900',
-    CAUTION: 'bg-amber-100 text-amber-900',
-    DANGER: 'bg-red-100 text-red-900',
-}[props.report?.verdict] ?? 'bg-slate-200 text-slate-800'))
+    SAFE: 'bg-[#CCFBF1] text-[#0F766E]',
+    CAUTION: 'bg-[#FEF3C7] text-[#92400E]',
+    DANGER: 'bg-[#FEF2F2] text-[#B91C1C]',
+}[props.report?.verdict] ?? 'bg-slate-200 text-slate-900'))
 const tempRange = computed(() => Number.isFinite(props.report?.minTempC) && Number.isFinite(props.report?.maxTempC)
     ? props.report.minTempC.toFixed(1) + ' ~ ' + props.report.maxTempC.toFixed(1) + '℃'
     : '—')
@@ -89,13 +89,13 @@ watch(cityName, loadReviewWarnings, { immediate: true })
 </script>
 
 <template>
-    <article class="report-panel mt-8 rounded-2xl border border-teal-800/20 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="report-title">
+    <article class="report-panel mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="report-title">
         <header class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-                <p class="text-xs font-bold tracking-[0.16em] text-teal-800">MY SAFE REPORT</p>
+                <p class="text-xs font-bold tracking-[0.16em] text-[#0F4C81]">MY SAFE REPORT</p>
                 <h2 id="report-title" class="mt-1 text-2xl font-bold text-slate-900">{{ cityName }} 여행 맞춤 안전 리포트</h2>
                 <p class="mt-1 text-sm text-slate-600">
-                    <span class="font-semibold text-teal-800">{{ medicineName }}</span>
+                    <span class="font-semibold text-[#0F4C81]">{{ medicineName }}</span>
                     · {{ context.opened ? '사용 중인 약' : '미개봉 새 약' }} {{ context.quantity }}개
                     · {{ modeLabel }} · {{ coolerName }}
                 </p>
@@ -109,17 +109,17 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="rounded-full px-3 py-1 text-xs font-bold" :class="verdictClass">{{ verdictLabel }}</span>
-                    <span class="text-sm font-bold text-slate-800">예상 약 온도 {{ tempRange }}</span>
+                    <span class="text-sm font-bold text-slate-900">예상 약 온도 {{ tempRange }}</span>
                 </div>
-                <button type="button" class="text-xs font-bold text-teal-800 underline disabled:opacity-60" :disabled="busy" @click="load">
+                <button type="button" class="text-xs font-bold text-[#0F4C81] underline disabled:opacity-60" :disabled="busy" @click="load">
                     {{ busy ? '진단 중…' : '다시 평가' }}
                 </button>
             </div>
             <h3 id="report-ai-title" class="sr-only">AI 여정 진단</h3>
             <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">
-                <span class="mr-2 rounded bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-800">{{ diagnosisBadge }}</span>{{ diagnosisText }}
+                <span class="mr-2 rounded bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold text-[#0F4C81]">{{ diagnosisBadge }}</span>{{ diagnosisText }}
             </p>
-            <p v-if="error" role="alert" class="mt-2 text-sm text-red-700">{{ error }}</p>
+            <p v-if="error" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ error }}</p>
             <ul v-if="advice?.sources?.length" class="mt-3 space-y-1 text-xs text-slate-600">
                 <li v-for="source in advice.sources" :key="source.id">
                     출처 ·
@@ -140,11 +140,11 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <div v-if="gearOptions.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <button v-for="option in gearOptions" :key="option.id" type="button"
                         class="rounded-lg border px-3 py-2.5 text-left text-xs"
-                        :class="option.id === context.cooler ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'"
+                        :class="option.id === context.cooler ? 'border-[#0F4C81] bg-[#0F4C81] text-white' : 'border-slate-200 bg-slate-50 text-slate-700'"
                         :disabled="!editable" :aria-pressed="option.id === context.cooler"
                         @click="emit('change-cooler', option.id)">
                     <span class="block font-bold">{{ option.shortName }}</span>
-                    <span class="mt-0.5 block text-[11px]" :class="option.id === context.cooler ? 'text-teal-50' : 'text-slate-500'">
+                    <span class="mt-0.5 block text-[11px]" :class="option.id === context.cooler ? 'text-[#EFF6FF]' : 'text-slate-600'">
                         {{ option.badge }}<template v-if="option.recommended"> · 추천</template>
                     </span>
                 </button>
@@ -158,10 +158,10 @@ watch(cityName, loadReviewWarnings, { immediate: true })
                 <p v-if="!actions.length" class="mt-2 text-sm text-slate-600">지금 조건은 안전해요. 아래 체크리스트만 확인해 주세요.</p>
                 <ul v-else class="mt-3 space-y-2">
                     <li v-for="action in actions" :key="action.id">
-                        <button type="button" class="w-full rounded-lg border border-teal-700 px-3 py-2 text-left text-sm font-bold text-teal-800 disabled:opacity-60"
+                        <button type="button" class="w-full rounded-lg border border-[#0F4C81] px-3 py-2 text-left text-sm font-bold text-[#0F4C81] disabled:opacity-60"
                                 :disabled="!canApply(action)" @click="applyAction(action)">
                             {{ action.label }}
-                            <span class="block text-xs font-normal text-slate-500">{{ action.impactPreview }}</span>
+                            <span class="block text-xs font-normal text-slate-600">{{ action.impactPreview }}</span>
                         </button>
                     </li>
                 </ul>
@@ -171,7 +171,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
                 <ul v-if="checklist.length" class="mt-3 space-y-2 text-sm">
                     <li v-for="item in checklist" :key="item.id" class="flex gap-2">
                         <span aria-hidden="true">{{ item.urgent ? '❗' : '☑' }}</span>
-                        <span :class="item.urgent ? 'font-semibold text-amber-900' : 'text-slate-700'">{{ item.text }}</span>
+                        <span :class="item.urgent ? 'font-semibold text-[#92400E]' : 'text-slate-700'">{{ item.text }}</span>
                     </li>
                 </ul>
                 <p v-else class="mt-2 text-sm text-slate-600">체크리스트를 불러오는 중이에요.</p>
@@ -185,14 +185,14 @@ watch(cityName, loadReviewWarnings, { immediate: true })
                     <img :src="stopPhoto(stop)" alt="" class="h-12 w-12 rounded-lg object-cover">
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-bold text-slate-900">{{ stop.place?.title ?? stop.title }}</p>
-                        <p class="text-xs text-slate-500">체류 {{ stop.stayMinutes }}분</p>
+                        <p class="text-xs text-slate-600">체류 {{ stop.stayMinutes }}분</p>
                     </div>
                     <template v-if="editable">
                         <button type="button" class="rounded border px-2 py-1 text-xs disabled:opacity-40" :disabled="index === 0"
                                 :aria-label="(stop.place?.title ?? stop.title) + ' 위로 이동'" @click="emit('move-stop', { index, delta: -1 })">↑</button>
                         <button type="button" class="rounded border px-2 py-1 text-xs disabled:opacity-40" :disabled="index === stops.length - 1"
                                 :aria-label="(stop.place?.title ?? stop.title) + ' 아래로 이동'" @click="emit('move-stop', { index, delta: 1 })">↓</button>
-                        <button type="button" class="rounded border px-2 py-1 text-xs text-red-700"
+                        <button type="button" class="rounded border px-2 py-1 text-xs text-[#B91C1C]"
                                 :aria-label="(stop.place?.title ?? stop.title) + ' 삭제'" @click="emit('remove-stop', index)">✕</button>
                     </template>
                 </li>
@@ -203,7 +203,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <h3 id="report-review-title" class="text-lg font-bold">다녀온 여행자 주의 제보</h3>
             <ul v-if="reviewWarnings.length" class="mt-3 space-y-2 text-sm">
                 <li v-for="warning in reviewWarnings" :key="warning.id">
-                    <span class="font-semibold text-amber-900">{{ warning.placeName }}</span>
+                    <span class="font-semibold text-[#92400E]">{{ warning.placeName }}</span>
                     <span class="block text-slate-700">{{ warning.content }}</span>
                 </li>
             </ul>
@@ -217,15 +217,15 @@ watch(cityName, loadReviewWarnings, { immediate: true })
                 <input id="report-question" v-model="question" maxlength="300" :disabled="asking"
                        class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
                        placeholder="예: 위탁 수하물로 보내도 되나요?">
-                <button type="submit" class="rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                <button type="submit" class="rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
                         :disabled="asking || question.trim().length < 2">{{ asking ? '답변 중…' : '질문' }}</button>
             </form>
-            <p v-if="answerError" role="alert" class="mt-2 text-sm text-red-700">{{ answerError }}</p>
+            <p v-if="answerError" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ answerError }}</p>
             <ul v-if="answers.length" class="mt-3 space-y-3">
                 <li v-for="(item, index) in answers" :key="index" class="rounded-xl bg-slate-50 p-3 text-sm">
-                    <p class="font-bold text-slate-800">Q. {{ item.question }}</p>
+                    <p class="font-bold text-slate-900">Q. {{ item.question }}</p>
                     <p class="mt-1 text-slate-700">
-                        <span class="mr-2 rounded bg-teal-50 px-1.5 py-0.5 text-xs font-bold text-teal-800">{{ item.status === 'OK' ? 'AI 답변' : '대체 문구' }}</span>{{ item.answer }}
+                        <span class="mr-2 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-xs font-bold text-[#0F4C81]">{{ item.status === 'OK' ? 'AI 답변' : '대체 문구' }}</span>{{ item.answer }}
                     </p>
                 </li>
             </ul>

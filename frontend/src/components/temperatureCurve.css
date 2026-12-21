@@ -30,7 +30,7 @@
 }
 
 .temperature-curve__swatch--previous {
-    border-top: 2px dashed #64748b;
+    border-top: 2px dashed #475569;
     border-radius: 0;
 }
 
@@ -42,10 +42,10 @@
     border-radius: 0.25rem;
 }
 
-.temperature-curve__band-swatch--safe { background: #ccfbf1; border-color: #5eead4; }
-.temperature-curve__band-swatch--warm { background: #fffbeb; border-color: #fcd34d; }
-.temperature-curve__band-swatch--transition { background: #f0f9ff; border-color: #7dd3fc; }
-.temperature-curve__band-swatch--freeze { background: #e0f2fe; border-color: #38bdf8; }
+.temperature-curve__band-swatch--safe { background: #ccfbf1; border-color: color-mix(in srgb, #0F766E 28%, transparent); }
+.temperature-curve__band-swatch--warm { background: #FEF3C7; border-color: color-mix(in srgb, #92400E 28%, transparent); }
+.temperature-curve__band-swatch--transition { background: #EFF6FF; border-color: color-mix(in srgb, #0F4C81 24%, transparent); }
+.temperature-curve__band-swatch--freeze { background: #EFF6FF; border-color: color-mix(in srgb, #0F4C81 30%, transparent); }
 
 .temperature-curve__readout {
     display: flex;
@@ -62,15 +62,15 @@
 }
 
 .temperature-curve__readout--active {
-    border-color: #bfdbfe;
+    border-color: #EFF6FF;
     background: #ffffff;
     color: #334155;
 }
 
-.temperature-curve__time { color: #1e3a5f; }
-.temperature-curve__hint { color: #64748b; }
+.temperature-curve__time { color: #0F4C81; }
+.temperature-curve__hint { color: #475569; }
 .temperature-curve__value--current { color: #0f4c81; }
-.temperature-curve__value--previous { color: #64748b; }
+.temperature-curve__value--previous { color: #475569; }
 .temperature-curve__value strong { font-variant-numeric: tabular-nums; }
 
 .temperature-curve__canvas {
@@ -101,8 +101,8 @@
 
 
 .temperature-curve__grid { stroke: #cbd5e1; stroke-opacity: 0.28; stroke-width: 1; }
-.temperature-curve__axis { stroke: #94a3b8; stroke-width: 1; }
-.temperature-curve__tick-mark { stroke: #94a3b8; stroke-width: 1; }
+.temperature-curve__axis { stroke: #CBD5E1; stroke-width: 1; }
+.temperature-curve__tick-mark { stroke: #CBD5E1; stroke-width: 1; }
 .temperature-curve__tick-label { fill: #475569; font-size: 12.5px; }
 .temperature-curve__axis-title { fill: #475569; font-size: 12.5px; font-weight: 600; }
 
@@ -113,10 +113,10 @@
 }
 
 .temperature-curve__line--current { stroke: #0f4c81; stroke-width: 3; }
-.temperature-curve__line--previous { stroke: #64748b; stroke-width: 2.5; stroke-dasharray: 8 7; }
+.temperature-curve__line--previous { stroke: #475569; stroke-width: 2.5; stroke-dasharray: 8 7; }
 .temperature-curve__point { stroke: #ffffff; stroke-width: 2; }
 .temperature-curve__point--current { fill: #0f4c81; }
-.temperature-curve__point--previous { fill: #64748b; }
+.temperature-curve__point--previous { fill: #475569; }
 
 .temperature-curve__cursor-line {
     stroke: #0f4c81;
@@ -132,7 +132,7 @@
 }
 
 .temperature-curve__cursor-point--current { fill: #0f4c81; }
-.temperature-curve__cursor-point--previous { fill: #64748b; }
+.temperature-curve__cursor-point--previous { fill: #475569; }
 
 .temperature-curve__empty {
     display: flex;
@@ -145,13 +145,13 @@
     border: 1px dashed #cbd5e1;
     border-radius: 1rem;
     background: #f8fafc;
-    color: #64748b;
+    color: #475569;
     text-align: center;
 }
 
-.temperature-curve__empty-icon { width: 2.5rem; height: 2.5rem; color: #94a3b8; }
+.temperature-curve__empty-icon { width: 2.5rem; height: 2.5rem; color: #CBD5E1; }
 .temperature-curve__empty-title { margin: 0; color: #334155; font-size: 0.95rem; font-weight: 600; }
-.temperature-curve__empty-help { margin: 0; color: #64748b; font-size: 0.85rem; line-height: 1.5; }
+.temperature-curve__empty-help { margin: 0; color: #475569; font-size: 0.85rem; line-height: 1.5; }
 
 @media (max-width: 480px) {
     .temperature-curve__legend { gap: 0.35rem 0.75rem; font-size: 0.75rem; }
