@@ -69,7 +69,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/api/auth/csrf",
                                 "/api/auth/social/providers", "/api/auth/social/*/callback",
-                                "/api/v1/places").permitAll()
+                                "/api/v1/places", "/api/v1/places/autocomplete").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/social/*/start", "/api/auth/social/exchange").permitAll()
                         .anyRequest().authenticated())

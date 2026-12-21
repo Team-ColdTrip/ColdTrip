@@ -38,6 +38,8 @@ coldtrip:
     weather-base-url: https://api.open-meteo.com
     exchange-base-url: https://api.frankfurter.app
     route-base-url: https://router.project-osrm.org
+  geoapify:
+    api-key: ${GEOAPIFY_API_KEY:}
   security:
     jwt:
       secret: ${JWT_SECRET:}
