@@ -1,5 +1,6 @@
 package com.ssafy.coldtrip.place.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -7,7 +8,9 @@ import com.ssafy.coldtrip.global.exception.ErrorResponse;
 import com.ssafy.coldtrip.global.response.ApiResponse;
 import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
+import com.ssafy.coldtrip.place.dto.PlaceWeather;
 import com.ssafy.coldtrip.place.service.PlaceSearchService;
+import com.ssafy.coldtrip.place.service.PlaceWeatherService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +26,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/places")
 public class PlaceController {
     private final PlaceSearchService places;
+    private final PlaceWeatherService weatherService;
 
-    public PlaceController(PlaceSearchService places) {
+    public PlaceController(PlaceSearchService places, PlaceWeatherService weatherService) {
         this.places = places;
+        this.weatherService = weatherService;
     }
 
     @GetMapping
@@ -42,6 +47,11 @@ public class PlaceController {
     @GetMapping("/photos")
     public ApiResponse<Map<String, PlacePhoto>> photos(@RequestParam List<String> placeIds) {
         return new ApiResponse<>(places.photos(placeIds));
+    }
+
+    @GetMapping("/weather")
+    public ApiResponse<PlaceWeather> weather(@RequestParam String city, @RequestParam LocalDate date) {
+        return new ApiResponse<>(weatherService.forecast(city, date));
     }
 }
 
