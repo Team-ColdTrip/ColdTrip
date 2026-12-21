@@ -168,6 +168,34 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 
 저장소 루트의 `.env`에 국내 검색용 `TOUR_API_KEY`와 해외 검색용 `GEOAPIFY_API_KEY`를 설정한 뒤 백엔드를 재시작합니다. `TOUR_API_KEY`는 [공공데이터포털의 한국관광공사 국문 관광정보 서비스](https://www.data.go.kr/data/15101578/openapi.do?recommendDataYn=Y)에서 발급받습니다. 검색 결과가 없거나 제공자에 연결하지 못해도 장소 이름을 직접 입력할 수 있습니다. 직접 입력한 장소의 좌표는 미확인 상태로 표시됩니다.
 
+### W04 외부 API 활성화와 장애 처리
+
+기본 설정에서는 `StubExternalDataAdapter`를 사용하므로 테스트에서 외부 네트워크를 호출하지 않습니다.
+실제 Open-Meteo·Frankfurter·OSRM 및 Redis 캐싱을 사용하려면 실행 환경에
+`COLDTRIP_EXTERNAL_ENABLED=true`를 설정합니다.
+
+시뮬레이션 한 건의 기온·환율·모든 경로 조회는 before/after를 포함해 **총 3초의 시간 예산**을
+공유합니다. 개별 API는 최대 1.5초, Redis 접근은 최대 100ms를 기다리며 항상 남은 총예산을
+우선합니다. 예산을 소진하면 남은 외부 I/O를 시작하지 않고 `degradedMode=true`로 계산을 이어갑니다.
+이 예산은 외부 I/O 대기를 제한하며, Java 계산·HTTP 전송·LLM 응답까지 포함한 전체 응답 SLA는 아닙니다.
+
+공급자 조회가 실패하면 **현재 시뮬레이션에서만** 해당 공급자의 재호출을 건너뜁니다.
+예산이 남아 있으면 실패 후에도 정상 Redis 캐시를 먼저 사용합니다. 다음 요청은 즉시 외부 조회를
+다시 시도하며 다른 동시 요청과 실패 기록을 공유하지 않습니다. 전역 30초 cooldown은 사용하지 않습니다.
+Redis 자체가 실패하거나 지연되면 해당 요청에서 추가 캐시 접근을 건너뛰고 외부 API를 시도합니다.
+캐시 저장 지연 때문에 정상 외부 조회 결과를 버리지 않습니다.
+
+`COLDTRIP_EXTERNAL_REQUEST_BUDGET_MS`(기본 3000), `COLDTRIP_EXTERNAL_CALL_TIMEOUT_MS`(1500),
+`COLDTRIP_EXTERNAL_CACHE_TIMEOUT_MS`(100)로 시간을 조정할 수 있습니다. 이는 초기 설정값이며
+실제 API 지연 측정 후 조정합니다. 중단을 무시하는 작업의 누적을 막기 위해 I/O 작업 스레드는
+프로세스당 최대 16개, 대기열은 0개로 제한하며 포화 시 폴백합니다. 외부 HTTP의 연결/읽기 제한은
+별도 안전장치로 유지합니다. 시뮬레이션 범위는 현재 동기 실행 스레드에서 공유되며, 새 비동기
+Tool 흐름을 도입할 때는 범위 전달이 필요합니다.
+
+폴백 값은 Redis에 저장하지 않으며, 정상 데이터 TTL은 경로 24시간·환율 3시간·기온 1시간입니다.
+통합 테스트에서 실제 어댑터를 활성화하는 경우에도 `@MockitoBean ExternalDataPort`로 포트를
+교체해 네트워크 없이 Controller → Service 흐름을 검증합니다. 어댑터의 캐시·장애 동작은 별도
+Mock 클라이언트와 지연 작업으로 검증합니다.
 ## AI 실내 대안 브리핑
 
 로그인한 회원은 `POST /api/v1/plans/{planId}/ai-briefings`로 현재 계획의 야외 경유지를 같은 도시의 실내 장소로 바꾼 결과를 요청합니다. `Authorization: Bearer <accessToken>`이 필요하며 요청 본문은 질문, 0부터 세는 교체할 경유지 번호, 현재 계획 버전입니다.

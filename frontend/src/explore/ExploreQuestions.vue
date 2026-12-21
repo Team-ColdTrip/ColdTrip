@@ -1,0 +1,150 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { cities } from './plan.js'
+import { cityCards, coolers, medicines } from './prototypeOptions.js'
+import { useExplorePlan } from './useExplorePlan.js'
+
+defineProps({ step: { type: Number, required: true } })
+const draft = useExplorePlan()
+const timeOptions = ['08:00', '11:00', '13:00', '16:00']
+const examples = ['도쿄 가는데 마운자로 2개랑 일반 아이스팩 챙겨요', '파리 가는데 인슐린 3개 보냉 텀블러에 담아요']
+const sentence = ref('')
+const summary = ref('')
+const date = computed(() => draft.plan.departureAt.slice(0, 10))
+const time = computed(() => draft.plan.departureAt.slice(11, 16))
+const modeOptions = [
+    { id: 'BRING_RETURN', icon: '▤', title: '집에서 쓰던 약 챙겨가기', description: '집에서 챙긴 약을 들고 이동하는 일정입니다. 이미 지참한 시간도 입력할 수 있어요.' },
+    { id: 'PICKUP_RETURN', icon: '⚕', title: '현지 병원·약국에서 받아오기', description: '현지에서 약을 받는 경유지를 지정하고 수령 후부터 귀가까지의 보냉 시간을 확인해요.' },
+]
+const quantityLimits = { min: 1, max: 99 }
+
+function changeQuantity(by) {
+    draft.plan.quantity = Math.min(quantityLimits.max, Math.max(quantityLimits.min, draft.plan.quantity + by))
+}
+
+function fillFromText() {
+    const text = sentence.value.trim()
+    const city = Object.entries(cities).find(([, name]) => text.includes(name))
+    const medicine = medicines.find(({ terms }) => terms.test(text))
+    const cooler = coolers.find(({ terms }) => terms.test(text))
+    const count = Number(text.match(/(\d+)\s*개/)?.[1])
+    const mode = /현지에서|수령|받아오/.test(text) ? 'PICKUP_RETURN' : /지참|챙겨/.test(text) ? 'BRING_RETURN' : null
+    const applied = []
+    if (city) {
+        draft.setCity(city[0])
+        applied.push(city[1])
+    }
+    if (medicine) {
+        draft.plan.medicine = medicine.id
+        applied.push(medicine.name)
+    }
+    if (cooler) {
+        draft.setCooler(cooler.id)
+        applied.push(cooler.name)
+    }
+    if (mode) {
+        draft.setMode(mode)
+        applied.push(mode === 'PICKUP_RETURN' ? '수령' : '지참')
+    }
+    if (count >= quantityLimits.min && count <= quantityLimits.max) {
+        draft.plan.quantity = count
+        applied.push(count + '개')
+    }
+    summary.value = applied.length ? '반영했어요 · ' + applied.join(', ') : '도시나 약 이름을 넣어 다시 입력해 주세요.'
+}
+</script>
+
+<template>
+    <div v-if="step === 1" class="travel-question">
+        <form class="travel-panel travel-quick-form" @submit.prevent="fillFromText">
+            <div class="travel-quick-head">
+                <strong>✧ 한 문장으로 여행 조건 설정하기</strong>
+                <div class="travel-examples">
+                    <button v-for="example in examples" :key="example" type="button" @click="sentence = example">{{ example }}</button>
+                </div>
+            </div>
+            <div class="travel-input-row">
+                <input v-model="sentence" aria-label="한 문장 여행 조건" type="text"
+                       placeholder="예: 도쿄 가는데 마운자로 2개랑 보냉백 챙겨가요">
+                <button type="submit" class="travel-primary" :disabled="!sentence.trim()">✧ 한 번에 설정</button>
+            </div>
+            <p v-if="summary" class="travel-caption" role="status">{{ summary }}</p>
+        </form>
+
+        <div class="travel-city-grid">
+            <button v-for="(card, code) in cityCards" :key="code" type="button" class="travel-card travel-city-card"
+                    :aria-pressed="draft.plan.cityCode === code" @click="draft.setCity(code)">
+                <img v-if="card.image" :src="card.image" :alt="cities[code] + ' 전경'">
+                <div v-else class="travel-city-placeholder" aria-hidden="true">{{ cities[code] }}</div>
+                <span v-if="draft.plan.cityCode === code" class="travel-city-selected" aria-hidden="true">✓</span>
+                <span class="travel-city-meta">
+                    <span><strong>{{ cities[code] }}</strong><small>{{ card.country }}</small></span>
+                    <span v-if="card.exampleTemperature" class="travel-weather" title="프로토타입 예시 기온">☀ {{ card.exampleTemperature }}℃</span>
+                </span>
+            </button>
+        </div>
+
+        <section class="travel-panel travel-time">
+            <div class="travel-quick-head">
+                <div><strong>동선 출발 시각</strong><p class="travel-caption">여행지의 현지 날짜와 가까운 시간대를 선택해 주세요.</p></div>
+                <label>출발 날짜 <input type="date" :value="date" @change="draft.setDeparture($event.target.value, time)"></label>
+            </div>
+            <div class="travel-time-options">
+                <button v-for="value in timeOptions" :key="value" type="button" class="travel-card"
+                        :aria-pressed="time === value" @click="draft.setDeparture(date, value)">{{ value }}</button>
+                <label>직접 선택 <input type="time" :value="time" @change="draft.setDeparture(date, $event.target.value)"></label>
+            </div>
+            <p class="travel-caption">도시 카드의 기온은 예시이며 계산에는 백엔드 조회값을 사용합니다.</p>
+        </section>
+    </div>
+
+    <div v-else-if="step === 2" class="travel-question travel-mode-grid">
+        <button v-for="option in modeOptions" :key="option.id" type="button" class="travel-card travel-mode-card"
+                :aria-pressed="draft.plan.mode === option.id" @click="draft.setMode(option.id)">
+            <span class="travel-card-icon" aria-hidden="true">{{ option.icon }}</span>
+            <span v-if="draft.plan.mode === option.id" class="travel-selected">선택됨</span>
+            <strong>{{ option.title }}</strong>
+            <span>{{ option.description }}</span>
+        </button>
+    </div>
+
+    <div v-else-if="step === 3" class="travel-question">
+        <div class="travel-choice-grid">
+            <button v-for="medicine in medicines" :key="medicine.id" type="button" class="travel-card travel-med-card"
+                    :aria-pressed="draft.plan.medicine === medicine.id" @click="draft.plan.medicine = medicine.id">
+                <strong>♢ {{ medicine.name }}</strong>
+                <span>{{ medicine.detail }}</span>
+                <span v-if="draft.plan.medicine === medicine.id" class="travel-card-tick" aria-hidden="true">✓</span>
+            </button>
+        </div>
+        <section class="travel-panel travel-medicine-options">
+            <fieldset>
+                <legend>약 개봉 여부</legend>
+                <div class="travel-segment">
+                    <button type="button" :aria-pressed="!draft.plan.opened" @click="draft.plan.opened = false">아직 안 뜯은 새 약</button>
+                    <button type="button" :aria-pressed="draft.plan.opened" @click="draft.plan.opened = true">이미 쓰던 약 (개봉)</button>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>가져갈 수량</legend>
+                <div class="travel-counter">
+                    <button type="button" aria-label="수량 줄이기" :disabled="draft.plan.quantity <= quantityLimits.min" @click="changeQuantity(-1)">−</button>
+                    <strong>{{ draft.plan.quantity }}개</strong>
+                    <button type="button" aria-label="수량 늘리기" :disabled="draft.plan.quantity >= quantityLimits.max" @click="changeQuantity(1)">+</button>
+                </div>
+            </fieldset>
+        </section>
+        <p class="travel-caption">약 정보는 여행 계획에 표시합니다. 시뮬레이션은 제품별 보관 지침 대신 설정한 2~8°C 모형을 기준으로 계산합니다.</p>
+    </div>
+
+    <div v-else class="travel-question travel-choice-grid">
+        <button v-for="option in coolers" :key="option.id" type="button" class="travel-card travel-cooler-card"
+                :aria-pressed="draft.plan.cooler === option.id" @click="draft.setCooler(option.id)">
+            <span class="travel-card-icon" aria-hidden="true">{{ option.icon }}</span>
+            <strong>{{ option.name }}</strong>
+            <span>{{ option.detail }}</span>
+            <small>계산 가정 · 냉매 {{ option.minutes }}분<span v-if="option.minutes"> · {{ option.temp }}°C</span></small>
+            <span v-if="draft.plan.cooler === option.id" class="travel-card-tick" aria-hidden="true">✓</span>
+        </button>
+    </div>
+</template>
