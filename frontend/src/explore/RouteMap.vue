@@ -1,77 +1,119 @@
 <script setup>
-import { divIcon, latLngBounds, layerGroup, map as createMap, marker, tileLayer } from 'leaflet'
+import { divIcon, latLngBounds, layerGroup, map as createMap, marker, polyline, tileLayer } from 'leaflet'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { kindOf, placeKey, placeKinds } from './prototypeOptions.js'
 
-const props = defineProps({ places: { type: Array, required: true } })
+const props = defineProps({
+    places: { type: Array, required: true },
+    suggestions: { type: Array, default: () => [] },
+    activePlace: { type: Object, default: null },
+})
+const emit = defineEmits(['select'])
 const container = ref(null)
-const worldCenter = [25, 15]
 let map
-let markers
+let layers
+let markers = new Map()
 
-function updateMarkers() {
-    markers.clearLayers()
+function hasPosition(place) {
+    return Number.isFinite(place.lat) && Number.isFinite(place.lng)
+}
+
+function drawMarker(place, number, bounds) {
+    const color = placeKinds[kindOf(place)].color
+    const position = [place.lat, place.lng]
+    const label = document.createElement('span')
+    label.className = 'route-map-pin'
+    label.style.setProperty('--pin-color', color)
+    const count = document.createElement('span')
+    count.className = 'route-map-pin-order'
+    count.textContent = number ?? '·'
+    const name = document.createElement('span')
+    name.textContent = place.title
+    label.append(count, name)
+
+    const detail = document.createElement('span')
+    detail.textContent = place.address ? place.title + ' · ' + place.address : place.title
+    const pin = marker(position, {
+        title: (number ? number + '. ' : '') + place.title,
+        alt: place.title,
+        icon: divIcon({ className: 'route-map-label', html: label, iconSize: [0, 0], iconAnchor: [0, 0] }),
+        zIndexOffset: number ? 400 : 0,
+    }).bindPopup(detail)
+    pin.on('click', () => emit('select', place))
+    pin.addTo(layers)
+    markers.set(placeKey(place), pin)
+    bounds.extend(position)
+}
+
+function updateMap() {
+    layers.clearLayers()
+    markers = new Map()
     const bounds = latLngBounds([])
+    const routePlaces = props.places.filter(hasPosition)
+    const routeKeys = new Set(routePlaces.map(placeKey))
+    if (routePlaces.length > 1) {
+        polyline(routePlaces.map(({ lat, lng }) => [lat, lng]), {
+            color: '#264c78', dashArray: '7 6', weight: 3,
+        }).addTo(layers)
+    }
+    const suggestions = props.suggestions.filter((place) => hasPosition(place) && !routeKeys.has(placeKey(place)))
+    const uniqueSuggestions = new Map(suggestions.map((place) => [placeKey(place), place]))
+    uniqueSuggestions.forEach((place) => drawMarker(place, null, bounds))
     props.places.forEach((place, index) => {
-        if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) return
-        const position = [place.lat, place.lng]
-        const label = `${index + 1}. ${place.title}`
-        const tooltip = document.createElement('span')
-        tooltip.textContent = label
-        marker(position, {
-            title: label,
-            alt: label,
-            icon: divIcon({ className: 'route-map-pin', html: String(index + 1), iconSize: [26, 26] }),
-        }).bindTooltip(tooltip).addTo(markers)
-        bounds.extend(position)
+        if (hasPosition(place)) drawMarker(place, index + 1, bounds)
     })
 
-    if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 })
+    const routeBounds = latLngBounds(routePlaces.map(({ lat, lng }) => [lat, lng]))
+    const frame = routeBounds.isValid() ? routeBounds : bounds
+    if (frame.isValid()) {
+        map.fitBounds(frame, { padding: [56, 48], maxZoom: 14 })
     } else {
-        map.setView(worldCenter, 2)
+        map.setView([25, 15], 2)
     }
 }
 
+function focusPlace(place) {
+    if (!place || !hasPosition(place)) return
+    map.panTo([place.lat, place.lng])
+    markers.get(placeKey(place))?.openPopup()
+}
+
 onMounted(() => {
-    map = createMap(container.value, { scrollWheelZoom: false }).setView(worldCenter, 2)
+    map = createMap(container.value, { scrollWheelZoom: false }).setView([25, 15], 2)
     tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         className: 'route-map-basemap',
         maxZoom: 19,
     }).addTo(map)
-    markers = layerGroup().addTo(map)
-    updateMarkers()
+    layers = layerGroup().addTo(map)
+    updateMap()
 })
 
-watch(() => props.places, updateMarkers)
+watch(() => [props.places, props.suggestions], updateMap, { flush: 'post' })
+watch(() => props.activePlace, focusPlace, { flush: 'post' })
 onUnmounted(() => map?.remove())
 </script>
 
 <template>
-    <div ref="container" role="region" aria-label="선택한 장소 지도"
-         class="isolate h-72 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-88"></div>
+    <div class="route-map-frame">
+        <div ref="container" role="region" aria-label="선택한 장소 지도" class="route-map-canvas"></div>
+        <div class="route-map-legend" aria-label="지도 범례">
+            <span v-for="{ label, color } in placeKinds" :key="label">
+                <i :style="{ backgroundColor: color }" aria-hidden="true"></i>{{ label }}
+            </span>
+        </div>
+    </div>
 </template>
 
 <style scoped>
-:deep(.route-map-basemap) {
-    filter: saturate(0.45) contrast(0.9) brightness(1.06);
-}
-
-:deep(.leaflet-control-zoom) {
-    overflow: hidden;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px #0f172a1a;
-}
-
-:deep(.route-map-pin) {
-    display: grid;
-    place-items: center;
-    border: 2px solid white;
-    border-radius: 50%;
-    background: #1e40af;
-    color: white;
-    font-weight: 700;
-    box-shadow: 0 1px 4px #0005;
-}
+.route-map-frame { position: relative; height: 100%; min-height: 0; isolation: isolate; overflow: hidden; border: 1px solid #dce3eb; border-radius: 14px; background: #e8edf3; }
+.route-map-canvas { height: 100%; min-height: 300px; }
+.route-map-legend { position: absolute; z-index: 500; inset: auto auto 12px 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: calc(100% - 24px); padding: 6px 10px; border-radius: 8px; border: 1px solid #e0e6ed; background: #fff; color: #34445a; font-size: 11px; pointer-events: none; }
+.route-map-legend span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.route-map-legend i { width: 9px; height: 9px; border-radius: 50%; }
+:deep(.route-map-basemap) { filter: saturate(.55) contrast(.92); }
+:deep(.route-map-label) { background: transparent; border: 0; }
+:deep(.route-map-pin) { display: flex; position: absolute; left: 0; top: 0; align-items: center; gap: 5px; transform: translate(-40%, -50%); width: max-content; max-width: 215px; padding: 2px 8px 2px 3px; border: 2px solid var(--pin-color); border-radius: 50px; background: white; color: #16243a; font: 700 11px/1.25 system-ui, sans-serif; box-shadow: 0 2px 8px #152b5138; white-space: nowrap; }
+:deep(.route-map-pin > span:last-child) { overflow: hidden; text-overflow: ellipsis; }
+:deep(.route-map-pin-order) { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: white; background: var(--pin-color); border-radius: 50%; }
 </style>

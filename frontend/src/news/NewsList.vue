@@ -1,11 +1,12 @@
 <script setup>
 import { onBeforeUnmount, onMounted, toRef } from 'vue'
 import { useNews } from './useNews.js'
+import { cities } from '../explore/travelCities.js'
 
 const props = defineProps({
     cityCode: { type: String, default: '' },
 })
-const { items, loading, error, load, cancel } = useNews(toRef(props, 'cityCode'))
+const { cityCode, items, loading, error, load, cancel } = useNews(toRef(props, 'cityCode'))
 
 
 function formatDate(value, includeTime = false) {
@@ -29,6 +30,12 @@ onBeforeUnmount(cancel)
                 <p class="mt-1 text-sm text-slate-600">공개 기관이 새로 발행한 안내를 제목과 원문 링크로 확인해요.</p>
             </div>
 
+            <label class="text-sm font-medium text-slate-700">
+                소식 지역
+                <select v-model="cityCode" class="ml-2 rounded border border-slate-300 px-3 py-2" @change="load">
+                    <option v-for="city in cities" :key="city.value" :value="city.value">{{ city.label }}</option>
+                </select>
+            </label>
         </div>
 
         <p v-if="loading" class="mt-5 text-sm text-slate-600" role="status">여행 소식을 불러오는 중…</p>
