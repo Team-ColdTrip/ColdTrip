@@ -182,8 +182,11 @@ export function useSimulator() {
     const coachIndex = computed(() => savedPlan.value
         ? coachStopIndex(savedPlan.value.request)
         : scenario.value === 'BUSAN' ? BUSAN_TARGET_INDEX : -1)
+    // 저장한 계획을 처음 열면 비교 전 동선(before)이 없으므로 저장된 동선의 체류 시간을 기준으로 쓴다.
     const beforeMinutes = computed(() => stopStay(
-        comparedRequest.value, 'before', targetStopIndex.value) ?? (scenario.value === 'BUSAN' ? 80 : 60))
+        comparedRequest.value, 'before', targetStopIndex.value)
+        ?? stopStay(comparedRequest.value, 'route', targetStopIndex.value)
+        ?? (scenario.value === 'BUSAN' ? 80 : 60))
     const afterMinutes = computed(() => stopStay(
         comparedRequest.value, 'route', targetStopIndex.value) ?? stay.value)
     const canSave = computed(() => Boolean(comparedRequest.value)

@@ -46,7 +46,7 @@ class NewsEmbeddingLiveTest {
 
         ObjectProvider<VectorDocumentIndexer> unavailable = mock(ObjectProvider.class);
         when(unavailable.getIfAvailable()).thenReturn((id, text, metadata) -> {
-            throw new IllegalStateException("GMS unavailable");
+            throw new IllegalStateException("embedding provider unavailable");
         });
         var outage = new StoredNewsIndexer(news, unavailable).indexStored();
 

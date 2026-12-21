@@ -18,8 +18,9 @@ function savedDetail() {
         title: '내 부산 여행',
         version: 2,
         createdAt: '2026-12-21T09:00:00',
-        request: createBusanRequest(70, 80),
-        report: exampleReport,
+        // 저장 API 응답처럼 요청과 리포트 모두 비교 전 결과(before)가 null이다.
+        request: { ...createBusanRequest(70, 80), before: null },
+        report: { ...exampleReport, before: null },
         status: 'CURRENT',
     }
 }
@@ -50,8 +51,9 @@ test('저장한 계획을 불러와 실제 원본에 대안을 적용하고 버�
     assert.deepEqual(view.savedPlan.value, {
         id: 31, title: '내 부산 여행', version: 2, request: detail.request,
     })
-    assert.deepEqual(view.report.value, exampleReport)
+    assert.deepEqual(view.report.value, detail.report)
     assert.equal(view.stay.value, 70)
+    assert.equal(view.beforeMinutes.value, 70)
     assert.equal(view.coachIndex.value, 1)
     assert.equal(view.canSave.value, false)
 

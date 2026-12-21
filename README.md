@@ -211,7 +211,9 @@ Mock 클라이언트와 지연 작업으로 검증합니다.
 응답의 `data.status`는 `OK`, `NO_CANDIDATES`, `FALLBACK` 중 하나입니다. `comparison`은 기존 `SimulationResponse`를 재사용하며 최상위가 변경 후, `comparison.before`가 변경 전 결과입니다. `candidates`는 실제 `spot.id`와 좌표만 담고, `sources`는 제목·URL·유형·기준일·요약이 있는 검증 문서입니다. `inputType`은 내가 저장한 계획의 `PLAN` 또는 개발용 예시의 `FIXTURE`입니다.
 
 - 기본 프로필은 외부 모델을 호출하지 않습니다. Java가 후보와 전후 결과를 계산하고 모델 설명은 `FALLBACK`으로 대체합니다.
-- `ai-live` 프로필은 OpenAI 채팅·임베딩과 `SimpleVectorStore`를 켭니다. 임베딩 검색부터 설명 생성까지 10초를 넘기거나 잘못된 JSON, 미제공 장소 ID, 허용되지 않은 출처, 설명 안의 수치가 발견되면 기본 Java 비교를 유지하고 `FALLBACK`을 반환합니다.
+- `ai-live` 프로필은 Fireworks AI 채팅(OpenAI 호환)과 임베딩 제공자, `SimpleVectorStore`를 켭니다. 임베딩 검색부터 설명 생성까지 10초를 넘기거나 잘못된 JSON, 미제공 장소 ID, 허용되지 않은 출처, 설명 안의 수치가 발견되면 기본 Java 비교를 유지하고 `FALLBACK`을 반환합니다.
+- `ai-live` 채팅은 `.env`의 `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`로 설정합니다. 기본 모델은 Fireworks AI의 `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast`이고 기본 추론 강도는 `none`입니다.
+- Fireworks Nexus 플랜은 `/embeddings`를 포함하지 않아 임베딩은 `GMS_API_KEY`, `GMS_BASE_URL`, `EMBEDDING_MODEL`을 기본값으로 사용합니다. `EMBEDDING_API_KEY`, `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL`을 지정하면 다른 OpenAI 호환 임베딩 제공자로 바꿀 수 있습니다.
 - `planId`는 `saved_trip.id`입니다. 서버는 JWT 회원 번호와 `saved_trip.member_id`가 일치하는 계획만 읽어 제목, 현재 버전, 저장된 동선을 브리핑에 사용합니다. 다른 회원의 계획은 404입니다.
 - 저장된 계획이 없을 때만 개발용 예시를 돌려줍니다. 기본 값은 `planId=9001`, `owner-id=1`, 버전 0이며 Spring 설정 `coldtrip.route-coach.fixture.plan-id`와 `coldtrip.route-coach.fixture.owner-id`로 바꿀 수 있습니다. 시뮬레이터의 `부산 실내 대안` 예시와 별도 계획을 저장하지 않은 개발 환경에서 사용합니다.
 - 검색 결과가 없으면 원래 동선의 Java 리포트와 빈 후보 목록을 `NO_CANDIDATES`로 돌려줍니다. 수령지 교체, 범위 밖 경유지, 타인 계획, 오래된 버전은 각각 400, 400, 404, 409로 거절하며 정상 대안으로 숨기지 않습니다.
