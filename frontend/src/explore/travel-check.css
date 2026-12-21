@@ -123,10 +123,9 @@
 .travel-check .travel-endpoint-button, .travel-place-actions button { padding: 6px 8px; border: 1px solid #cfdeec; border-radius: 7px; background: #f3f8fc; color: var(--travel-blue); font-size: 12px; font-weight: 700; line-height: 1.3; }
 .travel-result-card { border: 1px solid #e4eaf0; border-radius: 11px; padding: 12px; background: #fff; }
 .travel-result-head { display: flex; align-items: flex-start; gap: 9px; }
-.travel-result-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.travel-result-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .travel-result-head strong { display: block; font-size: 14px; }
 .travel-result-head small { display: block; padding-top: 3px; color: var(--travel-muted); font-size: 11px; }
-.travel-result-icon { display: grid; place-items: center; flex: 0 0 39px; height: 39px; border: 1px solid #e8edf2; border-radius: 8px; background: #f5f7fa; font-size: 20px; }
 .travel-kind { flex: none; padding: 3px 5px; border-radius: 4px; background: #f1f4f8; color: #526175; font-size: 10px; }
 .travel-result-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: 10px; }
 .travel-place-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
@@ -170,7 +169,8 @@
     .travel-footer { flex-direction: column; padding-inline: 14px; }
 }
 
-.travel-result-photo { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+.travel-result-thumb { position: relative; flex: 0 0 56px; width: 56px; height: 56px; overflow: hidden; border: 1px solid #e3e9f0; border-radius: 9px; background: #eef2f6; }
+.travel-result-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .travel-route-estimate { display: grid; justify-items: end; gap: 4px; flex: none; font-size: 13px; color: var(--travel-muted); }
 .travel-route-estimate button { text-decoration: underline; text-underline-offset: 3px; }
 .travel-route-estimate strong { color: #151f2e; }

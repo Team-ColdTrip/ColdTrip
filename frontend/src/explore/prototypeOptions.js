@@ -85,7 +85,6 @@ const samplePlaces = {
 export function catalogFor(city) {
     return (samplePlaces[city] ?? []).map(([title, address, lat, lng, kind], index) => ({
         title, address, lat, lng, kind, source: 'PRESET', externalId: city + '-' + index,
-        photo: index < 4 ? examplePhotos[kind] : null,
     }))
 }
 
@@ -100,4 +99,8 @@ export function kindOf(place) {
 
 export function placeKey(place) {
     return place.source + ':' + (place.externalId ?? place.placeId ?? place.title)
+}
+
+export function defaultPhotoFor(place) {
+    return examplePhotos[kindOf(place)] ?? attractionPhoto
 }

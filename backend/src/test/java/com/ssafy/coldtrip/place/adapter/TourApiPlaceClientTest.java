@@ -22,6 +22,28 @@ class TourApiPlaceClientTest {
     private final TourApiPlaceClient client = new TourApiPlaceClient(builder.build(), "example%2Bkey%3D");
 
     @Test
+    void prefersTheThumbnailAndFallsBackToTheOriginalWhenItIsBlank() {
+        server.expect(queryParam("lDongRegnCd", "11")).andRespond(withSuccess("""
+                {"response":{"header":{"resultCode":"0000"},"body":{"totalCount":3,"items":{"item":[
+                  {"contentid":"123","title":"서울 관광지","mapx":"127.0","mapy":"37.5",
+                   "firstimage2":"http://tong.visitkorea.or.kr/small.jpg",
+                   "firstimage":"https://tong.visitkorea.or.kr/full.jpg","cpyrhtDivCd":"Type1"},
+                  {"contentid":"456","title":"서울 공원","mapx":"127.1","mapy":"37.6",
+                   "firstimage2":"  ","firstimage":"https://tong.visitkorea.or.kr/full.jpg"},
+                  {"contentid":"789","title":"서울 박물관","mapx":"127.2","mapy":"37.7"}
+                ]}}}}
+                """, MediaType.APPLICATION_JSON));
+        assertThat(client.search(11, null, "서울")).satisfiesExactly(
+                place -> {
+                    assertThat(place.photo().url()).isEqualTo("https://tong.visitkorea.or.kr/small.jpg");
+                    assertThat(place.photo().license()).isEqualTo("공공누리 제1유형(출처표시)");
+                },
+                place -> assertThat(place.photo().url()).isEqualTo("https://tong.visitkorea.or.kr/full.jpg"),
+                place -> assertThat(place.photo()).isNull());
+        server.verify();
+    }
+
+    @Test
     void searchesBusanByKeywordAndMapsTheProviderCoordinates() {
         server.expect(requestTo(startsWith(BASE_URL + "/searchKeyword2?")))
                 .andExpect(queryParam("serviceKey", "example%2Bkey%3D"))

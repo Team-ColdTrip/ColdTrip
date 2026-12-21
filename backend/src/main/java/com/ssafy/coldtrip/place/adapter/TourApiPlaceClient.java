@@ -1,5 +1,6 @@
 package com.ssafy.coldtrip.place.adapter;
 
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -7,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,10 +91,40 @@ public class TourApiPlaceClient {
             if (!id.isBlank() && !title.isBlank() && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
                     && lat != 0 && lng != 0) {
                 String address = (item.path("addr1").asString("") + " " + item.path("addr2").asString("")).strip();
-                places.add(new PlaceSearchResult(null, title, null, lat, lng, "TOUR_API", address, id));
+                places.add(new PlaceSearchResult(null, title, null, lat, lng, "TOUR_API", address, id,
+                        photo(item)));
             }
         }
         return places;
+    }
+
+    private static PlacePhoto photo(JsonNode item) {
+        String url = item.path("firstimage2").asString("").strip();
+        if (url.isEmpty()) {
+            url = item.path("firstimage").asString("").strip();
+        }
+        try {
+            URI image = URI.create(url);
+            if (image.getHost() == null || image.getUserInfo() != null) return null;
+            if ("http".equalsIgnoreCase(image.getScheme())) {
+                url = "https" + url.substring(url.indexOf(':'));
+            } else if (!"https".equalsIgnoreCase(image.getScheme())) {
+                return null;
+            }
+            return new PlacePhoto(url, "TOUR_API", null, null, license(item.path("cpyrhtDivCd").asString("")), null);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    private static String license(String copyrightType) {
+        return switch (copyrightType.strip()) {
+            case "Type1" -> "공공누리 제1유형(출처표시)";
+            case "Type2" -> "공공누리 제2유형(출처표시·상업용 금지)";
+            case "Type3" -> "공공누리 제3유형(출처표시·변경금지)";
+            case "Type4" -> "공공누리 제4유형(출처표시·상업용 금지·변경금지)";
+            default -> null;
+        };
     }
 
     private static ResponseStatusException unavailable() {

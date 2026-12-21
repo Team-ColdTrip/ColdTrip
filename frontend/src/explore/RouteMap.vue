@@ -1,7 +1,8 @@
 <script setup>
 import { divIcon, latLngBounds, layerGroup, map as createMap, marker, polyline, tileLayer } from 'leaflet'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { kindOf, placeKey, placeKinds } from './prototypeOptions.js'
+import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import PlacePhoto from './PlacePhoto.vue'
+import { defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
 
 const props = defineProps({
     places: { type: Array, required: true },
@@ -10,6 +11,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 const container = ref(null)
+const popups = shallowRef([])
 let map
 let layers
 let markers = new Map()
@@ -18,7 +20,7 @@ function hasPosition(place) {
     return Number.isFinite(place.lat) && Number.isFinite(place.lng)
 }
 
-function drawMarker(place, number, bounds) {
+function drawMarker(place, number, bounds, nextPopups) {
     const color = placeKinds[kindOf(place)].color
     const position = [place.lat, place.lng]
     const label = document.createElement('span')
@@ -31,14 +33,14 @@ function drawMarker(place, number, bounds) {
     name.textContent = place.title
     label.append(count, name)
 
-    const detail = document.createElement('span')
-    detail.textContent = place.address ? place.title + ' · ' + place.address : place.title
+    const popup = document.createElement('div')
+    nextPopups.push({ target: popup, place, key: Symbol() })
     const pin = marker(position, {
         title: (number ? number + '. ' : '') + place.title,
         alt: place.title,
         icon: divIcon({ className: 'route-map-label', html: label, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: number ? 400 : 0,
-    }).bindPopup(detail)
+    }).bindPopup(popup)
     pin.on('click', () => emit('select', place))
     pin.addTo(layers)
     markers.set(placeKey(place), pin)
@@ -49,6 +51,7 @@ function updateMap() {
     layers.clearLayers()
     markers = new Map()
     const bounds = latLngBounds([])
+    const nextPopups = []
     const routePlaces = props.places.filter(hasPosition)
     const routeKeys = new Set(routePlaces.map(placeKey))
     if (routePlaces.length > 1) {
@@ -58,10 +61,11 @@ function updateMap() {
     }
     const suggestions = props.suggestions.filter((place) => hasPosition(place) && !routeKeys.has(placeKey(place)))
     const uniqueSuggestions = new Map(suggestions.map((place) => [placeKey(place), place]))
-    uniqueSuggestions.forEach((place) => drawMarker(place, null, bounds))
+    uniqueSuggestions.forEach((place) => drawMarker(place, null, bounds, nextPopups))
     props.places.forEach((place, index) => {
-        if (hasPosition(place)) drawMarker(place, index + 1, bounds)
+        if (hasPosition(place)) drawMarker(place, index + 1, bounds, nextPopups)
     })
+    popups.value = nextPopups
 
     const routeBounds = latLngBounds(routePlaces.map(({ lat, lng }) => [lat, lng]))
     const frame = routeBounds.isValid() ? routeBounds : bounds
@@ -103,6 +107,14 @@ onUnmounted(() => map?.remove())
             </span>
         </div>
     </div>
+    <Teleport v-for="popup in popups" :key="popup.key" :to="popup.target">
+        <div class="route-map-popup">
+            <PlacePhoto :photo="popup.place.photo" :title="popup.place.title"
+                        :fallback="defaultPhotoFor(popup.place)"/>
+            <strong class="route-map-popup-title">{{ popup.place.title }}</strong>
+            <span v-if="popup.place.address" class="route-map-popup-address">{{ popup.place.address }}</span>
+        </div>
+    </Teleport>
 </template>
 
 <style scoped>
@@ -116,4 +128,8 @@ onUnmounted(() => map?.remove())
 :deep(.route-map-pin) { display: flex; position: absolute; left: 0; top: 0; align-items: center; gap: 5px; transform: translate(-40%, -50%); width: max-content; max-width: 215px; padding: 2px 8px 2px 3px; border: 2px solid var(--pin-color); border-radius: 50px; background: white; color: #16243a; font: 700 11px/1.25 system-ui, sans-serif; box-shadow: 0 2px 8px #152b5138; white-space: nowrap; }
 :deep(.route-map-pin > span:last-child) { overflow: hidden; text-overflow: ellipsis; }
 :deep(.route-map-pin-order) { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: white; background: var(--pin-color); border-radius: 50%; }
+.route-map-popup { display: grid; gap: 4px; width: 208px; }
+.route-map-popup :deep(.travel-result-thumb) { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; }
+.route-map-popup-title { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.route-map-popup-address { color: #526175; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
 </style>

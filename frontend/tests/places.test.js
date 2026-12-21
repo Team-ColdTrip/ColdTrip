@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { apiClient } from '../src/api/client.js'
-import { searchPlaces } from '../src/api/places.js'
+import { loadPlacePhotos, searchPlaces } from '../src/api/places.js'
 
 function mockProviders(context) {
     const previousAdapter = apiClient.defaults.adapter
@@ -48,4 +48,23 @@ test('discards a malformed response while keeping valid results', async (context
 
     assert.deepEqual(await search, { incomplete: true })
     assert.deepEqual(received, [landmarks])
+})
+
+test('loads one photo batch per search results page and keeps failed lookups optional', async (context) => {
+    const requests = mockProviders(context)
+    const signal = new globalThis.AbortController().signal
+    const photos = loadPlacePhotos([
+        { source: 'GEOAPIFY', externalId: '51ab12' },
+        { source: 'GEOAPIFY', externalId: '51ab34' },
+        { source: 'GEOAPIFY', externalId: '51ab12' },
+        { source: 'TOUR_API', externalId: '129' },
+    ], signal)
+
+    const request = requests.get('/places/photos')
+    assert.deepEqual(request.config.params, { placeIds: '51ab12,51ab34' })
+    assert.equal(request.config.signal, signal)
+    request.reject(new Error('Commons lookup timed out'))
+    assert.deepEqual(await photos, {})
+    assert.deepEqual(await loadPlacePhotos([{ title: 'No OSM association' }], signal), {})
+    assert.equal(requests.size, 1)
 })

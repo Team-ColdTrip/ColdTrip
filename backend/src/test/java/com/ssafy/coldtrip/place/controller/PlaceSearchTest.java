@@ -1,12 +1,17 @@
 package com.ssafy.coldtrip.place.controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient;
+import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient.PlaceDetails;
+import com.ssafy.coldtrip.place.adapter.PlacePhotoClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.PlaceReference;
+import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import com.ssafy.coldtrip.place.service.PlaceSearchService;
 import org.junit.jupiter.api.Test;
@@ -28,10 +33,34 @@ class PlaceSearchTest {
     private final TourApiPlaceClient tourApi = mock(TourApiPlaceClient.class);
     private final GeoapifyPlaceClient geoapify = mock(GeoapifyPlaceClient.class);
     private final WikipediaPlaceClient wikipedia = mock(WikipediaPlaceClient.class);
+    private final PlacePhotoClient photos = mock(PlacePhotoClient.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new PlaceController(new PlaceSearchService(tourApi, geoapify, wikipedia)))
+            .standaloneSetup(new PlaceController(new PlaceSearchService(tourApi, geoapify, wikipedia, photos)))
             .setControllerAdvice(new PlaceErrorHandler())
             .build();
+
+    @Test
+    void returnsPhotosByGeoapifyPlaceId() throws Exception {
+        var details = Map.of("51ab34", new PlaceDetails("en:Tokyo Tower", "Tokyo Tower"));
+        when(geoapify.placeDetails(Set.of("51ab12", "51ab34"))).thenReturn(details);
+        when(photos.find(details)).thenReturn(Map.of(
+                "51ab34", new PlacePhoto("https://upload.wikimedia.org/photo.jpg", "WIKIPEDIA",
+                        "https://en.wikipedia.org/wiki/Tokyo_Tower", "Example", "CC BY-SA 4.0",
+                        "https://creativecommons.org/licenses/by-sa/4.0/")));
+
+        mvc.perform(get("/api/v1/places/photos").param("placeIds", "51ab12,51ab34"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data['51ab12']").doesNotExist())
+                .andExpect(jsonPath("$.data['51ab34'].license").value("CC BY-SA 4.0"));
+    }
+
+    @Test
+    void rejectsInvalidPlaceIdsWithoutAnExternalCall() throws Exception {
+        mvc.perform(get("/api/v1/places/photos").param("placeIds", "invalid-id"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ERR_VALIDATION_FAILED"));
+        verifyNoInteractions(geoapify, photos);
+    }
 
     @Test
     void forwardsDomesticFiltersAndReturnsTourApiIdentity() throws Exception {
