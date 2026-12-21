@@ -30,6 +30,8 @@ mybatis:
     map-underscore-to-camel-case: true
 
 coldtrip:
+  tour-api:
+    api-key: ${TOUR_API_KEY:}
   external:
     connect-timeout-ms: 3000
     read-timeout-ms: 3000
