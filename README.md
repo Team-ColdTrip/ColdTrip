@@ -189,3 +189,16 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 - 검색 결과가 없으면 원래 동선의 Java 리포트와 빈 후보 목록을 `NO_CANDIDATES`로 돌려줍니다. 수령지 교체, 범위 밖 경유지, 타인 계획, 오래된 버전은 각각 400, 400, 404, 409로 거절하며 정상 대안으로 숨기지 않습니다.
 - `/my-trips`의 `동선 수정`은 저장 계획을 `/simulator?planId={id}`로 불러옵니다. 대안을 적용한 뒤 `PATCH /api/v1/my-trips/{id}`에 `title`, 변경한 `request`, 현재 `version`을 보내면 서버가 다시 계산한 입력·결과 스냅샷을 저장하고 버전을 하나 올립니다. 오래된 버전은 409이며 기존 저장 결과는 유지됩니다.
 - 개발용 예시는 체류 70분 기준입니다. 화면에서 체류 시간을 바꾸거나 장소를 교체해도 서버에 저장하기 전에는 내 계획이 바뀌지 않습니다. 실내 체류 온도 변화는 아직 계산 범위에 포함하지 않습니다.
+
+## 여행·규정 뉴스 수집과 조회
+
+`travel_news` 테이블에는 본문 열이 없으므로 제목, 매체, 원문 URL, 발행 시각, 수집 시각만 저장합니다. 제목만으로 규정 내용을 단정하지 않고 원문 링크를 함께 제공합니다.
+
+- 허용 출처는 GOV.UK Foreign Travel Advice Atom 피드 `https://www.gov.uk/foreign-travel-advice.atom` 하나이며 갱신 주기는 6시간, 기준 시간대는 UTC입니다. 사용자가 입력한 URL은 수집하지 않습니다.
+- `NewsCollector.scheduledCollect()`는 매일 6시간 간격 스케줄러와 수동 검증이 함께 호출합니다. 출처 하나가 실패해도 다른 출처 수집은 계속합니다.
+- 원문 URL은 fragment와 `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `source`만 제거하고 기사 식별 쿼리는 유지합니다. DB의 `url` 유니크 키와 `INSERT ... ON DUPLICATE KEY UPDATE`로 동시 중복과 재실행을 처리합니다.
+- 저장 직후 `ai-live` 프로필에서는 `travel-news:{id}` 안정 ID로 W11 `SimpleVectorStore`에 색인합니다. 임베딩이 실패해도 DB 원문은 남고, 다음 `indexStored()` 호출과 재기동 시 전체 DB 행을 다시 색인해 회복합니다.
+- 재기동 시 색인 복원은 `news-index-restore` 전용 백그라운드 실행기에서 한 건씩 진행합니다. 외부 임베딩 호출이 느려도 서버 준비와 뉴스 원문 API는 먼저 응답하며, 애플리케이션 종료 시 실행기를 정리합니다.
+- 조회 API는 `GET /api/v1/news?cityCode=BUSAN&limit=5`이며 Bearer 인증이 필요합니다. `cityCode`는 지정 도시와 공통(`city_code IS NULL`) 뉴스를 최신 발행 순서로 반환하고 `limit`은 1~20입니다.
+- `/explore`의 뉴스 목록은 도시 필터, 제목, 매체, 발행일, 수집 시각, 원문 링크와 빈 상태를 표시합니다.
+- 실제 외부 피드 파서 확인은 `COLDTRIP_LIVE_FEED_CHECK=true` 환경에서만 실행하는 선택적 테스트로 분리합니다. MySQL 저장·재기동·실제 임베딩 회복은 격리 DB와 `ai-live` 환경에서 `COLDTRIP_LIVE_NEWS_EMBEDDING_CHECK=true`로 실행합니다.
