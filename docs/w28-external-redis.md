@@ -34,3 +34,23 @@
 - **W27 날씨 표시**: 기온 데이터는 `coldtrip:weather:{CITY}:{yyyy-MM-dd}` 키, TTL 1h. `degradedMode=true`면 대체(폴백) 데이터이므로 화면에 구분 표시 권장.
 - 재현 명령: `SERVER_PORT=8081 COLDTRIP_EXTERNAL_ENABLED=true ./gradlew --offline bootRun`
 - 로그 근거: `/tmp/coldtrip-w28-boot.log`의 `ExternalCallGuard` WARN 라인.
+## 4. 재현 절차와 증빙
+
+```bash
+# 1) 실데이터 모드 기동 (기본 타임아웃 1.5s, 요청 예산 3s)
+SERVER_PORT=8081 COLDTRIP_EXTERNAL_ENABLED=true ./gradlew --offline bootRun
+
+# 2) 시뮬레이션 호출: POST /api/v1/simulations (Bearer JWT, 본문은 SimulationController 예시 참고)
+# 3) Redis 키·TTL 확인
+docker exec coldtrip-redis-1 redis-cli --scan --pattern 'coldtrip:*'
+docker exec coldtrip-redis-1 redis-cli TTL coldtrip:weather:TOKYO:2026-12-22
+docker exec coldtrip-redis-1 redis-cli TTL coldtrip:exchange:JPY:USD
+docker exec coldtrip-redis-1 redis-cli TTL coldtrip:route:<키>
+
+# 4) 장애 폴백을 결정론적으로 재현: 호출 타임아웃을 1ms로 낮춰 재기동
+SERVER_PORT=8081 COLDTRIP_EXTERNAL_ENABLED=true COLDTRIP_EXTERNAL_CALL_TIMEOUT_MS=1 ./gradlew --offline bootRun
+```
+
+- 폴백 시 응답 `degradedMode=true`, 로그는 `ExternalCallGuard`의 `provider=ROUTE|WEATHER, reason=TimeoutException` WARN 라인이다.
+- 원본 로그 파일은 로컬 `/tmp/coldtrip-w28-boot.log`에 있으며, 위 명령으로 같은 로그를 다시 만들 수 있다.
+- W09 재검증 이슈: #11
