@@ -41,6 +41,34 @@
 5. **프론트 컴포넌트 분해**: `ReportHeader`, `AiDiagnosisCard`, `GearComparison`, `WhatIfToggles`, `FactCards`, `TimelineEditor`, `SafetyGuide`, `QnaPanel`, `ChecklistCard`, `CautionReports`, `AddPlaceModal`을 만들고 `/explore` 5단계와 `/simulator`에서 공유한다.
 6. **검증**: 백엔드 단위·통합 테스트, 프론트 `node --test tests/*.test.js`, `npm run lint`, `npm run build`, `ai-live` 브라우저 확인·캐처.
 
-## 이번 커밋 범위
+## 구현 결과 (2026-12-21)
 
-W23 착수용 분석·계획 문서만. 구현은 다음 커밋부터 이 문서의 순서를 따른다.
+### 백엔드
+
+- `POST /api/v1/reports/advice`: 시뮬레이션 요청과 약·개봉·수량·보냉 장비를 받아 서버가 `SimulateTrip`으로 다시 계산하고 Java 사실(판정, 최저·최고 온도, 공항 여유, 총 시간, 8℃ 초과·동결 시간)과 AI 진단, 출처, 장비 추천 4종, 원클릭 수정, 체크리스트를 돌려준다.
+- `POST /api/v1/reports/questions`: 같은 사실·출처로 질문에 답한다.
+- `ReportService`: `ReportNarrator`(`SpringAiReportNarrator`는 `ai-live`, `DisabledReportNarrator`는 기본 프로필)와 기존 `RegulationRetriever`(RAG)를 재사용한다. 10초 예산 초과, 모델 오류, 빈 응답, 허용되지 않은 출처 ID, Java 계산값·보관 조건·출처·장비 안내에 없는 숫자를 쓰면 결정론적 대체 문구와 `FALLBACK`을 반환한다.
+- 모델에는 소수 1자리로 반올림한 사실을 넘기고, 모델이 쓴 모든 숫자 토큰이 허용 집합에 있어야 `OK`로 인정한다.
+- `GearCatalog`: `none`·`ice`·`medical`·`tumbler` 스펙과 배지(단거리만 안전·과냉각 주의·가장 추천·장거리·폭염용)를 두고, 12시간 이상 일정은 `tumbler`를 추천한다.
+- `ReportController`는 `/api/v1/reports/**`로 인증된 회원만 호출한다.
+
+### 프론트
+
+- `ReportPanel.vue`: 리포트 헤더, 상태·AI 진단(다시 평가, `AI 진단`·`대체 문구` 배지, 출처 링크), 온도 곡선·공항 마감 안내, 장비 4종 비교·전환, AI 안전 가이드·원클릭 수정, 출발 전 체크리스트, 내 이동 순서 조절하기(장소 썸네일·위아래·삭제), 다녀온 여행자 주의 제보, 궁금한 점 AI에게 물어보기, 일정 저장.
+- `/explore` 5단계 결과를 `ReportPanel`로 교체했다. 장비 전환은 `setCooler` 뒤 재시뮬레이션, 야외 관광 시간 줄이기는 가장 긴 야외 경유지를 60분(최소 10분) 줄인 뒤 재계산, 순서 변경·삭제도 재계산한다. 저장은 기존 `SaveTrip`을 재사용한다.
+- `/simulator`에도 `ReportPanel`을 읽기 전용으로 붙였다. 같은 AI 진단·장비 비교·체크리스트·질문 답변을 제공하고 기존 비교표·`RouteCoach`는 유지한다.
+- 프로토타입의 브라우저 Hive 키 모달은 두지 않았다. 서버 Spring AI(`ai-live`)가 대체한다.
+
+### 검증
+
+- 백엔드: `./gradlew check` `BUILD SUCCESSFUL` (`ReportServiceTest` 6개 포함).
+- 프론트: `node --test tests/*.test.js` 74개 통과, `npm run lint`, `npm run build` 통과.
+- API(8083, `ai-live`): `/reports/advice` → `status=OK`, 예: "도쿄 왕복 일정에서 … 최고 21.1°C까지 올라가 8°C 초과 시간이 60분 … 위험(DANGER) …". 장비 추천 `medical`, 액션 `switch_gear`·`trim_outdoor`, 체크리스트 4개. `/reports/questions` → `status=OK`.
+- 브라우저(5175): `/explore` 5단계에서 리포트 생성 후 장비를 의료용 보냉백으로 바꾸면 재계산 뒤 AI 진단이 "4.1~5.0도, 8도 초과 0분, 주의(CAUTION)"로 갱신됐다. "위탁 수하물로 보내도 되나요?" 질문에 `AI 답변`이 표시됐다. `/simulator?planId=8`에서도 부산 리포트와 RAG 출처가 표시됐다.
+- 화면 캡처: [docs/screenshots/w23-report-explore.png](screenshots/w23-report-explore.png)
+
+### 범위 참고
+
+- `/simulator`의 리포트는 읽기 전용이다. 장비 전환·타임라인 편집은 `/explore`에서 한다.
+- 주의 제보는 현재 도시의 리뷰 프리셋 장소에 달린 실제 후기 요약(`/api/v1/place-reviews/summary`)에서 가져오며, 후기가 없으면 빈 상태 문구를 보여준다.
+- 프로토타입의 "만약에?" 토글(비행기 연착·폭염·보안 대기)은 엔진 입력 계약 확장이 필요해 이번 범위에서 제외했다.
