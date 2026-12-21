@@ -33,6 +33,7 @@ import com.ssafy.coldtrip.simulation.domain.TravelMode;
 import com.ssafy.coldtrip.simulation.dto.SimulationRequest;
 import com.ssafy.coldtrip.simulation.dto.SimulationResponse;
 import com.ssafy.coldtrip.simulation.service.SimulateTrip;
+import com.ssafy.coldtrip.simulation.service.TemperatureService;
 import org.junit.jupiter.api.Test;
 
 class ReportServiceTest {
@@ -79,7 +80,7 @@ class ReportServiceTest {
                 .containsExactly("switch_gear", "trim_outdoor");
         assertThat(response.checklist()).hasSize(4);
         assertThat(response.metrics().totalMinutes()).isEqualTo(180);
-        assertThat(response.metrics().above8Minutes()).isEqualTo(60);
+        assertThat(response.metrics().above8Minutes()).isEqualTo(62);
         assertThat(lastContext.get().facts().cityName()).isEqualTo("부산");
         assertThat(lastContext.get().facts().coolerName()).isEqualTo("일반 아이스팩");
     }
@@ -163,6 +164,84 @@ class ReportServiceTest {
                 new ReportDto.QuestionRequest(request(), "insulin", false, 1, "medical", " ")));
     }
 
+    @Test
+    void computesThresholdCrossingsWithTheExponentialCurve() {
+        assertThat(adviceFor(List.of(sample(0, 5), sample(60, 9)),
+                new TemperatureConditions(5, 2, 8, 13, 0, 60)).metrics().above8Minutes()).isEqualTo(19);
+        assertThat(adviceFor(List.of(sample(0, 9), sample(60, 5)),
+                new TemperatureConditions(9, 2, 8, 1, 0, 60)).metrics().above8Minutes()).isEqualTo(12);
+        assertThat(adviceFor(List.of(sample(0, 9), sample(60, 9)),
+                new TemperatureConditions(9, 2, 8, 9, 0, 60)).metrics().above8Minutes()).isEqualTo(60);
+        assertThat(adviceFor(List.of(sample(0, 5), sample(60, 8)),
+                new TemperatureConditions(5, 2, 8, 11, 0, 60)).metrics().above8Minutes()).isZero();
+        assertThat(adviceFor(List.of(sample(0, 8), sample(60, 11)),
+                new TemperatureConditions(8, 2, 8, 14, 0, 60)).metrics().above8Minutes()).isEqualTo(60);
+        assertThat(adviceFor(List.of(sample(0, 5)),
+                new TemperatureConditions(5, 2, 8, 13, 0, 60)).metrics().above8Minutes()).isZero();
+    }
+
+    @Test
+    void countsOnlyTheTimeBelowZero() {
+        var advice = adviceFor(List.of(sample(0, 2), sample(60, -1)),
+                new TemperatureConditions(2, 2, 8, -4, 60, 60));
+
+        assertThat(advice.metrics().freezeMinutes()).isEqualTo(25);
+    }
+
+    @Test
+    void splitsTheCrossingAtTheRefrigerantEndBoundary() {
+        var conditions = new TemperatureConditions(5, 2, 8, 4, 30, 60);
+        var samples = new TemperatureService().calculate(conditions, 20, 60).samples();
+
+        assertThat(adviceFor(samples, conditions).metrics().above8Minutes()).isEqualTo(9);
+    }
+
+    @Test
+    void fallbackAndGearTextDoNotPromiseSecurityOrPerformance() {
+        var response = service(request -> response(SimulationVerdict.DANGER, 30))
+                .advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
+
+        assertThat(response.checklist()).extracting(ReportDto.ChecklistItem::text)
+                .allMatch(text -> !text.contains("반드시 기내"));
+        assertThat(response.actions()).extracting(ReportDto.Action::impactPreview)
+                .allMatch(text -> !text.contains("2~8℃ 유지") && !text.contains("안정적인 온도 유지"));
+        assertThat(response.gear().options()).extracting(ReportDto.GearOption::securityRule)
+                .allMatch(text -> !text.contains("바로 통과") && !text.contains("대부분"));
+        assertThat(response.gear().options()).extracting(ReportDto.GearOption::prosCons)
+                .allMatch(text -> !text.contains("얼지 않") && !text.contains("버텨주"));
+
+        answer.set(null);
+        var fallback = service(request -> response(SimulationVerdict.CAUTION, 30)).answer(
+                new ReportDto.QuestionRequest(request(), "tirzepatide", false, 3, "ice", "보안검색은 어떻게 하나요?"));
+        assertThat(fallback.answer()).doesNotContain("통과할 수 있어요", "완전히 얼어").contains("항공사");
+    }
+
+    @Test
+    void validatesTheSignOfTheAirportMargin() {
+        narration.set(new ReportNarration("공항 여유 20분이에요. 보냉 장비를 확인하세요.", List.of(SOURCE.id())));
+        var wrongSign = service(request -> response(SimulationVerdict.DANGER, -20))
+                .advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
+        assertThat(wrongSign.status()).isEqualTo(ReportDto.Status.FALLBACK);
+        assertThat(wrongSign.diagnosis()).contains("-20분");
+
+        narration.set(new ReportNarration("공항 여유 -20분이에요. 보냉 장비를 확인하세요.", List.of(SOURCE.id())));
+        var signed = service(request -> response(SimulationVerdict.DANGER, -20))
+                .advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
+        assertThat(signed.status()).isEqualTo(ReportDto.Status.OK);
+    }
+
+    private ReportDto.Advice adviceFor(List<TemperatureSample> samples, TemperatureConditions conditions) {
+        double min = samples.stream().mapToDouble(TemperatureSample::temperatureC).min().orElse(0);
+        double max = samples.stream().mapToDouble(TemperatureSample::temperatureC).max().orElse(0);
+        var simulated = new SimulationResponse(SimulationVerdict.DANGER, LocalDateTime.of(2026, 12, 20, 12, 30),
+                30, AirportRisk.CAUTION, false, false, false, min, max, samples, true, true, false, null);
+        return service(request -> simulated)
+                .advice(new ReportDto.Request(request(conditions), "tirzepatide", false, 1, "medical"));
+    }
+
+    private static TemperatureSample sample(int minutes, double temperature) {
+        return new TemperatureSample(minutes, temperature);
+    }
     private ReportService service(SimulateTrip simulate) {
         return new ReportService(simulate, retriever, narrator, gears, Duration.ofSeconds(1));
     }
@@ -181,6 +260,10 @@ class ReportServiceTest {
     }
 
     private static SimulationRequest request() {
+        return request(new TemperatureConditions(5, 2, 8, 5, 240, 60));
+    }
+
+    private static SimulationRequest request(TemperatureConditions conditions) {
         var route = new SimulationRoute(new Itinerary(
                 new Location(35.1578, 129.0596),
                 List.of(new Stop(new Location(35.1587, 129.1604), 70)),
@@ -189,7 +272,7 @@ class ReportServiceTest {
                 LocalDateTime.of(2026, 12, 20, 8, 0),
                 new AirportSchedule(LocalDateTime.of(2026, 12, 20, 11, 0), LocalDateTime.of(2026, 12, 20, 12, 0)),
                 LocalDateTime.of(2026, 12, 20, 13, 0), 60, 0,
-                new TemperatureConditions(5, 2, 8, 5, 240, 60),
+                conditions,
                 new Purchases(BigDecimal.ZERO, BigDecimal.ZERO), route, null);
     }
 }

@@ -1,11 +1,9 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
 import RouteCoach from '../components/RouteCoach.vue'
 import ReportPanel from '../components/ReportPanel.vue'
 import SaveTrip from '../components/SaveTrip.vue'
-import TemperatureCurve from '../components/TemperatureCurve.vue'
 import SimulationComparison from '../components/SimulationComparison.vue'
 import { routeCoachExample } from '../simulator/routeCoachExample.js'
 import { useSimulator } from '../simulator/useSimulator.js'
@@ -34,9 +32,6 @@ function coolerFromConditions(conditions) {
 
 const reportContext = computed(() => comparedRequest.value ? {
     plan: comparedRequest.value,
-    medicine: 'other',
-    opened: false,
-    quantity: 1,
     cooler: coolerFromConditions(comparedRequest.value.conditions),
 } : null)
 const coachQuestion = computed(() => savedPlan.value
@@ -75,10 +70,7 @@ watch(() => route.query.planId, value => {
             <p v-if="error" role="alert">{{ error }}</p>
             <p v-if="loadingPlan" class="rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0F4C81]" role="status">저장한 계획과 동선을 불러오는 중…</p>
             <section v-if="report" aria-live="polite">
-                <p v-if="report.degradedMode || report.before?.degradedMode" class="mb-4 text-[#92400E]">일부 데이터에 대체값을 사용했습니다.</p>
                 <p v-if="example" class="mb-3 font-semibold text-[#0F4C81]">화면 예시 · 실제 계산 전입니다.</p>
-                <AirportDeadlineNotice :report="report" />
-                <TemperatureCurve :samples="report.samples" :before="report.before?.samples ?? []" />
                 <SimulationComparison :report="report" :stay="afterMinutes"
                     :before-label="'기존 ' + beforeMinutes + '분'" :after-label="'변경 ' + afterMinutes + '분'" />
                 <SaveTrip v-if="comparedRequest && canSave" :request="comparedRequest"

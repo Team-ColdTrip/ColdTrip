@@ -32,3 +32,27 @@ test('리포트 UI는 cobalt slate 토큰과 공통 콘텐츠 폭을 사용한�
     }
 })
 
+
+test('저장본은 없는 약 정보를 채우지 않고 차트와 공항 안내를 한 번만 보여준다', () => {
+    const simulator = read('src/views/SimulatorView.vue')
+    const panel = read('src/components/ReportPanel.vue')
+
+    assert.equal(simulator.includes("medicine: 'other'"), false)
+    assert.equal(simulator.includes('opened: false'), false)
+    assert.equal(simulator.includes('quantity: 1'), false)
+    assert.equal(simulator.includes('<AirportDeadlineNotice'), false)
+    assert.equal(simulator.includes('<TemperatureCurve'), false)
+    assert.equal((panel.match(/<AirportDeadlineNotice/g) ?? []).length, 1)
+    assert.equal((panel.match(/<TemperatureCurve/g) ?? []).length, 1)
+})
+
+test('리포트는 대체값과 개인화 불가 상태를 AI 응답과 분리한다', () => {
+    const panel = read('src/components/ReportPanel.vue')
+    const explore = read('src/views/ExploreView.vue')
+
+    assert.match(panel, /report\.degradedMode/)
+    assert.match(panel, /AI 진단을 새로 만들지 않았어요/)
+    assert.match(panel, /약 정보를 입력해 다시 확인하기/)
+    assert.match(panel, /trimOutdoorMinutes/)
+    assert.equal(explore.includes('draft.plan.pickupId = stops[0]?.id ?? null'), false)
+})

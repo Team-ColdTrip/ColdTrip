@@ -4,6 +4,7 @@ import { cities, modes } from '../explore/plan.js'
 import { coolers, defaultPhotoFor, medicines } from '../explore/prototypeOptions.js'
 import { reviewsApi } from '../api/reviews.js'
 import places from '../reviews/places.json'
+import { reportActionLabel, trimOutdoorMinutes } from '../report/reportActions.js'
 import { useReportAdvice } from '../report/useReportAdvice.js'
 import SaveTrip from './SaveTrip.vue'
 import TemperatureCurve from './TemperatureCurve.vue'
@@ -20,14 +21,24 @@ const props = defineProps({
 })
 const emit = defineEmits(['change-cooler', 'trim-outdoor', 'move-stop', 'remove-stop', 'restart'])
 
-const { advice, busy, error, answers, asking, answerError, load, ask } = useReportAdvice(() => props.context)
+const hasPersonalization = computed(() => Boolean(
+    props.context?.plan && props.context?.medicine
+    && Number.isInteger(props.context?.quantity) && props.context.quantity > 0
+    && typeof props.context?.opened === 'boolean',
+))
+const { advice, busy, error, answers, asking, answerError, load, ask, reset } =
+    useReportAdvice(() => (hasPersonalization.value ? props.context : null))
 const question = ref('')
 const reviewWarnings = ref([])
 
-watch(() => props.report, () => load(), { immediate: true })
+watch(() => props.report, () => {
+    if (hasPersonalization.value) load()
+    else reset()
+}, { immediate: true })
 
 const cityName = computed(() => cities[props.context?.plan?.cityCode] ?? props.context?.plan?.cityCode ?? '')
-const medicineName = computed(() => medicines.find(item => item.id === props.context?.medicine)?.name ?? '냉장 주사제')
+const medicineName = computed(() => medicines.find(item => item.id === props.context?.medicine)?.name
+    ?? (props.context?.medicine ? '냉장 주사제' : ''))
 const coolerName = computed(() => coolers.find(item => item.id === props.context?.cooler)?.name ?? props.context?.cooler ?? '')
 const modeLabel = computed(() => modes[props.context?.plan?.mode] ?? '')
 const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
@@ -41,7 +52,13 @@ const tempRange = computed(() => Number.isFinite(props.report?.minTempC) && Numb
     ? props.report.minTempC.toFixed(1) + ' ~ ' + props.report.maxTempC.toFixed(1) + '℃'
     : '—')
 
-const diagnosisText = computed(() => advice.value?.diagnosis ?? (busy.value ? 'AI 진단을 준비하고 있어요…' : 'AI 진단을 불러오지 못했어요.'))
+const diagnosisText = computed(() => {
+    if (!hasPersonalization.value) return '저장 당시 약 정보가 없어 AI 진단을 새로 만들지 않았어요.'
+    if (advice.value?.diagnosis) return advice.value.diagnosis
+    if (busy.value) return 'AI 진단을 준비하고 있어요…'
+    if (error.value) return 'AI 진단을 불러오지 못했어요.'
+    return 'AI 진단을 준비하고 있어요…'
+})
 const diagnosisBadge = computed(() => advice.value ? (advice.value.status === 'OK' ? 'AI 진단' : '대체 문구') : 'AI 진단')
 const gearOptions = computed(() => advice.value?.gear?.options ?? [])
 const actions = computed(() => advice.value?.actions ?? [])
@@ -49,13 +66,20 @@ const checklist = computed(() => advice.value?.checklist ?? [])
 const currentGear = computed(() => gearOptions.value.find(option => option.id === props.context?.cooler) ?? null)
 
 function canApply(action) {
-    return props.editable && ['switch_gear', 'trim_outdoor'].includes(action.kind)
+    if (!props.editable) return false
+    if (action.kind === 'switch_gear') return true
+    if (action.kind === 'trim_outdoor') return trimOutdoorMinutes(action, props.stops) > 0
+    return false
 }
 
 function applyAction(action) {
     if (!canApply(action)) return
     if (action.kind === 'switch_gear') emit('change-cooler', action.payload)
-    if (action.kind === 'trim_outdoor') emit('trim-outdoor', Number(action.payload) || 60)
+    if (action.kind === 'trim_outdoor') emit('trim-outdoor', trimOutdoorMinutes(action, props.stops))
+}
+
+function actionLabel(action) {
+    return reportActionLabel(action, props.stops)
 }
 
 async function submitQuestion() {
@@ -94,16 +118,22 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <div>
                 <p class="text-xs font-bold tracking-[0.16em] text-[#0F4C81]">MY SAFE REPORT</p>
                 <h2 id="report-title" class="mt-1 text-2xl font-bold text-slate-900">{{ cityName }} 여행 맞춤 안전 리포트</h2>
-                <p class="mt-1 text-sm text-slate-600">
+                <p v-if="hasPersonalization" class="mt-1 text-sm text-slate-600">
                     <span class="font-semibold text-[#0F4C81]">{{ medicineName }}</span>
                     · {{ context.opened ? '사용 중인 약' : '미개봉 새 약' }} {{ context.quantity }}개
                     · {{ modeLabel }} · {{ coolerName }}
                 </p>
+                <p v-else class="mt-1 text-sm text-slate-600">{{ modeLabel }} · {{ coolerName }}</p>
             </div>
             <button v-if="editable" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700" @click="emit('restart')">
                 조건 다시 고르기
             </button>
         </header>
+
+        <p v-if="report.degradedMode || report.before?.degradedMode"
+           class="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950" role="status">
+            일부 데이터에 대체값을 사용했습니다.
+        </p>
 
         <section class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="report-ai-title">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -111,22 +141,31 @@ watch(cityName, loadReviewWarnings, { immediate: true })
                     <span class="rounded-full px-3 py-1 text-xs font-bold" :class="verdictClass">{{ verdictLabel }}</span>
                     <span class="text-sm font-bold text-slate-900">예상 약 온도 {{ tempRange }}</span>
                 </div>
-                <button type="button" class="text-xs font-bold text-[#0F4C81] underline disabled:opacity-60" :disabled="busy" @click="load">
+                <button v-if="hasPersonalization" type="button" class="text-xs font-bold text-[#0F4C81] underline disabled:opacity-60" :disabled="busy" @click="load">
                     {{ busy ? '진단 중…' : '다시 평가' }}
                 </button>
             </div>
             <h3 id="report-ai-title" class="sr-only">AI 여정 진단</h3>
-            <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">
-                <span class="mr-2 rounded bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold text-[#0F4C81]">{{ diagnosisBadge }}</span>{{ diagnosisText }}
-            </p>
-            <p v-if="error" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ error }}</p>
-            <ul v-if="advice?.sources?.length" class="mt-3 space-y-1 text-xs text-slate-600">
-                <li v-for="source in advice.sources" :key="source.id">
-                    출처 ·
-                    <a class="font-semibold underline" :href="source.url" target="_blank" rel="noreferrer">{{ source.title }}</a>
-                    <span v-if="source.verifiedOn"> ({{ source.verifiedOn }})</span>
-                </li>
-            </ul>
+            <template v-if="hasPersonalization">
+                <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">
+                    <span class="mr-2 rounded bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold text-[#0F4C81]">{{ diagnosisBadge }}</span>{{ diagnosisText }}
+                </p>
+                <p v-if="error" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ error }}</p>
+                <ul v-if="advice?.sources?.length" class="mt-3 space-y-1 text-xs text-slate-600">
+                    <li v-for="source in advice.sources" :key="source.id">
+                        출처 ·
+                        <a class="font-semibold underline" :href="source.url" target="_blank" rel="noreferrer">{{ source.title }}</a>
+                        <span v-if="source.verifiedOn"> ({{ source.verifiedOn }})</span>
+                    </li>
+                </ul>
+            </template>
+            <template v-else>
+                <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">{{ diagnosisText }}</p>
+                <RouterLink class="mt-3 inline-flex rounded-lg border border-[#0F4C81] px-3 py-2 text-sm font-bold text-[#0F4C81]"
+                            :to="{ path: '/explore', query: { city: context?.plan?.cityCode } }">
+                    약 정보를 입력해 다시 확인하기
+                </RouterLink>
+            </template>
         </section>
 
         <div class="mt-4">
@@ -134,7 +173,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <TemperatureCurve :samples="report.samples ?? []" :before="report.before?.samples ?? []" />
         </div>
 
-        <section class="mt-6" aria-labelledby="report-gear-title">
+        <section v-if="hasPersonalization" class="mt-6" aria-labelledby="report-gear-title">
             <h3 id="report-gear-title" class="text-lg font-bold">가장 추천 보냉 장비 비교</h3>
             <p v-if="advice?.gear?.summary" class="mt-1 text-sm text-slate-600">{{ advice.gear.summary }}</p>
             <div v-if="gearOptions.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -152,7 +191,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <p v-if="currentGear" class="mt-2 text-xs text-slate-600">{{ currentGear.prosCons }}</p>
         </section>
 
-        <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section v-if="hasPersonalization" class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div class="rounded-xl border border-slate-200 p-4">
                 <h3 class="text-lg font-bold">AI 안전 가이드 · 원클릭 수정</h3>
                 <p v-if="!actions.length" class="mt-2 text-sm text-slate-600">지금 조건은 안전해요. 아래 체크리스트만 확인해 주세요.</p>
@@ -160,7 +199,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
                     <li v-for="action in actions" :key="action.id">
                         <button type="button" class="w-full rounded-lg border border-[#0F4C81] px-3 py-2 text-left text-sm font-bold text-[#0F4C81] disabled:opacity-60"
                                 :disabled="!canApply(action)" @click="applyAction(action)">
-                            {{ action.label }}
+                            {{ actionLabel(action) }}
                             <span class="block text-xs font-normal text-slate-600">{{ action.impactPreview }}</span>
                         </button>
                     </li>
@@ -210,7 +249,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
             <p v-else class="mt-2 text-sm text-slate-600">아직 이 도시의 주의 제보가 없어요. 다녀온 뒤 후기를 남겨 주세요.</p>
         </section>
 
-        <section class="mt-6" aria-labelledby="report-qna-title">
+        <section v-if="hasPersonalization" class="mt-6" aria-labelledby="report-qna-title">
             <h3 id="report-qna-title" class="text-lg font-bold">궁금한 점 AI에게 물어보기</h3>
             <form class="mt-3 flex gap-2" @submit.prevent="submitQuestion">
                 <label class="sr-only" for="report-question">질문</label>

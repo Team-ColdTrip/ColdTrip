@@ -9,7 +9,8 @@ import ExploreRoute from '../explore/ExploreRoute.vue'
 import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
 import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
-import { kindOf } from '../explore/prototypeOptions.js'
+import { findOutdoorTrimTarget } from '../report/reportActions.js'
+import { removeWaypoint } from '../explore/waypointActions.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { useAuthStore } from '../stores/auth.js'
 import '../explore/travel-check.css'
@@ -72,6 +73,12 @@ async function openStep(target) {
 
 async function recalculate() {
     if (busy.value) return
+    const invalid = validateStep(3, draft.plan)
+    if (invalid) {
+        calculation.invalidate()
+        validation.value = invalid
+        return
+    }
     if (await calculation.calculate(auth.accessToken)) {
         await nextTick()
     }
@@ -84,9 +91,7 @@ async function changeCooler(id) {
 }
 
 async function trimOutdoor(minutes) {
-    const target = draft.plan.waypoints
-        .filter(stop => kindOf(stop.place) === 'OUTDOOR' && stop.stayMinutes > 10)
-        .sort((left, right) => right.stayMinutes - left.stayMinutes)[0]
+    const target = findOutdoorTrimTarget(draft.plan.waypoints)
     if (!target) return
     target.stayMinutes = Math.max(10, target.stayMinutes - minutes)
     await recalculate()
@@ -102,12 +107,7 @@ async function moveStop({ index, delta }) {
 }
 
 async function removeStop(index) {
-    const stops = draft.plan.waypoints
-    if (index < 0 || index >= stops.length) return
-    const [removed] = stops.splice(index, 1)
-    if (draft.plan.pickupId === removed.id) {
-        draft.plan.pickupId = stops[0]?.id ?? null
-    }
+    if (!removeWaypoint(draft.plan, index)) return
     await recalculate()
 }
 

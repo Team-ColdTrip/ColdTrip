@@ -37,7 +37,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReportService {
     private static final Logger log = LoggerFactory.getLogger(ReportService.class);
-    private static final Pattern NUMBER = Pattern.compile("\\d+(?:\\.\\d+)?");
+    private static final Pattern NUMBER = Pattern.compile("(?<!\\d)[−-]?\\d+(?:\\.\\d+)?");
     private static final Map<String, String> MEDICINE_NAMES = Map.of(
             "tirzepatide", "마운자로·젭바운드",
             "semaglutide", "위고비·오젬픽",
@@ -71,7 +71,7 @@ public class ReportService {
         String medicine = medicineId(body.medicine());
         String cooler = coolerId(body.cooler());
         SimulationResponse report = simulate.simulate(plan);
-        ReportDto.Metrics metrics = metrics(report);
+        ReportDto.Metrics metrics = metrics(plan, report);
         String recommended = gears.recommendedId(metrics.totalMinutes());
         ReportDto.GearAdvice gear = gearAdvice(cooler, recommended);
         ReportFacts facts = facts(plan, medicine, body.opened(), body.quantity(), cooler, report, metrics);
@@ -91,7 +91,7 @@ public class ReportService {
         String medicine = medicineId(body.medicine());
         String cooler = coolerId(body.cooler());
         SimulationResponse report = simulate.simulate(plan);
-        ReportDto.Metrics metrics = metrics(report);
+        ReportDto.Metrics metrics = metrics(plan, report);
         ReportFacts facts = facts(plan, medicine, body.opened(), body.quantity(), cooler, report, metrics);
         List<RegulationSource> sources = sources(plan, medicine, body.question());
         Optional<ReportAnswer> generated = answerWithinDeadline(facts, body.question(), sources);
@@ -110,35 +110,106 @@ public class ReportService {
         }
     }
 
-    private ReportDto.Metrics metrics(SimulationResponse report) {
+    private ReportDto.Metrics metrics(SimulationRequest plan, SimulationResponse report) {
         List<TemperatureSample> samples = report.samples() == null ? List.of() : report.samples();
         int total = samples.isEmpty() ? 0 : samples.get(samples.size() - 1).elapsedMinutes();
-        return new ReportDto.Metrics(total, minutesOver(samples, 8.0), minutesUnder(samples, 0.0),
+        int halfMinutes = plan.conditions().halfMinutes();
+        return new ReportDto.Metrics(total,
+                roundedExposureMinutes(samples, 8.0, halfMinutes, true),
+                roundedExposureMinutes(samples, 0.0, halfMinutes, false),
                 report.airportMarginMin(), report.minTempC(), report.maxTempC(), report.freezeRisk(),
                 report.heatRisk(), report.customsApplicable(), report.customsCompliant(), report.degradedMode());
     }
 
-    /** 샘플 구간의 중간값으로 기준을 벗어난 시간을 어림한다. 샘플은 구간 경계의 극값을 보존한다. */
-    private static int minutesOver(List<TemperatureSample> samples, double threshold) {
-        int minutes = 0;
-        for (int index = 0; index + 1 < samples.size(); index++) {
-            double middle = (samples.get(index).temperatureC() + samples.get(index + 1).temperatureC()) / 2.0;
-            if (middle > threshold) {
-                minutes += samples.get(index + 1).elapsedMinutes() - samples.get(index).elapsedMinutes();
-            }
+    /** 각 샘플 구간의 지수 곡선과 기준 교차 시각을 계산해 합산한 뒤 한 번만 반올림한다. */
+    private static int roundedExposureMinutes(List<TemperatureSample> samples, double threshold,
+                                              int halfMinutes, boolean above) {
+        if (samples == null || samples.size() < 2 || halfMinutes <= 0) {
+            return 0;
         }
-        return minutes;
+        double minutes = 0;
+        for (int index = 0; index + 1 < samples.size(); index++) {
+            TemperatureSample current = samples.get(index);
+            TemperatureSample next = samples.get(index + 1);
+            int span = next.elapsedMinutes() - current.elapsedMinutes();
+            if (span <= 0 || !Double.isFinite(current.temperatureC()) || !Double.isFinite(next.temperatureC())) {
+                continue;
+            }
+            minutes += segmentExposureMinutes(current.temperatureC(), next.temperatureC(), span,
+                    halfMinutes, threshold, above);
+        }
+        return (int) Math.round(minutes);
     }
 
-    private static int minutesUnder(List<TemperatureSample> samples, double threshold) {
-        int minutes = 0;
-        for (int index = 0; index + 1 < samples.size(); index++) {
-            double middle = (samples.get(index).temperatureC() + samples.get(index + 1).temperatureC()) / 2.0;
-            if (middle < threshold) {
-                minutes += samples.get(index + 1).elapsedMinutes() - samples.get(index).elapsedMinutes();
+    private static double segmentExposureMinutes(double start, double end, int minutes, int halfMinutes,
+                                                 double threshold, boolean above) {
+        if (above) {
+            if (start >= threshold && end >= threshold) {
+                return start > threshold || end > threshold ? minutes : 0;
+            }
+            if (start <= threshold && end <= threshold) {
+                return 0;
+            }
+        } else {
+            if (start <= threshold && end <= threshold) {
+                return start < threshold || end < threshold ? minutes : 0;
+            }
+            if (start >= threshold && end >= threshold) {
+                return 0;
             }
         }
-        return minutes;
+
+        double k = Math.log(2) / halfMinutes;
+        double ratio = Math.exp(-k * minutes);
+        double denominator = -Math.expm1(-k * minutes);
+        if (denominator <= 0) {
+            return 0;
+        }
+        double target = (end - start * ratio) / denominator;
+        if (!Double.isFinite(target)) {
+            return 0;
+        }
+
+        double crossing;
+        if (above) {
+            if (target > threshold) {
+                double numerator = target - start;
+                double divisor = target - threshold;
+                if (numerator <= 0 || divisor <= 0) {
+                    return 0;
+                }
+                crossing = Math.log(numerator / divisor) / k;
+                return clamp(minutes - crossing, minutes);
+            }
+            double numerator = start - target;
+            double divisor = threshold - target;
+            if (numerator <= 0 || divisor <= 0) {
+                return 0;
+            }
+            crossing = Math.log(numerator / divisor) / k;
+            return clamp(crossing, minutes);
+        }
+
+        if (target < threshold) {
+            double numerator = start - target;
+            double divisor = threshold - target;
+            if (numerator <= 0 || divisor <= 0) {
+                return 0;
+            }
+            crossing = Math.log(numerator / divisor) / k;
+            return clamp(minutes - crossing, minutes);
+        }
+        double numerator = target - start;
+        double divisor = target - threshold;
+        if (numerator <= 0 || divisor <= 0) {
+            return 0;
+        }
+        crossing = Math.log(numerator / divisor) / k;
+        return clamp(crossing, minutes);
+    }
+
+    private static double clamp(double value, int maximum) {
+        return Math.max(0, Math.min(maximum, value));
     }
 
     private ReportFacts facts(SimulationRequest plan, String medicine, boolean opened, int quantity, String cooler,
@@ -173,8 +244,8 @@ public class ReportService {
         if (!"SAFE".equals(facts.verdict()) && !protectedGear) {
             boolean tumbler = "tumbler".equals(recommendedId);
             actions.add(new ReportDto.Action("act-gear",
-                    tumbler ? "휴대용 보냉 텀블러·미니 냉장통으로 바꾸기" : "얼지 않는 의료용 보냉 파우치로 바꾸기",
-                    tumbler ? "장거리·폭염 구간도 안정적인 온도 유지" : "동결 걱정 없이 2~8℃ 유지",
+                    tumbler ? "휴대용 보냉 텀블러·미니 냉장통으로 바꾸기" : "의료용 보냉 파우치로 바꾸기",
+                    tumbler ? "장거리 일정에 맞춘 보냉 조건으로 다시 계산" : "의료용 냉매 조건으로 다시 계산",
                     "switch_gear", recommendedId));
         }
         if (!"SAFE".equals(facts.verdict()) && facts.airportMarginMin() < 45) {
@@ -191,14 +262,14 @@ public class ReportService {
         boolean batteryOrIce = "ice".equals(cooler) || "tumbler".equals(cooler);
         return List.of(
                 new ReportDto.ChecklistItem("chk-carryon",
-                        "부치는 짐(위탁 수하물)은 하늘 위에서 영하로 얼 수 있어요. 반드시 기내 가방에 들고 타세요.", true),
+                        "위탁 수하물은 온도 변화와 분실 위험이 있어요. 약을 기내 가방에 넣을 수 있는지 항공사 안내를 확인하세요.", true),
                 new ReportDto.ChecklistItem("chk-doc",
-                        domestic ? "본인 이름이 적힌 처방전 또는 약국 봉투를 함께 챙겨 주세요."
-                                : "공항·세관 확인에 대비해 영문 처방전이나 의사 영문 소견서를 1부 챙기세요.",
+                        domestic ? "처방전이나 약국 봉투 등 약을 확인할 수 있는 자료를 챙겨 주세요."
+                                : "공항·세관 확인에 대비해 영문 처방전이나 의사 소견서가 필요한지 미리 확인하세요.",
                         !domestic),
                 new ReportDto.ChecklistItem("chk-sec", security, batteryOrIce),
                 new ReportDto.ChecklistItem("chk-fridge",
-                        "숙소 냉장고에 넣을 때는 뒤쪽 냉각판에 닿지 않게 문 쪽 선반에 두세요.", false));
+                        "숙소 냉장고에 보관할 수 있는지 확인하고, 약이 냉각판에 닿지 않게 문 쪽에 두세요.", false));
     }
 
     private Explanation explain(ReportFacts facts, List<RegulationSource> sources, SimulationRequest plan) {
@@ -273,7 +344,7 @@ public class ReportService {
         addValue(allowed, facts.quantity());
         addValue(allowed, facts.minTempC());
         addValue(allowed, facts.maxTempC());
-        addValue(allowed, Math.abs(facts.airportMarginMin()));
+        addValue(allowed, facts.airportMarginMin());
         addValue(allowed, facts.totalMinutes());
         addValue(allowed, facts.above8Minutes());
         addValue(allowed, facts.freezeMinutes());
@@ -311,7 +382,7 @@ public class ReportService {
         }
         Matcher matcher = NUMBER.matcher(text);
         while (matcher.find()) {
-            String token = matcher.group();
+            String token = normalizeNumber(matcher.group());
             allowed.add(token);
             if (token.endsWith(".0")) {
                 allowed.add(token.substring(0, token.length() - 2));
@@ -322,11 +393,15 @@ public class ReportService {
     private static boolean numbersAllowed(String text, Set<String> allowed) {
         Matcher matcher = NUMBER.matcher(text);
         while (matcher.find()) {
-            if (!allowed.contains(matcher.group())) {
+            if (!allowed.contains(normalizeNumber(matcher.group()))) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static String normalizeNumber(String token) {
+        return token.replace('−', '-');
     }
 
     private static String medicineId(String value) {
@@ -348,7 +423,7 @@ public class ReportService {
                     + "공항 여유 " + facts.airportMarginMin() + "분과 " + facts.coolerName()
                     + " 보냉 상태를 출발 전에 다시 확인해 주세요.";
             case "CAUTION" -> facts.cityName() + " 여정은 예상 약 온도 " + range + "로 여유가 빠듯해요. "
-                    + facts.coolerName() + " 대신 더 안정적인 보냉 장비를 검토하고 공항 여유 "
+                    + facts.coolerName() + " 대신 다른 보냉 장비 조건을 검토하고 공항 여유 "
                     + facts.airportMarginMin() + "분을 확인해 주세요.";
             default -> facts.cityName() + " 여정은 위험 판정이에요. 예상 약 온도 " + range + ", 공항 여유 "
                     + facts.airportMarginMin() + "분이에요. 아래 원클릭 수정과 체크리스트를 먼저 확인해 주세요.";
@@ -358,19 +433,19 @@ public class ReportService {
     private static String deterministicAnswer(ReportFacts facts, String question) {
         String q = question.toLowerCase(Locale.ROOT);
         if (q.contains("위탁") || q.contains("수하물") || q.contains("부치")) {
-            return "비행기 짐칸(위탁 수하물)은 비행 중 영하로 내려가 약이 얼 수 있고 분실 위험도 있어요. "
-                    + "약은 반드시 기내 가방에 직접 들고 타세요.";
+            return "위탁 수하물은 온도 변화와 분실 위험이 있어요. 약을 기내 가방에 넣을 수 있는지 "
+                    + "항공사 규정을 확인하세요.";
         }
         if (q.contains("숙소") || q.contains("호텔") || q.contains("냉장")) {
-            return "호텔 냉장고는 안쪽 벽이 너무 차가워 약이 어는 경우가 있어요. 문 쪽 선반에 두거나 "
-                    + "미니바가 시원찮으면 프론트에 의료품 냉장 보관을 부탁하세요.";
+            return "호텔 냉장고는 설정 온도가 낮을 수 있어요. 약을 문 쪽 선반에 두고, "
+                    + "숙소에 보관 가능한지 확인하세요.";
         }
         if (q.contains("개봉") || q.contains("상온") || q.contains("며칠") || q.contains("쓰던")) {
             return "새 약은 2~8℃ 냉장이 필요하고, 이미 쓰기 시작한 약의 상온 보관 기한은 제품 안내와 처방전을 확인해 주세요.";
         }
         if (q.contains("보안") || q.contains("아이스팩") || q.contains("젤") || q.contains("배터리")) {
-            return "검색대에서 냉장 보관해야 하는 주사제와 보냉팩이라고 먼저 말하면 확인 후 통과할 수 있어요. "
-                    + "일반 젤 아이스팩은 완전히 얼어 있어야 액체류 규정에 걸리지 않아요.";
+            return "검색대에서 냉장 보관이 필요한 주사제와 보냉팩이라고 먼저 알리고, "
+                    + "아이스팩·의약품 기내 반입 기준은 항공사와 공항 안내를 확인하세요.";
         }
         return "현재 " + facts.cityName() + " 일정은 예상 약 온도 " + format1(facts.minTempC()) + "~"
                 + format1(facts.maxTempC()) + "℃, 공항 여유 " + facts.airportMarginMin()

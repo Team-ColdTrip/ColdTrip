@@ -35,8 +35,8 @@ export function useReportAdvice(payload) {
 
     async function load() {
         const body = payload()
-        if (!body) return false
         reset()
+        if (!body) return false
         const requestId = generation
         const controller = new AbortController()
         pending = controller
@@ -64,7 +64,13 @@ export function useReportAdvice(payload) {
             return false
         }
         const body = payload()
-        if (!body) return false
+        if (!body) {
+            pendingAnswer?.abort()
+            pendingAnswer = undefined
+            asking.value = false
+            answerError.value = ''
+            return false
+        }
         pendingAnswer?.abort()
         const requestId = generation
         const controller = new AbortController()
