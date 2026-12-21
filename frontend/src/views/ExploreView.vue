@@ -8,8 +8,8 @@ import TemperatureCurve from '../components/TemperatureCurve.vue'
 import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
 import ExploreSchedule from '../explore/ExploreSchedule.vue'
-import { requestSimulation } from '../explore/simulation.js'
-import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
+import { useExploreReport } from '../explore/useExploreReport.js'
+import { missingCoordinates, validateStep } from '../explore/plan.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { useAuthStore } from '../stores/auth.js'
 import '../explore/travel-check.css'
@@ -27,11 +27,9 @@ const auth = useAuthStore()
 const shownStep = computed(() => steps[draft.step - 1])
 const validation = ref('')
 const routeEditor = ref(null)
-const report = ref(null)
+const calculation = useExploreReport(() => draft.plan)
+const { report, busy, failed, needsLogin } = calculation
 const resultSection = ref(null)
-const busy = ref(false)
-const failed = ref(false)
-const needsLogin = ref(false)
 const showSchedule = ref(false)
 
 const route = useRoute()
@@ -50,17 +48,14 @@ watch(() => draft.plan.cityCode, city => {
     }
 })
 
-watch([() => draft.plan.origin, () => draft.plan.destination], () => {
+watch(() => draft.plan, () => {
     validation.value = ''
-    report.value = null
-})
+}, { deep: true })
 
 async function openStep(target) {
     draft.step = target
     validation.value = ''
-    needsLogin.value = false
-    failed.value = false
-    report.value = null
+    calculation.invalidate()
     await nextTick()
     document.getElementById('travel-step-heading')?.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })
@@ -87,21 +82,12 @@ async function calculate() {
     }
 
     validation.value = ''
-    needsLogin.value = !auth.accessToken
-    failed.value = false
-    if (needsLogin.value) return
-    report.value = null
-    busy.value = true
-    try {
-        report.value = await requestSimulation(simulationRequest(draft.plan), auth.accessToken)
+    if (await calculation.calculate(auth.accessToken)) {
         await nextTick()
-        resultSection.value?.scrollIntoView({ block: 'start' })
-        resultSection.value?.focus({ preventScroll: true })
-    } catch (error) {
-        needsLogin.value = [401, 403].includes(error.response?.status)
-        failed.value = !needsLogin.value
-    } finally {
-        busy.value = false
+        if (report.value) {
+            resultSection.value?.scrollIntoView({ block: 'start' })
+            resultSection.value?.focus({ preventScroll: true })
+        }
     }
 }
 </script>
@@ -179,6 +165,6 @@ async function calculate() {
             <span>ColdTrip · 이동 시간과 온도는 입력한 조건을 바탕으로 한 모의 계산입니다.</span>
             <span>실제 출발 전 항공사 수하물 규정과 제품별 보관 지침을 확인해 주세요.</span>
         </footer>
-        <NewsList :city-code="draft.plan.cityCode"/>
+        <NewsList/>
     </main>
 </template>
