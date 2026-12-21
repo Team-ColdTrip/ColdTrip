@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { tabStorage } from '../stores/auth.js'
 import AccountView from '../auth/AccountView.vue'
-import DevelopmentHomeView from '../DevelopmentHomeView.vue'
 import RoutePlaceholderView from '../views/RoutePlaceholderView.vue'
 import { readTripReturn, rememberTripReturn } from './tripReturn.js'
 
@@ -15,7 +14,7 @@ function placeholder(path, title) {
 const router = createRouter({
     history: createWebHistory(),
     routes: [
-        { path: '/', name: 'home', component: DevelopmentHomeView },
+        { path: '/', name: 'home', component: () => import('../views/HomeView.vue') },
         { path: '/login', name: 'login', component: EmailAuthView },
         { path: '/signup', name: 'signup', component: EmailAuthView },
         { path: '/account', name: 'account', component: AccountView },
