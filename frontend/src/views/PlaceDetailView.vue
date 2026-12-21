@@ -1,4 +1,5 @@
 <script setup>
+import '../reviews/reviews.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { assessment, places, types } from '../reviews/catalog.js'
