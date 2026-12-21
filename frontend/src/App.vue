@@ -57,7 +57,7 @@ async function logout() {
     <header class="site-header">
         <div class="site-header-inner">
             <RouterLink to="/" class="brand" aria-label="ColdTrip 홈">
-                <img :src="headerLogo" alt="ColdTrip" width="360" height="87">
+                <img :src="headerLogo" alt="ColdTrip" width="720" height="152">
             </RouterLink>
             <button type="button" class="menu-toggle" :aria-expanded="mobileMenuOpen" aria-controls="primary-navigation"
                     :aria-label="mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'" @click="mobileMenuOpen = !mobileMenuOpen">
@@ -107,3 +107,4 @@ async function logout() {
         <div class="site-footer-inner">ColdTrip · 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 함께 확인하세요.</div>
     </footer>
 </template>
+
