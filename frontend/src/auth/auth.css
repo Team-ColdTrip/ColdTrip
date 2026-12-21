@@ -328,8 +328,28 @@ html:has(.auth-page) { scrollbar-gutter: stable; }
 }
 
 @media (max-width: 350px) {
-    .site-nav { display: none; }
     .account-nav { gap: 6px; }
     .profile-link, .outline-button { padding-inline: 8px; }
     .auth-intro, .auth-content { padding: 18px; }
+}
+
+.site-nav { gap: 18px; white-space: nowrap; }
+
+.site-nav .travel-check-link {
+    padding: 10px 14px;
+    border-radius: 9px;
+    color: var(--white);
+    background: var(--navy);
+}
+
+.site-nav .travel-check-link:hover,
+.site-nav .travel-check-link.router-link-active {
+    color: var(--white);
+    background: #245987;
+}
+
+@media (max-width: 760px) {
+    .site-header-inner { flex-wrap: wrap; gap: 10px; }
+    .site-nav { order: 1; width: 100%; }
+    .travel-check-link { flex: 1; text-align: center; }
 }
