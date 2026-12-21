@@ -65,6 +65,15 @@
 - 화면 캡처: [docs/screenshots/w29-ai-live-briefing.png](screenshots/w29-ai-live-briefing.png)
 
 로컬 DB의 `spot` 시드 제목이 이중 인코딩으로 깨져 있어, `docker/mysql/init.sql` 값으로 로컬 DB 제목만 복구한 뒤 캡처했다. 저장소의 시드 파일은 원래 정상이며 이번 변경에 포함하지 않았다.
+
+## 브라우저 확인 중 고친 저장 계획 화면
+
+저장 계획을 `/simulator?planId=8`로 열면 렌더 오류(`Cannot read properties of null (reading 'samples')`)가 났다. 저장 API 응답은 `report.before`와 `request.before`가 `null`인 스냅샷인데 `SimulatorView`·`SimulationComparison`이 비교 전 결과가 항상 있다고 가정했기 때문이다. `MyTripsView`는 이미 `before?.samples ?? []`로 처리하고 있었다.
+
+- `SimulatorView`: `report.before?.degradedMode`, `report.before?.samples ?? []`로 null을 허용한다.
+- `SimulationComparison`: 비교 전 결과가 없으면 "저장 당시" 한 열만 표시한다. 행 계산은 `simulationComparisonRows.js`로 분리해 단위 테스트한다.
+- `useSimulator`: 저장 계획을 처음 열 때 "기존 N분"은 저장된 동선의 체류 시간을 쓴다. 비교 전 동선이 없으면 80/60분 기본값으로 떨어지던 문제를 고쳤다.
+- 테스트: `savedPlan.test.js` 픽스처를 실제 API 응답(`before: null`)에 맞추고 `simulationComparison.test.js`를 추가했다. `node --test tests/*.test.js` 71개 통과, `npm run lint`·`npm run build` 통과.
 ## 라이브 테스트
 
 - `COLDTRIP_LIVE_AI_CHECK=true ./gradlew test --tests "*RouteCoachLiveTest"` → `BUILD SUCCESSFUL` (27초). 고정한 계획·후보로 실제 임베딩 검색, Fireworks 호출, 응답 검증까지 실행한다.
