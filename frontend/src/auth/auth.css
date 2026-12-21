@@ -58,7 +58,11 @@ button:disabled { cursor: default; }
     letter-spacing: -.03em;
 }
 
-.brand img { border-radius: 9px; }
+.brand img { display: block; width: 144px; height: auto; }
+
+@media (max-width: 639px) {
+    .brand img { width: 128px; }
+}
 
 .site-nav {
     font-size: 14px;

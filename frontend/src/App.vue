@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth.js'
 import { accountApi } from './auth/api.js'
-import mark from './assets/coldtrip-mark.png'
+import headerLogo from './assets/coldtrip-header.png'
 
 const account = useAuthStore()
 const router = useRouter()
@@ -39,9 +39,8 @@ async function logout() {
 <template>
     <header class="site-header">
         <div class="site-header-inner">
-            <RouterLink to="/" class="brand">
-                <img :src="mark" alt="" width="36" height="36">
-                ColdTrip
+            <RouterLink to="/" class="brand" aria-label="ColdTrip 홈">
+                <img :src="headerLogo" alt="ColdTrip" width="360" height="87">
             </RouterLink>
             <nav class="site-nav" aria-label="주요 메뉴">
                 <RouterLink to="/">홈</RouterLink>
