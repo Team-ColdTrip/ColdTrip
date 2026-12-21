@@ -21,7 +21,8 @@ const editing = ref(null)
 const deleting = ref(null)
 const editContent = ref('')
 let loadSequence = 0
-const currentCount = computed(() => reviews.value.length + (place.value?.exampleReview ? 1 : 0))
+let writeSequence = 0
+const currentCount = computed(() => reviews.value.length)
 const mine = (review) => account.profile && String(account.profile.id) === String(review.memberId)
 async function load() {
     if (!place.value) return
@@ -43,19 +44,22 @@ async function write(action, message = '후기가 저장되었습니다.') {
     const placeId = place.value.id
     const { token, isCurrent } = account.currentSession()
     if (!token) { error.value = '로그인 후 후기를 남겨 주세요.'; return }
+    const operation = ++writeSequence
     saving.value = true
     error.value = ''
     success.value = ''
     try {
         const result = await action(token)
-        if (!isCurrent() || place.value?.id !== placeId) return
+        if (operation !== writeSequence || !isCurrent() || place.value?.id !== placeId) return
         result()
         success.value = message
     } catch (failure) {
-        if (failure.status === 401 && isCurrent()) account.clearSession()
+        if (operation !== writeSequence || !isCurrent() || place.value?.id !== placeId) return
+        if (failure.status === 401) account.clearSession()
         error.value = failure.message
+    } finally {
+        if (operation === writeSequence) saving.value = false
     }
-    finally { saving.value = false }
 }
 function create() {
     if (!content.value.trim()) return
@@ -79,6 +83,8 @@ function remove(review) {
 }
 watch(() => place.value?.id, () => {
     loadSequence++
+    writeSequence++
+    saving.value = false
     reviews.value = []
     content.value = ''
     editing.value = null
@@ -89,7 +95,7 @@ watch(() => place.value?.id, () => {
     load()
 }, { immediate: true })
 onMounted(() => { account.refresh().catch(failure => { error.value = failure.message }) })
-onUnmounted(() => { loadSequence++ })
+onUnmounted(() => { loadSequence++; writeSequence++ })
 </script>
 
 <template>

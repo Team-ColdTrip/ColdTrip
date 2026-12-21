@@ -1,7 +1,7 @@
 <script setup>
 import '../reviews/reviews.css'
 import '../notices/notices.css'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { noticesApi } from '../api/notices.js'
 import { useAuthStore } from '../stores/auth.js'
@@ -21,6 +21,7 @@ const title = ref('')
 const content = ref('')
 const confirming = ref(false)
 let sequence = 0
+let operationSequence = 0
 const results = computed(() => {
     const term = query.value.trim().toLocaleLowerCase()
     return notices.value.filter(item => `${item.title} ${item.content}`.toLocaleLowerCase().includes(term))
@@ -29,6 +30,8 @@ const mine = computed(() => account.profile && selected.value?.authorId != null
     && String(account.profile.id) === String(selected.value.authorId))
 async function load() {
     const current = ++sequence
+    operationSequence += 1
+    saving.value = false
     selected.value = null
     form.value = null
     confirming.value = false
@@ -40,8 +43,11 @@ async function load() {
         if (current !== sequence) return
         if (id) selected.value = result
         else notices.value = result
-    } catch (failure) { if (current === sequence) error.value = failure.message }
-    finally { if (current === sequence) loading.value = false }
+    } catch (failure) {
+        if (current === sequence) error.value = failure.message
+    } finally {
+        if (current === sequence) loading.value = false
+    }
 }
 function startForm(edit = false) {
     error.value = ''
@@ -53,34 +59,50 @@ async function save() {
     if (saving.value || !title.value.trim() || !content.value.trim()) return
     const { token, isCurrent } = account.currentSession()
     if (!token) { error.value = '로그인 후 공지를 작성해 주세요.'; return }
+    const operation = ++operationSequence
+    const editing = form.value === 'edit'
+    const targetId = editing ? selected.value.id : null
     saving.value = true
     error.value = ''
     try {
         const data = { title: title.value, content: content.value }
-        const result = form.value === 'edit' ? await noticesApi.update(token, selected.value.id, data) : await noticesApi.create(token, data)
-        if (!isCurrent()) return
+        const result = editing
+            ? await noticesApi.update(token, targetId, data)
+            : await noticesApi.create(token, data)
+        if (operation !== operationSequence || !isCurrent()) return
         form.value = null
         if (String(route.query.id) === String(result.id)) selected.value = result
         else await router.push({ path: '/notices', query: { id: result.id } })
     } catch (failure) {
-        if (failure.status === 401 && isCurrent()) account.clearSession()
+        if (operation !== operationSequence || !isCurrent()) return
+        if (failure.status === 401) account.clearSession()
         error.value = failure.message
-    } finally { saving.value = false }
+    } finally {
+        if (operation === operationSequence) saving.value = false
+    }
 }
+
 async function remove() {
     const { token, isCurrent } = account.currentSession()
-    if (!token || saving.value) return
+    if (!token || saving.value || !selected.value) return
+    const operation = ++operationSequence
+    const targetId = selected.value.id
     saving.value = true
     error.value = ''
     try {
-        await noticesApi.remove(token, selected.value.id)
-        if (isCurrent()) await router.push('/notices')
+        await noticesApi.remove(token, targetId)
+        if (operation !== operationSequence || !isCurrent()) return
+        await router.push('/notices')
     } catch (failure) {
-        if (failure.status === 401 && isCurrent()) account.clearSession()
+        if (operation !== operationSequence || !isCurrent()) return
+        if (failure.status === 401) account.clearSession()
         error.value = failure.message
-    } finally { saving.value = false }
+    } finally {
+        if (operation === operationSequence) saving.value = false
+    }
 }
 watch(() => route.query.id, load, { immediate: true })
+onUnmounted(() => { sequence++; operationSequence++ })
 onMounted(() => { account.refresh().catch(() => {}) })
 </script>
 

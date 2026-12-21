@@ -27,7 +27,7 @@
 
 새 DB는 `docker/mysql/init.sql`을 사용한다. 기존 DB는 **백업 후** `docker/mysql/migrations/004-place-reviews.sql`을 해당 스키마에 한 번 적용한다. 기존 평점 데이터는 보존하며, 별점 없는 원본 입력 폼에 맞춰 `rating`에 NULL을 허용한다.
 
-`REVIEW_PRESET` 출처의 장소 19개를 별도로 등록하여 기존 `SEED`·외부 장소 식별자를 보존한다. 이 장소의 좌표는 도시 수준 근삿값이며 동선 계산용으로 사용하지 않는다. 시연용 후기는 DB의 회원 작성 데이터에 섞지 않는다.
+`REVIEW_PRESET` 출처의 장소 19개를 별도로 등록하여 기존 `SEED`·외부 장소 식별자를 보존한다. 이 장소의 좌표는 도시 수준 근삿값이며 동선 계산용으로 사용하지 않는다. `REVIEW_PRESET` 장소의 `category`는 `REVIEW_ONLY`로 저장해 W11 실내 대안 후보 조회(`category = INDOOR`)와 분리한다. 시연용 후기는 DB의 회원 작성 데이터에 섞지 않는다.
 
 사진은 사용자가 지정한 레퍼런스의 공개 장소 이미지이며 로컬 파일로 제공한다. Pretendard 글꼴은 `frontend/public/fonts/Pretendard-LICENSE.txt`를 함께 배포한다.
 
