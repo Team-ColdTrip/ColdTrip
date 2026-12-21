@@ -1,13 +1,20 @@
 package com.ssafy.coldtrip.community.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public final class ReviewDto {
     private ReviewDto() { }
 
     public record Create(String placeId, String content) { }
     public record Update(String content) { }
-    public record Review(long id, String placeId, long memberId, String nickname,
-                         String content, LocalDateTime createdAt, LocalDateTime updatedAt) { }
+    public record Classification(List<String> tags, boolean warning, String source) { }
+    public record Review(long id, String placeId, long memberId, String nickname, String content,
+                         List<String> tags, boolean warning, String classificationSource,
+                         LocalDateTime createdAt, LocalDateTime updatedAt) { }
+    public record ReviewRow(long id, String placeId, long memberId, String nickname, String content,
+                            String tags, boolean warning, String classificationSource,
+                            LocalDateTime createdAt, LocalDateTime updatedAt) { }
     public record Summary(String placeId, long count, String latestContent) { }
+    public record Stats(long count, long warningCount, Double averageRating) { }
 }
