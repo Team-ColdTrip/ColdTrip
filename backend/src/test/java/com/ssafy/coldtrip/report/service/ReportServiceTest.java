@@ -156,6 +156,18 @@ class ReportServiceTest {
     }
 
     @Test
+    void fallsBackWhenNoRegulationSourceIsAvailable() {
+        narration.set(new ReportNarration("공항 여유 30분을 확인하세요.", List.of()));
+        var service = new ReportService(request -> response(SimulationVerdict.DANGER, 30),
+                (question, city) -> List.of(), narrator, gears, Duration.ofSeconds(1));
+
+        var response = service.advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
+
+        assertThat(response.status()).isEqualTo(ReportDto.Status.FALLBACK);
+        assertThat(response.sources()).isEmpty();
+        assertThat(response.diagnosis()).contains("예상 약 온도");
+    }
+    @Test
     void rejectsMissingPlanOrBlankQuestion() {
         var service = service(request -> response(SimulationVerdict.SAFE, 90));
         assertThrows(IllegalArgumentException.class,

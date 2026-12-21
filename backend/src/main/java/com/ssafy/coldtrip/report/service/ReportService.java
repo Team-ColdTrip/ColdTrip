@@ -328,8 +328,8 @@ public class ReportService {
     }
 
     private static boolean sourcesAllowed(List<String> ids, List<RegulationSource> sources) {
-        if (ids == null) {
-            return true;
+        if (sources == null || sources.isEmpty() || ids == null || ids.isEmpty()) {
+            return false;
         }
         return ids.stream().allMatch(id -> sources.stream().anyMatch(source -> source.id().equals(id)));
     }
