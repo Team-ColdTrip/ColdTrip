@@ -2,6 +2,7 @@ package com.ssafy.coldtrip.external.adapter;
 
 import com.ssafy.coldtrip.external.port.ExchangeRateInfo;
 import com.ssafy.coldtrip.external.port.ExternalDataPort;
+import com.ssafy.coldtrip.external.port.ExternalRequestScope.Provider;
 import com.ssafy.coldtrip.external.port.RouteInfo;
 import com.ssafy.coldtrip.external.port.WeatherInfo;
 import java.math.BigDecimal;
@@ -11,9 +12,10 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Component;
  */
 @Primary
 @Component
+@ConditionalOnProperty(name = "coldtrip.external.enabled", havingValue = "true")
 public class CachedExternalDataAdapter implements ExternalDataPort {
 
     static final Duration ROUTE_TTL = Duration.ofHours(24);
@@ -34,7 +37,7 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
     private static final double ROAD_DISTANCE_FACTOR = 1.4;
     private static final double FALLBACK_SPEED_KM_PER_HOUR = 25.0;
 
-    private static final Logger log = LoggerFactory.getLogger(CachedExternalDataAdapter.class);
+    private final ExternalCallGuard calls;
 
     private final StringRedisTemplate redis;
     private final OsrmRouteClient routeClient;
@@ -42,17 +45,29 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
     private final FrankfurterExchangeClient exchangeClient;
     private final StubExternalDataAdapter fallback;
 
+    @Autowired
     public CachedExternalDataAdapter(
             StringRedisTemplate redis,
             OsrmRouteClient routeClient,
             OpenMeteoWeatherClient weatherClient,
             FrankfurterExchangeClient exchangeClient,
-            StubExternalDataAdapter fallback) {
+            StubExternalDataAdapter fallback,
+            @Value("${coldtrip.external.request-budget-ms:3000}") long requestBudgetMs,
+            @Value("${coldtrip.external.call-timeout-ms:1500}") long callTimeoutMs,
+            @Value("${coldtrip.external.cache-timeout-ms:100}") long cacheTimeoutMs) {
+        this.calls = new ExternalCallGuard(Duration.ofMillis(requestBudgetMs),
+                Duration.ofMillis(callTimeoutMs), Duration.ofMillis(cacheTimeoutMs));
         this.redis = redis;
         this.routeClient = routeClient;
         this.weatherClient = weatherClient;
         this.exchangeClient = exchangeClient;
         this.fallback = fallback;
+    }
+
+    CachedExternalDataAdapter(StringRedisTemplate redis, OsrmRouteClient routeClient,
+                              OpenMeteoWeatherClient weatherClient, FrankfurterExchangeClient exchangeClient,
+                              StubExternalDataAdapter fallback) {
+        this(redis, routeClient, weatherClient, exchangeClient, fallback, 3000, 1500, 100);
     }
 
     @Override
@@ -64,8 +79,7 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
         }
         String key = routeCacheKey(startLat, startLng, endLat, endLng);
         return fetchWithCache(
-                key,
-                ROUTE_TTL,
+                Provider.ROUTE, key, ROUTE_TTL,
                 raw -> new RouteInfo(Integer.parseInt(raw), false),
                 info -> info.durationMinutes() >= 0,
                 info -> Integer.toString(info.durationMinutes()),
@@ -81,8 +95,7 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
         String normalizedCity = cityCode.trim().toUpperCase(Locale.ROOT);
         String key = weatherCacheKey(normalizedCity, date);
         return fetchWithCache(
-                key,
-                WEATHER_TTL,
+                Provider.WEATHER, key, WEATHER_TTL,
                 raw -> new WeatherInfo(Double.parseDouble(raw), false),
                 info -> Double.isFinite(info.temperatureCelsius()),
                 info -> Double.toString(info.temperatureCelsius()),
@@ -93,8 +106,7 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
     @Override
     public ExchangeRateInfo getJpyToUsdRate() {
         return fetchWithCache(
-                EXCHANGE_CACHE_KEY,
-                EXCHANGE_TTL,
+                Provider.EXCHANGE, EXCHANGE_CACHE_KEY, EXCHANGE_TTL,
                 raw -> new ExchangeRateInfo(new BigDecimal(raw), false),
                 info -> info.usdPerJpy().signum() > 0,
                 info -> info.usdPerJpy().toPlainString(),
@@ -115,6 +127,7 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
     }
 
     private <T> T fetchWithCache(
+            Provider provider,
             String key,
             Duration ttl,
             Function<String, T> parser,
@@ -122,43 +135,26 @@ public class CachedExternalDataAdapter implements ExternalDataPort {
             Function<T, String> serializer,
             Supplier<T> remoteFetcher,
             Supplier<T> fallbackSupplier) {
-        T cached = readCache(key, parser, isValid);
-        if (cached != null) {
-            return cached;
-        }
-        try {
+        return calls.execute(provider, () -> readCache(key, parser, isValid), () -> {
             T fresh = remoteFetcher.get();
             if (!isValid.test(fresh)) {
                 throw new IllegalStateException("외부 API 응답 값이 유효하지 않습니다.");
             }
-            writeCache(key, serializer.apply(fresh), ttl);
             return fresh;
-        } catch (RuntimeException ex) {
-            // 폴백 결과는 캐시에 저장하지 않아야 외부 API 복구 직후 정상 데이터를 다시 받을 수 있다.
-            log.warn("외부 API 조회 실패로 대체값을 사용합니다. key={}, reason={}", key, ex.getMessage());
-            return fallbackSupplier.get();
-        }
+        }, fresh -> redis.opsForValue().set(key, serializer.apply(fresh), ttl), fallbackSupplier);
     }
 
     private <T> T readCache(String key, Function<String, T> parser, Predicate<T> isValid) {
+        String raw = redis.opsForValue().get(key);
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
         try {
-            String raw = redis.opsForValue().get(key);
-            if (raw == null || raw.isBlank()) {
-                return null;
-            }
             T cached = parser.apply(raw);
             return isValid.test(cached) ? cached : null;
         } catch (RuntimeException ex) {
-            log.warn("Redis 캐시 조회를 건너뛰고 원격 조회를 진행합니다. key={}, reason={}", key, ex.getMessage());
+            // 손상된 값은 해당 키의 캐시 미스로만 처리한다. 다른 정상 캐시는 계속 사용한다.
             return null;
-        }
-    }
-
-    private void writeCache(String key, String value, Duration ttl) {
-        try {
-            redis.opsForValue().set(key, value, ttl);
-        } catch (RuntimeException ex) {
-            log.warn("Redis 캐시 저장에 실패했습니다. key={}, reason={}", key, ex.getMessage());
         }
     }
 

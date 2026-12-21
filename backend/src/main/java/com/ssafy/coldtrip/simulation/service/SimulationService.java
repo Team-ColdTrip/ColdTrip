@@ -1,6 +1,7 @@
 package com.ssafy.coldtrip.simulation.service;
 
 import com.ssafy.coldtrip.external.port.ExternalDataPort;
+import com.ssafy.coldtrip.external.port.ExternalRequestScope;
 import com.ssafy.coldtrip.external.port.WeatherInfo;
 import com.ssafy.coldtrip.simulation.domain.AirportRisk;
 import com.ssafy.coldtrip.simulation.domain.CustomsResult;
@@ -32,10 +33,12 @@ public class SimulationService implements SimulateTrip {
     /** 같은 기온과 환율로 두 동선을 비교한다. 기존 동선이 없으면 한 번만 계산한다. */
     @Override
     public SimulationResponse simulate(SimulationRequest request) {
-        var weather = external.getForecastTemp(request.cityCode().name(), request.departureAt().toLocalDate());
-        var customs = customsService.evaluate(request.cityCode(), request.purchases());
-        var before = request.before() == null ? null : evaluate(request, request.before(), weather, customs, null);
-        return evaluate(request, request.route(), weather, customs, before);
+        return ExternalRequestScope.call(() -> {
+            var weather = external.getForecastTemp(request.cityCode().name(), request.departureAt().toLocalDate());
+            var customs = customsService.evaluate(request.cityCode(), request.purchases());
+            var before = request.before() == null ? null : evaluate(request, request.before(), weather, customs, null);
+            return evaluate(request, request.route(), weather, customs, before);
+        });
     }
 
     /** 공항 도착과 귀가까지의 온도를 계산하고 대체 데이터 사용 여부를 모은다. */

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ssafy.coldtrip.external.port.ExchangeRateInfo;
+import com.ssafy.coldtrip.external.port.ExternalRequestScope;
 import com.ssafy.coldtrip.external.port.RouteInfo;
 import com.ssafy.coldtrip.external.port.WeatherInfo;
 import java.math.BigDecimal;
@@ -162,6 +163,23 @@ class CachedExternalDataAdapterTest {
         assertThat(adapter.getRouteTime(35.1, 129.0, 35.11, 129.0)).isEqualTo(new RouteInfo(4, true));
         assertThat(adapter.getRouteTime(35.1, 129.0, 35.2, 129.0)).isEqualTo(new RouteInfo(38, true));
         verify(valueOps, never()).set(anyString(), anyString(), any(Duration.class));
+    }
+
+    @Test
+    void failedRouteStillAllowsCachedRouteAndNextRequestRetriesImmediately() {
+        when(routeClient.fetchRouteMinutes(35.1, 129.0, 35.2, 129.1))
+                .thenThrow(new RestClientException("offline"))
+                .thenReturn(18);
+        when(valueOps.get("coldtrip:route:35.10000:129.00000:35.30000:129.20000")).thenReturn("25");
+        ExternalRequestScope.call(() -> {
+            assertThat(adapter.getRouteTime(35.1, 129.0, 35.2, 129.1).degradedMode()).isTrue();
+            assertThat(adapter.getRouteTime(35.1, 129.0, 35.4, 129.3).degradedMode()).isTrue();
+            assertThat(adapter.getRouteTime(35.1, 129.0, 35.3, 129.2)).isEqualTo(new RouteInfo(25, false));
+            verify(routeClient, never()).fetchRouteMinutes(35.1, 129.0, 35.4, 129.3);
+            verify(valueOps, never()).set(anyString(), anyString(), any(Duration.class));
+            return null;
+        });
+        assertThat(adapter.getRouteTime(35.1, 129.0, 35.2, 129.1)).isEqualTo(new RouteInfo(18, false));
     }
 
     @Test
