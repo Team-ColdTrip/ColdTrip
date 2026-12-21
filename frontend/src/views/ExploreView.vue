@@ -1,54 +1,166 @@
 <script setup>
-import { computed, ref } from 'vue'
-import PlacePicker from '../explore/PlacePicker.vue'
-import RouteMap from '../explore/RouteMap.vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import AirportDeadlineNotice from '../components/AirportDeadlineNotice.vue'
+import TemperatureCurve from '../components/TemperatureCurve.vue'
+import ExploreQuestions from '../explore/ExploreQuestions.vue'
+import ExploreRoute from '../explore/ExploreRoute.vue'
+import ExploreSchedule from '../explore/ExploreSchedule.vue'
+import { requestSimulation } from '../explore/simulation.js'
+import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
+import { useExplorePlan } from '../explore/useExplorePlan.js'
+import { useAuthStore } from '../stores/auth.js'
+import '../explore/travel-check.css'
 
-const origin = ref(null)
-const destination = ref(null)
-const waypoints = ref([])
-let waypointId = 0
-const itinerary = computed(() => [origin.value, ...waypoints.value.map(({ place }) => place), destination.value].filter(Boolean))
+const steps = [
+    { label: '여행지 · 시각', title: '어디로, 몇 시쯤 출발하시나요?', detail: '여행지 기온과 비행·이동 시간을 바탕으로 약 온도를 미리 계산해 드려요.' },
+    { label: '약 준비 방식', title: '약은 어떻게 준비하실 예정인가요?', detail: '약을 지참하는지 현지에서 수령하는지에 맞춰 보냉이 필요한 구간을 계산해요.' },
+    { label: '약 종류 · 상태', title: '어떤 약을, 어떤 상태로 가져가시나요?', detail: '여행 계획에 약 종류와 개봉 여부를 기록해 주세요.' },
+    { label: '보냉 파우치', title: '어떤 보냉 가방을 쓰실 계획인가요?', detail: '사용할 보냉 장비를 선택하면 시뮬레이션 조건을 채워 드려요.' },
+    { label: '지도 · 동선' },
+]
+const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
+const draft = useExplorePlan()
+const auth = useAuthStore()
+const shownStep = computed(() => steps[draft.step - 1])
+const validation = ref('')
+const routeEditor = ref(null)
+const report = ref(null)
+const resultSection = ref(null)
+const busy = ref(false)
+const failed = ref(false)
+const needsLogin = ref(false)
+const showSchedule = ref(false)
+
+if (!draft.plan.cityCode) draft.setCity('TOKYO')
+
+watch([() => draft.plan.origin, () => draft.plan.destination], () => {
+    validation.value = ''
+    report.value = null
+})
+
+async function openStep(target) {
+    draft.step = target
+    validation.value = ''
+    needsLogin.value = false
+    failed.value = false
+    report.value = null
+    await nextTick()
+    document.getElementById('travel-step-heading')?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+}
+
+async function calculate() {
+    if (busy.value) return
+    for (const index of [1, 2, 3, 4]) {
+        const priors = validateStep(index, draft.plan)
+        if (priors) {
+            if (index === 1) await openStep(1)
+            if (index === 2 && (!draft.plan.origin || !draft.plan.destination)) {
+                await routeEditor.value?.openCatalog(draft.plan.origin ? 'destination' : 'origin')
+            }
+            if (index >= 3) showSchedule.value = true
+            validation.value = priors
+            return
+        }
+    }
+    const missing = missingCoordinates(draft.plan)
+    if (missing.length) {
+        validation.value = '이동 시간을 계산하려면 좌표가 필요해요. 장소 검색에서 좌표가 있는 후보를 선택해 주세요. · ' + missing.join(', ')
+        return
+    }
+
+    validation.value = ''
+    needsLogin.value = !auth.accessToken
+    failed.value = false
+    if (needsLogin.value) return
+    report.value = null
+    busy.value = true
+    try {
+        report.value = await requestSimulation(simulationRequest(draft.plan), auth.accessToken)
+        await nextTick()
+        resultSection.value?.scrollIntoView({ block: 'start' })
+        resultSection.value?.focus({ preventScroll: true })
+    } catch (error) {
+        needsLogin.value = [401, 403].includes(error.response?.status)
+        failed.value = !needsLogin.value
+    } finally {
+        busy.value = false
+    }
+}
 </script>
 
 <template>
-    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-slate-900">여행 동선 만들기</h1>
-            <p class="mt-2 text-sm text-slate-600">출발지와 목적지를 지정하고 여행 중 들를 장소를 추가하세요.</p>
-        </div>
-        <div class="grid items-start gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-            <section aria-label="장소 검색" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-8">
-                <PlacePicker v-model="origin" label="출발지"/>
-                <section v-for="(waypoint, index) in waypoints" :key="waypoint.id"
-                         class="border-t border-slate-200 pt-5">
-                    <PlacePicker v-model="waypoint.place" :label="'경유지 ' + (index + 1)">
-                        <template #action>
-                            <button type="button" class="min-h-10 px-2 text-sm text-slate-600 underline underline-offset-4"
-                                    :aria-label="'경유지 ' + (index + 1) + ' 삭제'" @click="waypoints.splice(index, 1)">삭제</button>
-                        </template>
-                    </PlacePicker>
-                </section>
-                <button type="button" class="min-h-11 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium"
-                        @click="waypoints.push({ id: ++waypointId, place: null })">+ 경유지 추가</button>
-                <PlacePicker v-model="destination" label="목적지"/>
-            </section>
+    <main class="travel-check">
+        <nav class="travel-progress" aria-label="여행 안전 체크 단계">
+            <div class="travel-progress-inner">
+                <div class="travel-progress-top">
+                    <ol>
+                        <li v-for="(item, index) in steps" :key="item.label">
+                            <button type="button" :aria-current="index + 1 === draft.step ? 'step' : undefined"
+                                    :class="{ complete: index + 1 < draft.step }" :disabled="busy" @click="openStep(index + 1)">
+                                <span v-if="index + 1 < draft.step" aria-hidden="true">✓</span> {{ item.label }}
+                            </button>
+                        </li>
+                    </ol>
+                    <span class="travel-progress-count">{{ draft.step }} / {{ steps.length }}</span>
+                </div>
+                <div class="travel-progress-track" aria-hidden="true"><span :style="{ width: draft.step / steps.length * 100 + '%' }"></span></div>
+            </div>
+        </nav>
 
-            <section aria-labelledby="itinerary-heading" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-8">
-                <h2 id="itinerary-heading" class="font-bold text-slate-900">선택한 동선</h2>
-                <RouteMap :places="itinerary" class="mt-5"/>
-                <p v-if="!itinerary.length" class="mt-5 text-sm text-slate-600">장소를 지정하면 여기에 표시돼요.</p>
-                <ol v-else class="mt-6 list-decimal space-y-4 pl-6 [overflow-wrap:anywhere] text-sm text-slate-800">
-                    <li v-for="(place, index) in itinerary" :key="index">
-                        {{ place.title }}
-                        <span v-if="place.source === 'MANUAL'" class="ml-2 text-xs text-amber-800">좌표 미확인</span>
-                    </li>
-                </ol>
-                <footer class="mt-6 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600">
-                    Powered by <a class="underline" href="https://www.geoapify.com/">Geoapify</a>
-                    <span aria-hidden="true"> · </span>
-                    <a class="underline" href="https://www.data.go.kr/data/15101578/openapi.do?recommendDataYn=Y">한국관광공사 TourAPI</a>
-                </footer>
-            </section>
+        <div v-if="draft.step < 5" class="travel-step-body">
+            <header class="travel-step-heading">
+                <h1 id="travel-step-heading" tabindex="-1">{{ shownStep.title }}</h1>
+                <p>{{ shownStep.detail }}</p>
+            </header>
+            <ExploreQuestions :step="draft.step"/>
         </div>
+
+        <div v-else class="travel-route-body">
+            <ExploreRoute ref="routeEditor" @toggle-schedule="showSchedule = !showSchedule"/>
+            <section v-if="showSchedule" class="travel-route-settings" aria-label="공항 수속·귀가 시각과 계산 조건">
+                <h2 class="font-semibold">공항 수속·귀가 시각과 계산 조건</h2>
+                <ExploreSchedule v-model="draft.plan"/>
+                <label v-if="draft.plan.mode === 'BRING_RETURN'" class="travel-carry-label">
+                    동선 출발 전 이미 지참한 시간 (분)
+                    <input v-model.number="draft.plan.carriedMinutes" type="number" min="0" step="1">
+                </label>
+            </section>
+            <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
+            <p v-if="needsLogin" role="status" class="travel-alert">
+                안전 리포트를 계산하려면 <RouterLink to="/login">로그인</RouterLink>해 주세요.
+            </p>
+            <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        </div>
+
+        <div class="travel-navigation">
+            <div>
+                <button type="button" class="travel-secondary" :disabled="draft.step === 1 || busy"
+                        @click="openStep(draft.step - 1)">← 이전 질문</button>
+                <button v-if="draft.step < 5" type="button" class="travel-primary" @click="openStep(draft.step + 1)">다음으로 →</button>
+                <button v-else type="button" class="travel-primary travel-report-button" :disabled="busy" @click="calculate">
+                    {{ busy ? '계산 중…' : '내 맞춤 안전 리포트 보기 →' }}
+                </button>
+            </div>
+        </div>
+        <section v-if="draft.step === 5 && report" ref="resultSection" tabindex="-1" class="travel-panel travel-result"
+                 aria-labelledby="travel-result-heading" aria-live="polite">
+            <h2 id="travel-result-heading" class="text-lg font-bold">시뮬레이션 결과</h2>
+            <p v-if="report.degradedMode" class="mt-2 text-sm text-amber-900">일부 데이터에 대체값을 사용했어요.</p>
+            <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+                <div><dt class="text-slate-600">종합 판정</dt><dd class="font-semibold">{{ verdictLabels[report.verdict] }}</dd></div>
+                <div><dt class="text-slate-600">공항 여유</dt><dd class="font-semibold">{{ report.airportMarginMin }}분</dd></div>
+                <div><dt class="text-slate-600">동결 위험</dt><dd class="font-semibold">{{ report.freezeRisk ? '있음' : '없음' }}</dd></div>
+                <div><dt class="text-slate-600">상한 초과</dt><dd class="font-semibold">{{ report.heatRisk ? '있음' : '없음' }}</dd></div>
+                <div><dt class="text-slate-600">면세 기준</dt><dd class="font-semibold">{{ report.customsApplicable ? (report.customsCompliant ? '충족' : '초과') : '해당 없음' }}</dd></div>
+            </dl>
+            <AirportDeadlineNotice :report="report"/>
+            <div class="mt-5"><TemperatureCurve :samples="report.samples"/></div>
+        </section>
+
+        <footer class="travel-footer">
+            <span>ColdTrip · 이동 시간과 온도는 입력한 조건을 바탕으로 한 모의 계산입니다.</span>
+            <span>실제 출발 전 항공사 수하물 규정과 제품별 보관 지침을 확인해 주세요.</span>
+        </footer>
     </main>
 </template>
