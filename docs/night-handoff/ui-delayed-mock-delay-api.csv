@@ -1,0 +1,13 @@
+mode,width,height,screen,path,selector,content_left,content_right,content_width,viewport_width,overflow_px,cls,title
+"delayed-readonly-api",390,844,"home","/","main .mx-auto.max-w-6xl",0,390,390,390,0,0,"ColdTrip"
+"delayed-readonly-api",390,844,"explore","/explore?city=TOKYO",".travel-progress-inner",14,376,362,390,0,0,"ColdTrip"
+"delayed-readonly-api",390,844,"compare","/simulator","main article",0,390,390,390,0,0,"ColdTrip"
+"delayed-readonly-api",390,844,"my-trips","/my-trips","main > div.mx-auto.max-w-6xl",0,390,390,390,0,0,"ColdTrip"
+"delayed-readonly-api",390,844,"reviews","/reviews","main.reviews-page",0,390,390,390,0,0,"ColdTrip"
+"delayed-readonly-api",390,844,"notices","/notices","main.reviews-page",0,390,390,390,0,0,"ColdTrip"
+"delayed-readonly-api",1440,900,"home","/","main .mx-auto.max-w-6xl",136.5,1288.5,1152,1440,0,0.0647,"ColdTrip"
+"delayed-readonly-api",1440,900,"explore","/explore?city=TOKYO",".travel-progress-inner",136.5,1288.5,1152,1440,0,0.0613,"ColdTrip"
+"delayed-readonly-api",1440,900,"compare","/simulator","main article",136.5,1288.5,1152,1440,0,0.0409,"ColdTrip"
+"delayed-readonly-api",1440,900,"my-trips","/my-trips","main > div.mx-auto.max-w-6xl",136.5,1288.5,1152,1440,0,0.0409,"ColdTrip"
+"delayed-readonly-api",1440,900,"reviews","/reviews","main.reviews-page",0,1425,1425,1440,0,0.0755,"ColdTrip"
+"delayed-readonly-api",1440,900,"notices","/notices","main.reviews-page",0,1425,1425,1440,0,0.0001,"ColdTrip"
