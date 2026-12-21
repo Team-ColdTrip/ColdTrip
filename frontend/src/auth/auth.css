@@ -333,23 +333,28 @@ html:has(.auth-page) { scrollbar-gutter: stable; }
     .auth-intro, .auth-content { padding: 18px; }
 }
 
-.site-nav { gap: 18px; white-space: nowrap; }
-
-.site-nav .travel-check-link {
-    padding: 10px 14px;
-    border-radius: 9px;
-    color: var(--white);
-    background: var(--navy);
+.site-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
-.site-nav .travel-check-link:hover,
-.site-nav .travel-check-link.router-link-active {
-    color: var(--white);
-    background: #245987;
+.site-nav {
+    justify-content: center;
+    gap: 24px;
+    white-space: nowrap;
 }
+
+.account-nav { justify-self: end; }
 
 @media (max-width: 760px) {
-    .site-header-inner { flex-wrap: wrap; gap: 10px; }
-    .site-nav { order: 1; width: 100%; }
-    .travel-check-link { flex: 1; text-align: center; }
+    .site-header-inner {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+    .site-nav {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        padding-block: 6px;
+    }
+    .account-nav { grid-column: 2; grid-row: 1; }
 }
