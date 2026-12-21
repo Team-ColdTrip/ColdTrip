@@ -53,6 +53,13 @@ function resetSearch() {
 }
 
 watch(query, resetSearch)
+watch(() => draft.plan.cityCode, () => {
+    // 도시가 바뀌면 이전 도시에서 받은 검색 결과와 선택 강조를 새 동선에 섞지 않는다.
+    query.value = ''
+    activePlace.value = null
+    invalidated.value = ''
+    resetSearch()
+})
 onBeforeUnmount(resetSearch)
 
 async function openCatalog(target = 'stop') {
