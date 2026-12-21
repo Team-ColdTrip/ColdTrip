@@ -45,8 +45,9 @@ public class TripController {
     }
 
     @PatchMapping("/{id}")
-    public ApiResponse<TripDto.Detail> rename(Principal user, @PathVariable long id, @RequestBody TripDto.Rename body) {
-        return new ApiResponse<>(service.rename(service.owner(user), id, body));
+    public ApiResponse<TripDto.Detail> update(Principal user, @PathVariable long id,
+                                              @RequestBody TripDto.Update body) {
+        return new ApiResponse<>(service.update(service.owner(user), id, body));
     }
 
     @DeleteMapping("/{id}")

@@ -180,10 +180,12 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 }
 ```
 
-응답의 `data.status`는 `OK`, `NO_CANDIDATES`, `FALLBACK` 중 하나입니다. `comparison`은 기존 `SimulationResponse`를 재사용하며 최상위가 변경 후, `comparison.before`가 변경 전 결과입니다. `candidates`는 실제 `spot.id`와 좌표만 담고, `sources`는 제목·URL·유형·기준일·요약이 있는 검증 문서입니다. `inputType`은 `FIXTURE` 또는 향후 W05 계획 저장소의 `PLAN`입니다.
+응답의 `data.status`는 `OK`, `NO_CANDIDATES`, `FALLBACK` 중 하나입니다. `comparison`은 기존 `SimulationResponse`를 재사용하며 최상위가 변경 후, `comparison.before`가 변경 전 결과입니다. `candidates`는 실제 `spot.id`와 좌표만 담고, `sources`는 제목·URL·유형·기준일·요약이 있는 검증 문서입니다. `inputType`은 내가 저장한 계획의 `PLAN` 또는 개발용 예시의 `FIXTURE`입니다.
 
 - 기본 프로필은 외부 모델을 호출하지 않습니다. Java가 후보와 전후 결과를 계산하고 모델 설명은 `FALLBACK`으로 대체합니다.
 - `ai-live` 프로필은 OpenAI 채팅·임베딩과 `SimpleVectorStore`를 켭니다. 임베딩 검색부터 설명 생성까지 10초를 넘기거나 잘못된 JSON, 미제공 장소 ID, 허용되지 않은 출처, 설명 안의 수치가 발견되면 기본 Java 비교를 유지하고 `FALLBACK`을 반환합니다.
-- 현재 W05 계획 저장 API가 아직 없으므로 기본 고정 계획은 `planId=9001`, `owner-id=1`, 버전 0입니다. 환경 변수 `COLDTRIP_ROUTE_COACH_FIXTURE_OWNER_ID`에 해당하는 Spring 설정 `coldtrip.route-coach.fixture.owner-id`로 소유자를 바꿀 수 있습니다. fixture 요청 성공은 실제 S02 계획 연동 완료를 뜻하지 않습니다.
+- `planId`는 `saved_trip.id`입니다. 서버는 JWT 회원 번호와 `saved_trip.member_id`가 일치하는 계획만 읽어 제목, 현재 버전, 저장된 동선을 브리핑에 사용합니다. 다른 회원의 계획은 404입니다.
+- 저장된 계획이 없을 때만 개발용 예시를 돌려줍니다. 기본 값은 `planId=9001`, `owner-id=1`, 버전 0이며 Spring 설정 `coldtrip.route-coach.fixture.plan-id`와 `coldtrip.route-coach.fixture.owner-id`로 바꿀 수 있습니다. 시뮬레이터의 `부산 실내 대안` 예시와 별도 계획을 저장하지 않은 개발 환경에서 사용합니다.
 - 검색 결과가 없으면 원래 동선의 Java 리포트와 빈 후보 목록을 `NO_CANDIDATES`로 돌려줍니다. 수령지 교체, 범위 밖 경유지, 타인 계획, 오래된 버전은 각각 400, 400, 404, 409로 거절하며 정상 대안으로 숨기지 않습니다.
-- 시뮬레이터에서 대안을 적용하면 차트·비교표·저장 요청이 모두 같은 변경 동선을 사용합니다. 기존 스냅샷은 자동으로 바뀌지 않습니다.
+- `/my-trips`의 `동선 수정`은 저장 계획을 `/simulator?planId={id}`로 불러옵니다. 대안을 적용한 뒤 `PATCH /api/v1/my-trips/{id}`에 `title`, 변경한 `request`, 현재 `version`을 보내면 서버가 다시 계산한 입력·결과 스냅샷을 저장하고 버전을 하나 올립니다. 오래된 버전은 409이며 기존 저장 결과는 유지됩니다.
+- 개발용 예시는 체류 70분 기준입니다. 화면에서 체류 시간을 바꾸거나 장소를 교체해도 서버에 저장하기 전에는 내 계획이 바뀌지 않습니다. 실내 체류 온도 변화는 아직 계산 범위에 포함하지 않습니다.

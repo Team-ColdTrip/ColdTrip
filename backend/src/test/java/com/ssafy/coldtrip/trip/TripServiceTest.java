@@ -1,11 +1,13 @@
 package com.ssafy.coldtrip.trip;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.ObjectMapper;
 
 class TripServiceTest {
@@ -99,6 +102,40 @@ class TripServiceTest {
         assertEquals(TripDto.Status.STALE, service.get(1, 5).status());
         assertEquals(TripDto.Status.UNKNOWN, service.get(1, 5).status());
         assertEquals(TripDto.Status.UNKNOWN, service.get(1, 5).status());
+    }
+
+    @Test
+    void updatesTheRouteAndItsServerResultWithOneVersionCheck() throws Exception {
+        when(mapper.update(eq(1L), eq(5L), eq(0), eq("부산 수정"), anyString(), anyString()))
+                .thenReturn(1);
+        var changed = json.readValue(INPUT.replace("35.67", "35.66"), SimulationRequest.class);
+
+        var detail = service.update(1, 5, new TripDto.Update(" 부산 수정 ", changed, 0));
+
+        var savedInput = ArgumentCaptor.forClass(String.class);
+        var savedResult = ArgumentCaptor.forClass(String.class);
+        verify(mapper).update(eq(1L), eq(5L), eq(0), eq("부산 수정"),
+                savedInput.capture(), savedResult.capture());
+        var storedRequest = json.readValue(savedInput.getValue(), SimulationRequest.class);
+        assertThat(storedRequest.route().itinerary().stops().get(0).location().latitude()).isEqualTo(35.66);
+        assertThat(json.readValue(savedResult.getValue(), TripDto.Result.class).report().verdict())
+                .isEqualTo(detail.report().verdict());
+        assertEquals(1, detail.version());
+        assertEquals("부산 수정", detail.title());
+        assertEquals(TripDto.Status.CURRENT, detail.status());
+        assertEquals(35.66, detail.request().route().itinerary().stops().get(0).location().latitude());
+    }
+
+    @Test
+    void rejectsAStaleRouteUpdateBeforeRecalculation() throws Exception {
+        var changed = json.readValue(INPUT.replace("35.67", "35.66"), SimulationRequest.class);
+
+        var failure = assertThrows(TripService.Failure.class,
+                () -> service.update(1, 5, new TripDto.Update("부산 수정", changed, 3)));
+
+        assertEquals(409, failure.status);
+        verify(mapper, never()).update(1, 5, 3, "부산 수정",
+                json.writeValueAsString(changed), json.writeValueAsString(saved));
     }
 
     @Test

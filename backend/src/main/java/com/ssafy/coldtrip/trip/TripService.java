@@ -90,6 +90,30 @@ public class TripService {
         return get(owner, id);
     }
 
+    /**
+     * 제목만 바꾸는 기존 요청은 저장 결과를 유지하고, 동선 요청이 있으면 서버에서 다시 계산해
+     * 입력·결과 스냅샷을 같은 버전으로 함께 저장한다.
+     */
+    @Transactional
+    public TripDto.Detail update(long owner, long id, TripDto.Update body) {
+        validateVersion(body.version());
+        String title = validateTitle(body.title());
+        if (body.request() == null) {
+            return rename(owner, id, new TripDto.Rename(title, body.version()));
+        }
+        var current = requireRow(owner, id);
+        if (current.version() != body.version()) {
+            throw conflict();
+        }
+        var result = calculation.calculate(body.request());
+        String inputJson = json.writeValueAsString(body.request());
+        String resultJson = json.writeValueAsString(result);
+        int updated = mapper.update(owner, id, body.version(), title, inputJson, resultJson);
+        checkUpdate(owner, id, updated);
+        return new TripDto.Detail(id, title, body.version() + 1, current.createdAt(),
+                body.request(), result.report(), result.compare(result));
+    }
+
     void delete(long owner, long id, int version) {
         validateVersion(version);
         checkUpdate(owner, id, mapper.delete(owner, id, version));
@@ -112,8 +136,12 @@ public class TripService {
     private void checkUpdate(long owner, long id, int count) {
         if (count == 0) {
             requireRow(owner, id);
-            throw new Failure(409, "ERR_OPTIMISTIC_LOCK_CONFLICT", "일정이 변경되었습니다. 다시 조회해 주세요.");
+            throw conflict();
         }
+    }
+
+    private static Failure conflict() {
+        return new Failure(409, "ERR_OPTIMISTIC_LOCK_CONFLICT", "일정이 변경되었습니다. 다시 조회해 주세요.");
     }
 
     static final class Failure extends RuntimeException {

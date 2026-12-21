@@ -5,11 +5,6 @@ import DevelopmentHomeView from '../DevelopmentHomeView.vue'
 import RoutePlaceholderView from '../views/RoutePlaceholderView.vue'
 import { readTripReturn, rememberTripReturn } from './tripReturn.js'
 
-// 아직 구현하지 않은 페이지는 같은 화면에 제목만 바꿔 표시한다.
-function placeholder(path, title) {
-    return { path, component: RoutePlaceholderView, props: { title } }
-}
-
 const EmailAuthView = () => import('../auth/EmailAuthView.vue')
 
 // 아직 구현하지 않은 페이지는 같은 화면에 제목만 바꿔 표시한다.
