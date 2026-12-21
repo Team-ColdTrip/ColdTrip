@@ -1,9 +1,11 @@
 package com.ssafy.coldtrip.place.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import com.ssafy.coldtrip.global.exception.ErrorResponse;
 import com.ssafy.coldtrip.global.response.ApiResponse;
+import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import com.ssafy.coldtrip.place.service.PlaceSearchService;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,11 @@ public class PlaceController {
     @GetMapping("/autocomplete")
     public ApiResponse<List<PlaceSearchResult>> worldwide(@RequestParam String q) {
         return new ApiResponse<>(places.worldwide(q));
+    }
+
+    @GetMapping("/photos")
+    public ApiResponse<Map<String, PlacePhoto>> photos(@RequestParam List<String> placeIds) {
+        return new ApiResponse<>(places.photos(placeIds));
     }
 }
 

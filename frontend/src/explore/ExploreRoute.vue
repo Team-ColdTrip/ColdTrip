@@ -1,9 +1,10 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { searchPlaces } from '../api/places.js'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { loadPlacePhotos, searchPlaces } from '../api/places.js'
+import PlacePhoto from './PlacePhoto.vue'
 import RouteMap from './RouteMap.vue'
 import { cities, maxStops, maxTripMinutes } from './plan.js'
-import { catalogFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
+import { catalogFor, defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 
 const emit = defineEmits(['toggle-schedule'])
@@ -18,6 +19,7 @@ const phase = ref('idle')
 const activePlace = ref(null)
 const invalidated = ref('')
 let pending
+let pendingPhotos
 
 const itinerary = computed(() => [
     ...(draft.plan.origin ? [{ id: 'origin', place: draft.plan.origin, label: '출발지' }] : []),
@@ -48,6 +50,8 @@ const actions = { origin: '출발지로 선택', stop: '경유지로 추가', de
 function resetSearch() {
     pending?.abort()
     pending = undefined
+    pendingPhotos?.abort()
+    pendingPhotos = undefined
     results.value = []
     phase.value = 'idle'
 }
@@ -76,14 +80,29 @@ async function openCatalog(target = 'stop') {
 
 defineExpose({ openCatalog })
 
+async function addPhotos(page) {
+    const controller = new AbortController()
+    pendingPhotos = controller
+    const photos = await loadPlacePhotos(page, controller.signal)
+    if (controller.signal.aborted || pendingPhotos !== controller) return
+    pendingPhotos = undefined
+    for (const place of page) {
+        if (Object.hasOwn(photos, place.externalId)) place.photo = photos[place.externalId]
+    }
+}
+
 async function search() {
     if (!hasCurrentQuery.value || phase.value === 'loading') return
     const controller = new AbortController()
     pending = controller
     phase.value = 'loading'
     results.value = []
-    const { incomplete } = await searchPlaces(term.value, controller.signal, (places) => {
-        if (pending === controller) results.value.push(...places)
+    pendingPhotos?.abort()
+    const { incomplete } = await searchPlaces(term.value, controller.signal, (places, overseas) => {
+        if (pending !== controller) return
+        const page = places.map((place) => reactive(place))
+        results.value.push(...page)
+        if (overseas && page.length) void addPhotos(page)
     })
     if (pending !== controller) return
     pending = undefined
@@ -211,11 +230,9 @@ function showPlace(place) {
                     <p v-if="!matches.length && phase !== 'loading'" class="travel-caption" role="status">표시할 장소가 없어요. 검색하거나 이름을 직접 입력해 주세요.</p>
                     <article v-for="place in matches" :key="placeKey(place)" class="travel-result-card">
                         <div class="travel-result-head">
-                            <img v-if="place.photo" :src="place.photo" alt="" class="travel-result-photo" title="프로토타입 유형 예시 이미지">
-                            <span v-else class="travel-result-icon" :style="{ color: placeKinds[kindOf(place)].color }" aria-hidden="true">
-                                {{ placeKinds[kindOf(place)].icon }}
-                            </span>
-                            <div>
+                            <PlacePhoto :photo="place.photo" :title="place.title"
+                                        :fallback="defaultPhotoFor(place)"/>
+                            <div class="travel-result-copy">
                                 <strong>{{ place.title }}</strong>
                                 <small v-if="place.address">{{ place.address }}</small>
                             </div>
@@ -233,7 +250,7 @@ function showPlace(place) {
                     </article>
                     <article v-if="term" class="travel-result-card" aria-label="직접 입력한 장소">
                         <div class="travel-result-head">
-                            <div><strong>{{ term }}</strong><small>직접 입력 · 좌표 미확인</small></div>
+                            <div class="travel-result-copy"><strong>{{ term }}</strong><small>직접 입력 · 좌표 미확인</small></div>
                         </div>
                         <div class="travel-result-actions">
                             <div class="travel-place-actions">

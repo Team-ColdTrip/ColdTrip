@@ -3,8 +3,13 @@ package com.ssafy.coldtrip.place.adapter;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -119,6 +124,40 @@ public class GeoapifyPlaceClient {
             results.add(new PlaceSearchResult(null, name.isBlank() ? address : name,
                     null, lat, lng, "GEOAPIFY", address, id));
         }
+    }
+
+    public Map<String, PlaceDetails> placeDetails(Set<String> ids) {
+        if (apiKey.isBlank()) return Map.of();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            Map<String, CompletableFuture<Optional<PlaceDetails>>> requests = new HashMap<>();
+            ids.forEach(id -> requests.put(id, CompletableFuture.supplyAsync(() -> placeDetails(id), executor)));
+            Map<String, PlaceDetails> details = new HashMap<>();
+            requests.forEach((id, request) -> request.join().ifPresent(place -> details.put(id, place)));
+            return details;
+        }
+    }
+
+    private Optional<PlaceDetails> placeDetails(String id) {
+        try {
+            JsonNode response = http.get().uri("/v2/place-details?id={id}&features=details&apiKey={key}", id, apiKey)
+                    .retrieve().body(JsonNode.class);
+            if (response == null) return Optional.empty();
+            JsonNode properties = response.path("features").path(0).path("properties");
+            JsonNode datasource = properties.path("datasource");
+            if (!"details".equals(properties.path("feature_type").asString(""))
+                    || !"openstreetmap".equalsIgnoreCase(datasource.path("sourcename").asString(""))) {
+                return Optional.empty();
+            }
+            JsonNode tags = datasource.path("raw");
+            String name = properties.path("name").asString("");
+            return Optional.of(new PlaceDetails(tags.path("wikipedia").asString(""),
+                    name.isBlank() ? tags.path("name").asString("") : name));
+        } catch (RestClientException exception) {
+            return Optional.empty();
+        }
+    }
+
+    public record PlaceDetails(String wikipedia, String name) {
     }
 
     private static ResponseStatusException unavailable() {

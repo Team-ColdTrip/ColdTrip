@@ -2,6 +2,7 @@ package com.ssafy.coldtrip.place.service;
 
 import java.text.Normalizer;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -10,9 +11,11 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient;
+import com.ssafy.coldtrip.place.adapter.PlacePhotoClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.PlaceReference;
+import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,7 @@ public class PlaceSearchService {
     private static final Pattern HAKATA_STATION_ROAD = Pattern.compile("博多駅中央街([0-9０-９]+)号線");
     private static final Pattern SEARCH_SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern TITLE_SEPARATOR = Pattern.compile("[;,]");
+    private static final Pattern GEOAPIFY_ID = Pattern.compile("[0-9a-fA-F]{2,512}");
     private static final Map<String, DomesticRegion> DOMESTIC_REGIONS = Map.ofEntries(
             Map.entry("SEOUL", new DomesticRegion(11, "서울")), Map.entry("BUSAN", new DomesticRegion(26, "부산")),
             Map.entry("DAEGU", new DomesticRegion(27, "대구")), Map.entry("INCHEON", new DomesticRegion(28, "인천")),
@@ -37,11 +41,21 @@ public class PlaceSearchService {
     private final TourApiPlaceClient tourApi;
     private final GeoapifyPlaceClient geoapify;
     private final WikipediaPlaceClient wikipedia;
+    private final PlacePhotoClient photos;
 
-    public PlaceSearchService(TourApiPlaceClient tourApi, GeoapifyPlaceClient geoapify, WikipediaPlaceClient wikipedia) {
+    public PlaceSearchService(TourApiPlaceClient tourApi, GeoapifyPlaceClient geoapify, WikipediaPlaceClient wikipedia,
+            PlacePhotoClient photos) {
         this.tourApi = tourApi;
         this.geoapify = geoapify;
         this.wikipedia = wikipedia;
+        this.photos = photos;
+    }
+
+    public Map<String, PlacePhoto> photos(List<String> ids) {
+        if (ids.isEmpty() || ids.size() > 6 || ids.stream().anyMatch(id -> !GEOAPIFY_ID.matcher(id).matches())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사진을 찾을 장소를 확인해 주세요.");
+        }
+        return photos.find(geoapify.placeDetails(new LinkedHashSet<>(ids)));
     }
 
     public List<PlaceSearchResult> local(String city, Integer contentType, String query) {
@@ -205,7 +219,7 @@ public class PlaceSearchService {
 
     private static PlaceSearchResult withDisplayText(PlaceSearchResult place, String title, String address) {
         return new PlaceSearchResult(place.placeId(), title, place.category(), place.lat(), place.lng(), place.source(),
-                address, place.externalId());
+                address, place.externalId(), place.photo());
     }
 
     private static String validateQuery(String query, int minLength) {

@@ -1,5 +1,8 @@
 package com.ssafy.coldtrip.place.adapter;
 
+import java.util.Set;
+
+import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient.PlaceDetails;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -35,6 +38,41 @@ class GeoapifyPlaceClientTest {
             assertThat(place.externalId()).isEqualTo("one");
             assertThat(place.placeId()).isNull();
         });
+        server.verify();
+    }
+
+    @Test
+    void resolvesWikipediaArticleAndNameFromExactPlaceDetails() {
+        server.expect(queryParam("id", "51ab12")).andExpect(queryParam("features", "details"))
+                .andRespond(withSuccess("""
+                        {"features":[{"properties":{"feature_type":"details","name":"Tokyo Tower","datasource":{
+                          "sourcename":"openstreetmap","raw":{"wikipedia":"en:Tokyo Tower","name":"東京タワー"}
+                        }}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.placeDetails(Set.of("51ab12")))
+                .containsOnlyKeys("51ab12").containsEntry("51ab12", new PlaceDetails("en:Tokyo Tower", "Tokyo Tower"));
+        server.verify();
+    }
+
+    @Test
+    void fallsBackToTheOpenStreetMapNameWhenThePlaceHasNoName() {
+        server.expect(queryParam("id", "51ab34")).andRespond(withSuccess("""
+                {"features":[{"properties":{"feature_type":"details","datasource":{
+                  "sourcename":"openstreetmap","raw":{"name":"에펠탑"}
+                }}}]}
+                """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.placeDetails(Set.of("51ab34")))
+                .containsEntry("51ab34", new PlaceDetails("", "에펠탑"));
+        server.verify();
+    }
+
+    @Test
+    void keepsPlaceDetailsOptionalWhenPlaceDetailsFail() {
+        server.expect(queryParam("id", "51ab12")).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThat(client.placeDetails(Set.of("51ab12"))).isEmpty();
         server.verify();
     }
 
