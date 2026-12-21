@@ -2,7 +2,8 @@ import 'leaflet/dist/leaflet.css'
 import './assets/main.css'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import { RouterView } from 'vue-router'
+import App from './App.vue'
+import './auth/auth.css'
 import router from './router/index.js'
 
-createApp(RouterView).use(createPinia()).use(router).mount('#app')
+createApp(App).use(createPinia()).use(router).mount('#app')

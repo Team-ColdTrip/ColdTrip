@@ -40,6 +40,12 @@ class PlaceSearchTest {
     @MockitoBean
     private TourApiPlaceClient tourApi;
 
+    @MockitoBean(answers = org.mockito.Answers.RETURNS_DEEP_STUBS)
+    private com.ssafy.coldtrip.user.security.JwtTokenService tokens;
+
+    @MockitoBean
+    private tools.jackson.databind.ObjectMapper json;
+
     private MockMvc mvc;
 
     @BeforeEach
