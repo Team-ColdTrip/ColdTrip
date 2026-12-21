@@ -52,3 +52,27 @@ OAuth 콜백 주소와 로그인 시작 주소는 모두 `localhost:5173`을 사
 - 기본 프로필의 실제 회원 계획 조회·대안 적용·수정 저장·`FALLBACK` 경로를 브라우저와 DB에서 확인했다.
 - `ai-live`의 실제 임베딩·벡터 검색·모델 설명은 자동 테스트와 기존 이슈 기록으로 검증됐다. 이번 실행 환경에는 별도 `GMS_API_KEY`·`GMS_BASE_URL`이 없고, 외부 API로 합성 계획과 질문을 전송하는 데 대한 승인도 없어 브라우저에서 다시 실행하지 않았다.
 - 실제 Google OAuth는 계정 선택, 동의, 콜백, 로그인된 `/account` 복귀와 이후 회원 계획 저장·수정까지 한 브라우저 세션에서 확인했다.
+
+## 리뷰 반영 확인
+
+- 실내 체류 온도 미반영: `RouteCoach.vue`의 결과 영역에 실내 체류 온도는 계산에 반영되지 않으며 총 노출 시간이 같으면 온도 곡선이 같을 수 있다는 안내를 추가했다. `w11-source-fallback.png`에서 확인한다.
+- 개발용 예시 기준: `RouteCoach.vue`의 질문 폼 위에 체류 70분 기준이며 화면 입력이 질문에 반영되지 않는다는 안내와 저장 계획 이동 링크를 추가했다. 실제 저장 계획에서는 배지가 `내 저장 계획`으로 바뀌고 이 안내가 사라진다. `w11-fixture-notice.png`, `w11-owned-plan.png`에서 확인한다.
+
+## 재현 명령
+
+백엔드는 프로젝트 루트의 로컬 `.env`를 읽고 `backend`에서 실행한다.
+
+```powershell
+.\gradlew.bat check --offline
+.\gradlew.bat bootRun --offline
+```
+
+프론트엔드는 `frontend`에서 실행한다. OAuth를 확인할 때는 시작 주소와 승인된 콜백 주소 모두 `http://localhost:5173`을 사용한다.
+
+```powershell
+npm ci
+npm run lint
+npm run build
+node --test tests/*.test.js
+npm run dev -- --host 127.0.0.1
+```
