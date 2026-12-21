@@ -139,6 +139,10 @@ class TripTokenFlowTest {
         doAnswer(invocation -> updateRename(invocation.getArgument(0), invocation.getArgument(1),
                 invocation.getArgument(2), invocation.getArgument(3))).when(trips)
                 .rename(anyLong(), anyLong(), anyInt(), anyString());
+        doAnswer(invocation -> updateRoute(invocation.getArgument(0), invocation.getArgument(1),
+                invocation.getArgument(2), invocation.getArgument(3), invocation.getArgument(4),
+                invocation.getArgument(5))).when(trips)
+                .update(anyLong(), anyLong(), anyInt(), anyString(), anyString(), anyString());
         doAnswer(invocation -> remove(invocation.getArgument(0), invocation.getArgument(1),
                 invocation.getArgument(2))).when(trips).delete(anyLong(), anyLong(), anyInt());
     }
@@ -168,6 +172,34 @@ class TripTokenFlowTest {
 
         assertThat(stored.get(1)).isNull();
         assertThat(stored.get(2)).isNull();
+    }
+
+    @Test
+    void updatesTheOwnedRouteAndSnapshotOnlyWithTheCurrentVersion() throws Exception {
+        String token = tokenFor(2L);
+        mockMvc.perform(bearer(post(URL), token).contentType(APPLICATION_JSON).content(createBody("부산")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.id").value(1));
+        StoredTrip original = stored.get(1L);
+        String changedInput = INPUT.replace("\"stayMinutes\": 10", "\"stayMinutes\": 25");
+        String update = "{\"title\":\"부산 수정\",\"version\":0,\"request\":" + changedInput + "}";
+
+        mockMvc.perform(bearer(patch(URL + "/1"), token).contentType(APPLICATION_JSON).content(update))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.version").value(1))
+                .andExpect(jsonPath("$.data.title").value("부산 수정"))
+                .andExpect(jsonPath("$.data.request.route.itinerary.stops[0].stayMinutes").value(25));
+
+        StoredTrip changed = stored.get(1L);
+        assertThat(changed.snapshot().version()).isEqualTo(1);
+        assertThat(changed.snapshot().inputJson()).contains("\"stayMinutes\":25");
+        assertThat(changed.snapshot().resultJson()).isNotEqualTo(original.snapshot().resultJson());
+        mockMvc.perform(bearer(patch(URL + "/1"), token).contentType(APPLICATION_JSON).content(update))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ERR_OPTIMISTIC_LOCK_CONFLICT"));
+        assertThat(stored.get(1L)).isSameAs(changed);
+        mockMvc.perform(bearer(get(URL + "/1"), token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.version").value(1))
+                .andExpect(jsonPath("$.data.request.route.itinerary.stops[0].stayMinutes").value(25));
     }
 
     private void assertIsolatedList(String token, long expectedId) throws Exception {
@@ -210,6 +242,20 @@ class TripTokenFlowTest {
                 updated.set(1);
                 var old = saved.snapshot();
                 return new StoredTrip(owner, new TripSnapshot(id, title, old.inputJson(), old.resultJson(),
+                        version + 1, old.createdAt()));
+            }
+            return saved;
+        });
+        return updated.get();
+    }
+
+    private int updateRoute(long owner, long id, int version, String title, String input, String result) {
+        var updated = new AtomicInteger();
+        stored.computeIfPresent(id, (key, saved) -> {
+            if (saved.owner() == owner && saved.snapshot().version() == version) {
+                updated.set(1);
+                var old = saved.snapshot();
+                return new StoredTrip(owner, new TripSnapshot(id, title, input, result,
                         version + 1, old.createdAt()));
             }
             return saved;

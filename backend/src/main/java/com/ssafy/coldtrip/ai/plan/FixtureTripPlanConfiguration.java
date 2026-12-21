@@ -15,17 +15,14 @@ import com.ssafy.coldtrip.simulation.domain.TemperatureConditions;
 import com.ssafy.coldtrip.simulation.domain.TravelMode;
 import com.ssafy.coldtrip.simulation.dto.SimulationRequest;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class FixtureTripPlanConfiguration {
 
-    /** 실제 계획 저장소가 추가되면 같은 타입의 빈으로 이 개발용 fixture를 대체한다. */
     @Bean
-    @ConditionalOnMissingBean(TripPlanRepository.class)
-    public TripPlanRepository fixtureTripPlanRepository(
+    public FixtureTripPlanRepository fixtureTripPlanRepository(
             @Value("${coldtrip.route-coach.fixture.plan-id:9001}") long planId,
             @Value("${coldtrip.route-coach.fixture.owner-id:1}") long ownerId) {
         return new FixtureTripPlanRepository(busanFixture(planId, ownerId));

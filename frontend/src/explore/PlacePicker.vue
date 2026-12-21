@@ -45,12 +45,15 @@ function select(result) {
 </script>
 
 <template>
-    <div class="space-y-2">
-        <label :for="inputId" class="block text-sm font-semibold text-slate-800">{{ label }}</label>
-        <form class="flex gap-2" @submit.prevent="search">
+    <div class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+            <label :for="inputId" class="text-sm font-semibold text-slate-800">{{ label }}</label>
+            <slot name="action"/>
+        </div>
+        <form class="flex gap-3" @submit.prevent="search">
             <input :id="inputId" v-model="query" type="search" maxlength="120" autocomplete="off"
-                   placeholder="장소 이름 또는 주소" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2">
-            <button type="submit" class="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                   placeholder="장소 이름 또는 주소" class="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2">
+            <button type="submit" class="rounded-lg shrink-0 bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                     :disabled="Array.from(query.trim()).length < 2 || phase === 'loading'">검색</button>
         </form>
 
@@ -64,7 +67,7 @@ function select(result) {
 
         <ul v-if="places.length" class="max-h-60 divide-y overflow-y-auto rounded-lg border border-slate-200">
             <li v-for="result in places" :key="result.source + ':' + (result.placeId ?? result.externalId)">
-                <button type="button" class="block w-full px-3 py-2 text-left hover:bg-slate-50" @click="select(result)">
+                <button type="button" class="block w-full px-4 py-3 text-left [overflow-wrap:anywhere] hover:bg-slate-50" @click="select(result)">
                     <span class="block text-sm font-semibold">{{ result.title }}</span>
                     <span v-if="result.address && result.address !== result.title" class="block text-xs text-slate-600">
                         {{ result.address }}

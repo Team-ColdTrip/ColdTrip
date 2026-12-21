@@ -10,10 +10,13 @@ import java.util.List;
 
 import com.ssafy.coldtrip.ai.tool.AlternativePlaceMapper;
 import com.ssafy.coldtrip.ai.tool.SpotCandidate;
+import com.ssafy.coldtrip.trip.TripMapper;
+import com.ssafy.coldtrip.trip.TripSnapshot;
 import com.ssafy.coldtrip.user.domain.User;
 import com.ssafy.coldtrip.user.mapper.UserMapper;
 import com.ssafy.coldtrip.user.security.JwtTokenService;
 import jakarta.servlet.Filter;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +48,8 @@ class RouteCoachHttpTest {
     private UserMapper users;
     @MockitoBean
     private AlternativePlaceMapper places;
+    @MockitoBean
+    private TripMapper trips;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -89,6 +94,27 @@ class RouteCoachHttpTest {
                 .andExpect(jsonPath("$.data.sources").isEmpty())
                 .andExpect(jsonPath("$.data.inputType").value("FIXTURE"))
                 .andExpect(jsonPath("$.data.reason").isString());
+    }
+
+    @Test
+    void briefsTheMembersSavedPlanInsteadOfTheFixture() throws Exception {
+        var fixture = application.getBean(com.ssafy.coldtrip.ai.plan.FixtureTripPlanRepository.class);
+        String input = new tools.jackson.databind.ObjectMapper()
+                .writeValueAsString(fixture.findOwned(9001, 1).request());
+        when(trips.find(1, 7)).thenReturn(new TripSnapshot(
+                7, "내가 저장한 부산 여행", input, "{}", 4, LocalDateTime.of(2026, 12, 21, 10, 0)));
+
+        mockMvc.perform(bearer(post("/api/v1/plans/7/ai-briefings"), token(1))
+                        .contentType(APPLICATION_JSON)
+                        .content(BODY.replace("\"planVersion\":0", "\"planVersion\":4")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.inputType").value("PLAN"))
+                .andExpect(jsonPath("$.data.candidates[0].placeId").value(8))
+                .andExpect(jsonPath("$.data.comparison.before").isMap());
+        mockMvc.perform(bearer(post("/api/v1/plans/7/ai-briefings"), token(2))
+                        .contentType(APPLICATION_JSON)
+                        .content(BODY.replace("\"planVersion\":0", "\"planVersion\":4")))
+                .andExpect(status().isNotFound());
     }
 
     private String token(long id) {

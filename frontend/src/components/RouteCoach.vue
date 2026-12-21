@@ -9,6 +9,8 @@ const props = defineProps({
     replaceStopIndex: { type: Number, required: true },
     initialQuestion: { type: String, required: true },
     planRequest: { type: Object, default: null },
+    savedPlan: { type: Boolean, default: false },
+    planTitle: { type: String, default: '' },
     applyAlternative: { type: Function, required: true },
 })
 const { question, briefing, busy, error, ask, apply, cancel } = useRouteCoach({
@@ -26,7 +28,12 @@ const { question, briefing, busy, error, ask, apply, cancel } = useRouteCoach({
 const recommended = computed(() => briefing.value?.candidates?.[0] ?? null)
 const cityLabels = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카' }
 const cityLabel = computed(() => cityLabels[props.city] ?? props.city)
-const planBadge = computed(() => briefing.value?.inputType === 'PLAN' ? '내 여행 계획' : '개발용 고정 계획')
+const planBadge = computed(() => {
+    if (briefing.value?.inputType === 'PLAN' || props.savedPlan) {
+        return '내 저장 계획' + (props.planTitle ? ' · ' + props.planTitle : '') + ' · v' + props.planVersion
+    }
+    return '개발용 예시 · 체류 70분 기준'
+})
 const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
 function verdict(value) { return verdictLabels[value] ?? value ?? '확인 필요' }
 function temperature(report) {
@@ -49,6 +56,11 @@ function airportMargin(report) {
             <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{{ planBadge }}</span>
         </div>
 
+        <p v-if="!savedPlan && briefing?.inputType !== 'PLAN'" class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-950">
+            개발용 예시는 체류 70분 기준이에요. 위에서 체류 시간을 바꿔도 코치 질문에는 반영되지 않으며,
+            <RouterLink class="font-bold underline" to="/my-trips">저장한 일정을 불러와</RouterLink> 내 계획으로 물어봐 주세요.
+        </p>
+
         <form class="mt-5 flex flex-col gap-3 sm:flex-row" @submit.prevent="ask">
             <label class="flex-1 text-sm font-semibold text-slate-700" for="route-coach-question">
                 바꾸고 싶은 내용
@@ -70,6 +82,10 @@ function airportMargin(report) {
                 <span v-else class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">검증 완료</span>
             </div>
             <p class="mt-2 leading-relaxed text-slate-700">{{ briefing.reason }}</p>
+            <p v-if="briefing.status !== 'NO_CANDIDATES'" class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+                계산 범위 안내 · 실내 체류 온도는 아직 계산에 반영하지 않아요. 총 노출 시간이 같으면 온도 곡선이 같을 수 있으며,
+                이동 시간과 공항 여유는 다시 계산합니다.
+            </p>
 
             <div v-if="recommended" class="mt-4 overflow-x-auto">
                 <table class="w-full min-w-[32rem] text-left text-sm tabular-nums">
