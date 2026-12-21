@@ -25,9 +25,9 @@ const router = createRouter({
             component: () => import('../views/SimulatorView.vue'),
         },
         { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
-        placeholder('/hotplaces', '핫플레이스 · 현장 후기'),
-        placeholder('/places/:placeId', '장소 상세 · 후기'),
-        placeholder('/notices', '공지사항'),
+        { path: '/reviews', alias: '/hotplaces', name: 'reviews', component: () => import('../views/ReviewsView.vue') },
+        { path: '/places/:placeId', name: 'place-detail', component: () => import('../views/PlaceDetailView.vue') },
+        { path: '/notices', name: 'notices', component: () => import('../views/NoticesView.vue') },
         placeholder('/community', '공유게시판'),
     ],
 })

@@ -15,6 +15,8 @@ for (const fullPath of [
     '/explore?cityCode=BUSAN',
     '/simulator?planId=9001&version=2',
     '/my-trips?tripId=7',
+    '/reviews?city=도쿄',
+    '/places/tyo-haneda?city=도쿄',
 ]) {
     test('로그인 전 내부 여행 경로와 쿼리를 기억한다: ' + fullPath, () => {
         const storage = memoryStorage()
@@ -32,6 +34,9 @@ test('외부 주소나 허용하지 않은 경로는 로그인 후 복귀 대상
         '//evil.example/my-trips',
         '/account',
         '/my-trips/../../admin',
+        '/places/../../admin',
+        '/places/tyo-haneda/extra',
+        '//places/tyo-haneda',
     ]) {
         const storage = memoryStorage()
         storage.setItem('coldtrip.tripReturn', path)

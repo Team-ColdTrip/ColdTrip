@@ -1,0 +1,78 @@
+<script setup>
+import '../reviews/reviews.css'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { assessment, cities, places, types } from '../reviews/catalog.js'
+import ReviewIcon from '../reviews/ReviewIcon.vue'
+import { reviewsApi } from '../api/reviews.js'
+
+const route = useRoute()
+const router = useRouter()
+const summaries = ref([])
+const unavailable = ref(false)
+const loading = ref(false)
+const query = computed({ get: () => typeof route.query.q === 'string' ? route.query.q : '', set: value => filter('q', value) })
+const city = computed(() => cities.includes(route.query.city) ? route.query.city : '')
+const type = computed(() => Object.hasOwn(types, route.query.type ?? '') ? route.query.type : '')
+const warning = computed(() => route.query.warning === '1')
+const summary = (id) => summaries.value.find(item => item.placeId === id)
+const results = computed(() => places.filter(place => {
+    const text = [place.name, place.city, place.address, types[place.type], place.exampleReview, summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
+    return (!city.value || place.city === city.value) && (!type.value || place.type === type.value)
+        && (!warning.value || place.warning) && query.value.toLocaleLowerCase().trim().split(/\s+/).every(word => text.includes(word.replace(/^#/, '')))
+}))
+function filter(key, value) { router.replace({ query: { ...route.query, [key]: value || undefined } }) }
+function reset() { router.replace({ query: {} }) }
+async function load() {
+    loading.value = true
+    unavailable.value = false
+    try { summaries.value = await reviewsApi.summaries() }
+    catch { unavailable.value = true }
+    finally { loading.value = false }
+}
+onMounted(load)
+</script>
+
+<template>
+    <main class="reviews-page">
+        <div class="reviews-heading">
+            <div><h1>장소 찾기 · 현장 후기</h1><p>가려는 병원, 숙소 냉장고, 공항 검색대를 검색하고 AI 평가와 실제 여행자 후기를 확인해 보세요.</p></div>
+            <RouterLink to="/explore" class="reviews-primary">내 여행 안전 체크하기</RouterLink>
+        </div>
+        <section class="reviews-filters" aria-label="장소 검색 및 필터">
+            <div class="reviews-search-row">
+                <label class="reviews-search"><ReviewIcon name="search" /><input v-model="query" type="search" aria-label="장소 검색" placeholder="병원 이름, 호텔명, 공항, 도시 또는 #보냉백 같은 키워드로 검색해 보세요"></label>
+                <span class="reviews-count" role="status">검색 결과 <strong>{{ results.length }}곳</strong></span>
+            </div>
+            <div class="reviews-filter-row">
+                <div class="reviews-cities" role="group" aria-label="도시">
+                    <button :aria-pressed="!city" :class="{ selected: !city }" @click="filter('city', '')">전체 도시</button>
+                    <button v-for="item in cities" :key="item" :aria-pressed="city === item" :class="{ selected: city === item }" @click="filter('city', item)">{{ item }}</button>
+                </div>
+                <div class="reviews-types" role="group" aria-label="장소 유형">
+                    <button :aria-pressed="!type" :class="{ selected: !type }" @click="filter('type', '')">전체 장소</button>
+                    <button v-for="(label, key) in types" :key="key" :aria-pressed="type === key" :class="{ selected: type === key }" @click="filter('type', key)"><ReviewIcon :name="key" />{{ label }}</button>
+                    <button :aria-pressed="warning" :class="{ 'warning-selected': warning }" @click="filter('warning', warning ? '' : '1')"><ReviewIcon name="warning" />주의 제보 있음</button>
+                </div>
+            </div>
+        </section>
+        <div v-if="unavailable" class="reviews-notice" role="status">실시간 후기 연결이 원활하지 않아 예시 장소를 보여드려요. <button @click="load">다시 시도</button></div>
+        <p v-if="loading" class="reviews-loading" role="status">최신 후기를 확인하고 있어요…</p>
+        <section v-if="results.length" class="reviews-grid" aria-label="장소 검색 결과">
+            <RouterLink v-for="place in results" :key="place.id" :to="{ path: `/places/${place.id}`, query: route.query }" class="review-place-card">
+                <div class="review-place-image">
+                    <img :src="`/images/reviews/${place.type}.jpg`" :alt="`${place.name} 장소 사진`" loading="lazy">
+                    <div class="review-place-badges"><span>{{ place.city }} · {{ types[place.type] }}</span><span v-if="place.warning" class="review-warning"><ReviewIcon name="warning" />주의 확인</span></div>
+                </div>
+                <div class="review-place-body">
+                    <h2>{{ place.name }}</h2><p class="review-address"><ReviewIcon />{{ place.address }}</p>
+                    <div class="review-assessment"><strong><ReviewIcon name="spark" />AI 요약 · {{ assessment(place)[0] }}</strong><p>{{ assessment(place)[1] }}</p></div>
+                    <blockquote v-if="summary(place.id)?.latestContent || place.exampleReview">“{{ summary(place.id)?.latestContent || place.exampleReview }}”</blockquote>
+                    <div class="review-card-footer"><span><ReviewIcon name="chat" />여행자 후기 {{ (summary(place.id)?.count ?? 0) + (place.exampleReview ? 1 : 0) }}건</span><strong>상세 · 후기 보기 <ReviewIcon name="arrow" /></strong></div>
+                </div>
+            </RouterLink>
+        </section>
+        <section v-else class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
+        <footer class="reviews-disclaimer">ColdTrip 프로토타입 · 화면의 기온, 환율, 처방·세관 안내, 후기는 시연용 가상 데이터를 포함합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
+    </main>
+</template>
