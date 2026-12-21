@@ -42,7 +42,7 @@ const STEPS = [
     },
     {
         id: 'check',
-        tone: 'border-[#0D9488] bg-[#CCFBF1] text-[#0F766E]',
+        tone: 'border-[#0F766E] bg-[#CCFBF1] text-[#0F766E]',
         labelClass: 'text-[#0F766E]',
         title: '얼거나 상하는 구간 즉시 확인',
         label: '온도 구간 점검',
@@ -54,7 +54,7 @@ const STEPS = [
     },
     {
         id: 'recheck',
-        tone: 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]',
+        tone: 'border-[#92400E] bg-[#FEF3C7] text-[#92400E]',
         labelClass: 'text-[#92400E]',
         title: '일정 저장 및 날씨·규정 변동 알림',
         label: '출발 전 재확인',
@@ -106,7 +106,7 @@ const STEPS = [
                             <span>지참 출국 · 현지 수령 모두 지원</span>
                         </span>
                         <span class="inline-flex items-center gap-1.5">
-                            <svg class="h-4 w-4 text-[#0369A1]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="h-4 w-4 text-[#0F4C81]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z" />
                                 <path d="M12 10v6" />
                             </svg>
@@ -174,7 +174,7 @@ const STEPS = [
                                     </svg>
                                     {{ city.name }}
                                 </span>
-                                <span class="text-[12px] font-semibold text-slate-500">{{ city.region }}</span>
+                                <span class="text-[12px] font-semibold text-slate-600">{{ city.region }}</span>
                             </div>
                             <p class="mt-1.5 text-[12px] leading-relaxed text-slate-600">{{ city.tip }}</p>
                         </div>
@@ -190,3 +190,4 @@ const STEPS = [
         </section>
     </main>
 </template>
+
