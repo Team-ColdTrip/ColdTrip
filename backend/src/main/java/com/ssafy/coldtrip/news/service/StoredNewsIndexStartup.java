@@ -3,23 +3,28 @@ package com.ssafy.coldtrip.news.service;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 
+import com.ssafy.coldtrip.news.mapper.NewsMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** 재기동 직후 DB 원문을 복원하되 외부 임베딩 대기가 서버 준비를 막지 않게 한다. */
+/** 재기동 직후 빈 뉴스 저장소를 채우고 DB 원문의 색인을 백그라운드에서 복원한다. */
 @Component
 public class StoredNewsIndexStartup {
     private static final Logger log = LoggerFactory.getLogger(StoredNewsIndexStartup.class);
     private final StoredNewsIndexer indexer;
+    private final NewsCollector collector;
+    private final NewsMapper news;
     private final Executor executor;
 
-    public StoredNewsIndexStartup(StoredNewsIndexer indexer,
+    public StoredNewsIndexStartup(StoredNewsIndexer indexer, NewsCollector collector, NewsMapper news,
             @Qualifier("newsIndexRestoreExecutor") Executor executor) {
         this.indexer = indexer;
+        this.collector = collector;
+        this.news = news;
         this.executor = executor;
     }
 
@@ -28,12 +33,19 @@ public class StoredNewsIndexStartup {
         try {
             executor.execute(this::restoreStoredNews);
         } catch (RejectedExecutionException exception) {
-            log.warn("Stored news index restore was not scheduled: executor is unavailable.");
+            log.warn("Stored news startup work was not scheduled: executor is unavailable.");
         }
     }
 
     private void restoreStoredNews() {
         try {
+            if (news.count() == 0) {
+                log.info("Stored news is empty; collecting approved feeds for initial content.");
+                NewsCollector.CollectionSummary collected = collector.collect();
+                log.info("Initial travel news collection: stored={}, failedSources={}, indexFailed={}",
+                        collected.totalStored(), collected.failedSources().size(), collected.indexFailed());
+                return;
+            }
             StoredNewsIndexer.IndexSummary summary = indexer.indexStored();
             if (summary.attempted()) {
                 log.info("Stored news index restore: indexed={}, failed={}",
@@ -42,8 +54,8 @@ public class StoredNewsIndexStartup {
                 log.info("Stored news index restore skipped: no vector indexer is active.");
             }
         } catch (RuntimeException exception) {
-            // 원문 조회가 실패해도 서버는 준비 상태를 유지하고 다음 수집·재기동에서 다시 시도한다.
-            log.warn("Stored news index restore failed: {}", exception.getClass().getSimpleName());
+            // 수집·조회 오류가 발생하면 기록하고 서버는 준비 상태를 유지한다.
+            log.warn("Stored news startup work failed: {}", exception.getClass().getSimpleName());
         }
     }
 }

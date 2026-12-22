@@ -20,7 +20,7 @@
 1. **로그인 (`/login`)**: 회원가입·로그인 및 기본 보냉 장비 설정
 2. **장소 탐색·동선 설계 (`/explore`)**: 도시 선택 → 숙소·수령 거점·관광지 검색 및 방문 순서·체류시간 편집
 3. **콜드체인 시뮬레이션 (`/simulator`)**: 수령 시점(`11:00` / `13:30` / `16:00`)·보냉 장비·수량 전환 → 변질·마감 판정 및 Spring AI 해결 브리핑 확인 → 확정 저장
-4. **내 안전 일정함 (`/my-trips`)**: 확정된 불변 스냅샷 조회, 재조회 시 기온·환율 변동(`Stale`) 여부 확인, 수정·삭제
+4. **내 콜드트립 일정함 (`/my-trips`)**: 확정된 불변 스냅샷 조회, 재조회 시 기온·환율 변동(`Stale`) 여부 확인, 수정·삭제
 
 ---
 
@@ -227,7 +227,7 @@ Mock 클라이언트와 지연 작업으로 검증합니다.
 - 허용 출처는 GOV.UK Foreign Travel Advice Atom 피드 `https://www.gov.uk/foreign-travel-advice.atom` 하나이며 갱신 주기는 6시간, 기준 시간대는 UTC입니다. 사용자가 입력한 URL은 수집하지 않습니다.
 - `NewsCollector.scheduledCollect()`는 매일 6시간 간격 스케줄러와 수동 검증이 함께 호출합니다. 출처 하나가 실패해도 다른 출처 수집은 계속합니다.
 - 원문 URL은 fragment와 `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `source`만 제거하고 기사 식별 쿼리는 유지합니다. DB의 `url` 유니크 키와 `INSERT ... ON DUPLICATE KEY UPDATE`로 동시 중복과 재실행을 처리합니다.
-- 저장 직후 `ai-live` 프로필에서는 `travel-news:{id}` 안정 ID로 W11 `SimpleVectorStore`에 색인합니다. 임베딩이 실패해도 DB 원문은 남고, 다음 `indexStored()` 호출과 재기동 시 전체 DB 행을 다시 색인해 회복합니다.
+- 저장 직후 `ai-live` 프로필에서는 `travel-news:{id}` 안정 ID로 W11 `SimpleVectorStore`에 색인합니다. 임베딩이 실패해도 DB 원문은 남고, 다음 `indexStored()` 호출과 재기동 시 전체 DB 행을 다시 색인해 회복합니다. 앱 기동 시 `travel_news`가 비어 있으면 전용 백그라운드 실행기에서 승인된 피드를 즉시 수집하고, 데이터가 있으면 기존 색인 복원만 수행합니다. 외부 수집 실패는 서버 준비를 막지 않습니다.
 - 재기동 시 색인 복원은 `news-index-restore` 전용 백그라운드 실행기에서 한 건씩 진행합니다. 외부 임베딩 호출이 느려도 서버 준비와 뉴스 원문 API는 먼저 응답하며, 애플리케이션 종료 시 실행기를 정리합니다.
 - 조회 API는 `GET /api/v1/news?cityCode=BUSAN&limit=5`이며 Bearer 인증이 필요합니다. `cityCode`는 지정 도시와 공통(`city_code IS NULL`) 뉴스를 최신 발행 순서로 반환하고 `limit`은 1~20입니다.
 - `/explore`의 뉴스 목록은 도시 필터, 제목, 매체, 발행일, 수집 시각, 원문 링크와 빈 상태를 표시합니다.
