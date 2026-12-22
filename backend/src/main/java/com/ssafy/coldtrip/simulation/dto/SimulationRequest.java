@@ -30,10 +30,14 @@ public record SimulationRequest(City cityCode, TravelMode mode, LocalDateTime de
 
     /** 필수값과 시각 순서를 확인한 뒤 외부 데이터를 조회한다. */
     public SimulationRequest {
-        if (cityCode == null || mode == null || departureAt == null || schedule == null || flightAt == null
+        // 기존 저장본은 세 항공 필드를 모두 갖는다. 일반 동선은 세 필드를 함께 비운다.
+        boolean ground = schedule == null && flightAt == null && flightToHomeMinutes == 0;
+        boolean validFlight = schedule != null && flightAt != null && departureAt != null
+                && departureAt.isBefore(flightAt) && schedule.checkInDeadline().isBefore(flightAt)
+                && flightToHomeMinutes > 0;
+        if (cityCode == null || mode == null || departureAt == null || (!ground && !validFlight)
                 || conditions == null || purchases == null || route == null
-                || !departureAt.isBefore(flightAt) || !schedule.checkInDeadline().isBefore(flightAt)
-                || flightToHomeMinutes <= 0 || carriedMinutes < 0
+                || carriedMinutes < 0
                 || (mode == TravelMode.PICKUP_RETURN && carriedMinutes != 0)) {
             throw new IllegalArgumentException("여정의 필수값과 항공편 시각을 확인하세요.");
         }

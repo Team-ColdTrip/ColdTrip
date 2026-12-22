@@ -12,8 +12,10 @@ function formatTemperatureRange(result) {
     return result.minTempC.toFixed(1) + ' ~ ' + result.maxTempC.toFixed(1) + ' °C'
 }
 
-function formatAirportMargin(result) {
-    return result.airportMarginMin + '분'
+
+function duration(result) {
+    const minutes = result.samples?.at(-1)?.elapsedMinutes
+    return Number.isFinite(minutes) ? minutes + '분' : '—'
 }
 
 function formatPresence(isPresent) {
@@ -30,7 +32,7 @@ export function buildComparisonRows(before, after) {
     return [
         { label: '종합 판정', before: before ? formatVerdict(before) : null, after: formatVerdict(after) },
         { label: '온도 범위', before: before ? formatTemperatureRange(before) : null, after: formatTemperatureRange(after) },
-        { label: '공항 여유', before: before ? formatAirportMargin(before) : null, after: formatAirportMargin(after) },
+        { label: '약 휴대 시간', before: before ? duration(before) : null, after: duration(after) },
         { label: '동결 위험', before: before ? formatPresence(before.freezeRisk) : null, after: formatPresence(after.freezeRisk) },
         { label: '상한 초과', before: before ? formatPresence(before.heatRisk) : null, after: formatPresence(after.heatRisk) },
         { label: '면세 기준', before: before ? formatCustoms(before) : null, after: formatCustoms(after) },

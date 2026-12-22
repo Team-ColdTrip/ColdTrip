@@ -32,6 +32,12 @@ const hasPersonalization = computed(() => Boolean(
 ))
 const { advice, busy, error, answers, asking, answerError, load, ask, reset } =
     useReportAdvice(() => (hasPersonalization.value ? props.context : null))
+const includesFlight = computed(() => Boolean(props.context?.plan?.schedule))
+const prompts = computed(() => [
+    '이 동선에서 가장 먼저 바꿀 점은?',
+    '도착 후 무엇을 확인해야 하나요?',
+    includesFlight.value ? '비행 전 어떤 준비가 필요한가요?' : '이동이 길어지면 무엇을 점검하나요?',
+])
 const question = ref('')
 const reviewWarnings = ref([])
 const advisories = ref([])
@@ -67,7 +73,7 @@ const diagnosisText = computed(() => {
     if (error.value) return 'AI 진단을 불러오지 못했어요.'
     return 'AI 진단을 준비하고 있어요…'
 })
-const diagnosisBadge = computed(() => advice.value ? (advice.value.status === 'OK' ? 'AI 진단' : '대체 문구') : 'AI 진단')
+const diagnosisBadge = computed(() => advice.value ? (advice.value.status === 'OK' ? 'AI 한 줄 요약' : '계산 요약') : '여정 요약')
 const gearOptions = computed(() => advice.value?.gear?.options ?? [])
 const actions = computed(() => advice.value?.actions ?? [])
 const checklist = computed(() => advice.value?.checklist ?? [])
@@ -87,8 +93,6 @@ const factMetrics = computed(() => {
         totalMinutes,
         above8Minutes,
         freezeMinutes,
-        safeMinutes: Math.max(0, totalMinutes - above8Minutes - freezeMinutes),
-        airportMarginMin: metrics?.airportMarginMin ?? props.report?.airportMarginMin ?? 0,
         customsCompliant: metrics?.customsCompliant ?? props.report?.customsCompliant,
     }
 })
@@ -109,10 +113,11 @@ const placeSearchCenter = computed(() => {
 const aiDataItems = computed(() => [
     `여행지 · ${cityName.value}`,
     `예상 약 온도 · ${tempRange.value}`,
-    `볼냉 장비 · ${coolerName.value}`,
-    `안전 보관 여유 · ${formatMinutes(factMetrics.value.safeMinutes)}`,
-    `공항 수속 여유 · ${formatMinutes(factMetrics.value.airportMarginMin)}`,
+    `보냉 장비 · ${coolerName.value}`,
+    `약 휴대 시간 · ${formatMinutes(factMetrics.value.totalMinutes)}`,
 ])
+const answerIndex = ref(0)
+watch(answers, () => { answerIndex.value = 0 })
 const aiSourceCount = computed(() => advice.value?.sources?.length ?? 0)
 function canApply(action) {
     if (!props.editable) return false
@@ -270,8 +275,8 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                     <p v-if="currentGear" class="mt-2 text-xs text-slate-600">{{ currentGear.prosCons }}</p>
                 </section>
 
-                <section aria-label="온도 곡선과 공항 수속">
-                    <AirportDeadlineNotice :report="report" />
+                <section aria-label="약 휴대 구간 온도 곡선">
+                    <AirportDeadlineNotice v-if="includesFlight" :report="report" />
                     <p v-if="customCooling" class="mb-2 text-sm text-slate-600">
                         냉매 계산 조건 · {{ customCooling.packMinutes }}분 · {{ customCooling.packC }}°C
                     </p>
@@ -281,22 +286,22 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                 <section aria-labelledby="report-scenario-title">
                     <h3 id="report-scenario-title" class="text-lg font-bold">만약에?</h3>
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <button type="button" :disabled="!editable" :aria-pressed="currentModifiers.flightDelayHours === 2"
+                        <button v-if="includesFlight" type="button" :disabled="!editable" :aria-pressed="currentModifiers.flightDelayHours === 2"
                                 class="rounded-full border px-3 py-2 text-sm font-semibold" :class="currentModifiers.flightDelayHours === 2 ? 'border-[#0F4C81] bg-[#EFF6FF] text-[#0F4C81]' : 'border-slate-300 bg-white'"
                                 @click="toggleScenario('flightDelayHours', 2)">비행기 2시간 연착 시</button>
                         <button type="button" :disabled="!editable" :aria-pressed="currentModifiers.heatwaveDeltaC === 5"
                                 class="rounded-full border px-3 py-2 text-sm font-semibold" :class="currentModifiers.heatwaveDeltaC === 5 ? 'border-[#92400E] bg-[#FEF3C7] text-[#92400E]' : 'border-slate-300 bg-white'"
                                 @click="toggleScenario('heatwaveDeltaC', 5)">날씨가 5℃ 더 더울 시</button>
-                        <button type="button" :disabled="!editable" :aria-pressed="currentModifiers.securityDelayMinutes === 40"
+                        <button v-if="includesFlight" type="button" :disabled="!editable" :aria-pressed="currentModifiers.securityDelayMinutes === 40"
                                 class="rounded-full border px-3 py-2 text-sm font-semibold" :class="currentModifiers.securityDelayMinutes === 40 ? 'border-[#92400E] bg-[#FEF3C7] text-[#92400E]' : 'border-slate-300 bg-white'"
                                 @click="toggleScenario('securityDelayMinutes', 40)">보안검색 40분 대기 시</button>
                     </div>
                 </section>
 
                 <dl class="report-facts">
-                    <div><dt>안전 보관 여유 시간</dt><dd>{{ formatMinutes(factMetrics.safeMinutes) }}</dd></div>
-                    <div><dt>공항 수속 여유</dt><dd>{{ formatMinutes(factMetrics.airportMarginMin) }}</dd></div>
-                    <div><dt>반입 수량·면세 기준</dt><dd>{{ factMetrics.customsCompliant === false ? '재확인 필요' : '현재 조건 충족' }}</dd></div>
+                    <div><dt>약 휴대 시간</dt><dd>{{ formatMinutes(factMetrics.totalMinutes) }}</dd></div>
+                    <div><dt>계산 범위</dt><dd>{{ includesFlight ? '항공편과 귀가 포함' : '도착지까지' }}</dd></div>
+                    <div v-if="includesFlight"><dt>면세 기준</dt><dd>{{ factMetrics.customsCompliant === false ? '재확인 필요' : '현재 조건 충족' }}</dd></div>
                 </dl>
 
                 <section aria-labelledby="report-timeline-title">
@@ -336,8 +341,10 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                             {{ advice.status === 'OK' ? 'AI 생성' : '대체 문구' }}
                         </span>
                     </div>
-                    <p v-if="!actions.length" class="mt-2 text-sm text-slate-600">지금 조건은 안전해요. 아래 체크리스트만 확인해 주세요.</p>
-                    <ul v-else class="mt-3 space-y-2">
+                    <p v-if="busy" role="status" class="mt-3 text-sm">동선과 보냉 조건을 살펴보고 있어요…</p>
+                    <p v-else-if="advice?.guide" class="mt-3 text-sm leading-6 text-slate-800" aria-live="polite">{{ advice.guide }}</p>
+                    <p v-else class="mt-3 text-sm text-slate-600">AI 맞춤 안내가 없어 계산 결과와 준비 사항을 표시해요.</p>
+                    <ul v-if="actions.length" class="mt-3 space-y-2">
                         <li v-for="action in actions" :key="action.id">
                             <button type="button" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-bold text-[#0F4C81] disabled:opacity-50"
                                     :disabled="!canApply(action)" @click="applyAction(action)">{{ actionLabel(action) }}</button>
@@ -361,7 +368,7 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                                 <span :class="item.urgent ? 'font-semibold text-[#92400E]' : 'text-slate-700'">{{ item.text }}</span>
                             </li>
                         </ul>
-                        <p v-else class="mt-2 text-sm text-slate-600">체크리스트를 불러오는 중이에요.</p>
+                        <p v-else class="mt-2 text-sm text-slate-600">{{ busy ? '체크리스트를 불러오는 중이에요.' : '다시 평가를 눌러 준비 사항을 확인해 주세요.' }}</p>
                     </div>
                 </section>
 
@@ -390,14 +397,14 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                 <section v-if="hasPersonalization" class="rounded-xl border border-slate-200 p-4" aria-labelledby="report-qna-title">
                     <h3 id="report-qna-title" class="text-lg font-bold">궁금한 점 AI에게 물어보기</h3>
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <button v-for="preset in ['위탁 수하물에 부쳐도 되나요?', '호텔 냉장고 주의할 점', '검색대 아이스팩 통과 팁']" :key="preset"
+                        <button v-for="preset in prompts" :key="preset"
                                 type="button" class="rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#0F4C81]" :disabled="asking" @click="askPreset(preset)">{{ preset }}</button>
                     </div>
                     <p class="mt-2 text-xs leading-relaxed text-slate-600">현재 리포트의 Java 계산 결과와 공식 출처를 사용해 답변합니다.</p>
                     <form class="report-question-form" @submit.prevent="submitQuestion">
                         <label for="report-question">질문 내용</label>
                         <textarea id="report-question" v-model="question" maxlength="300" rows="3" :disabled="asking"
-                                  placeholder="예를 들어 위탁 수하물로 부쳐도 되는지 물어보세요"
+                                  placeholder="예: 숙소에 도착하면 어떤 점을 확인해야 할까요?"
                                   @keydown.ctrl.enter.prevent="submitQuestion" @keydown.meta.enter.prevent="submitQuestion"></textarea>
                         <div class="report-question-actions">
                             <span>{{ question.length }} / 300자</span>
@@ -406,12 +413,18 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                         </div>
                     </form>
                     <p v-if="answerError" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ answerError }}</p>
-                    <ul v-if="answers.length" class="mt-3 space-y-3">
-                        <li v-for="(item, index) in answers" :key="index" class="rounded-xl bg-slate-50 p-3 text-sm">
+                    <nav v-if="answers.length > 1" class="mt-4 flex items-center justify-between text-sm" aria-label="답변 기록">
+                        <button type="button" class="disabled:opacity-40" :disabled="!answerIndex" @click="answerIndex--">← 다음 답변</button>
+                        <span>{{ answerIndex + 1 }} / {{ answers.length }}</span>
+                        <button type="button" class="disabled:opacity-40" :disabled="answerIndex >= answers.length - 1" @click="answerIndex++">이전 답변 →</button>
+                    </nav>
+                    <ul v-if="answers.length" class="mt-3" aria-live="polite">
+                        <li v-for="item in answers.slice(answerIndex, answerIndex + 1)" :key="item.question" class="rounded-xl border border-blue-100 bg-slate-50 p-4 text-sm leading-6 shadow-sm">
                             <p class="font-bold text-slate-900">Q. {{ item.question }}</p>
                             <p class="mt-1 text-slate-700">
                                 <span class="mr-2 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-xs font-bold text-[#0F4C81]">{{ item.status === 'OK' ? 'AI 답변' : '대체 문구' }}</span>{{ item.answer }}
                             </p>
+                            <a v-for="source in item.sources" :key="source.id" :href="source.url" target="_blank" rel="noreferrer" class="mt-2 block text-xs underline">{{ source.title }} · {{ source.verifiedOn }}</a>
                         </li>
                     </ul>
                 </section>
@@ -444,6 +457,6 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
 .report-stay-controls, .report-order-controls { display: flex; flex-wrap: wrap; gap: 6px; }
 .report-stay-controls button, .report-order-controls button { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 700; }
 .report-order-controls button:disabled { opacity: .4; }
-@media (min-width: 640px) { .report-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .report-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 @media (min-width: 1024px) { .report-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
 </style>

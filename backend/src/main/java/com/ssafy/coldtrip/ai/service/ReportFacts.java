@@ -5,4 +5,5 @@ public record ReportFacts(String cityCode, String cityName, String mode, String 
                           boolean opened, int quantity, String cooler, String coolerName, String verdict,
                           double minTempC, double maxTempC, long airportMarginMin, boolean freezeRisk,
                           boolean heatRisk, boolean customsApplicable, boolean customsCompliant,
-                          boolean degradedMode, int totalMinutes, int above8Minutes, int freezeMinutes) { }
+                          boolean degradedMode, int totalMinutes, int above8Minutes, int freezeMinutes,
+                          boolean includesFlight, int stopCount) { }

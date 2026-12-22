@@ -89,3 +89,14 @@ test('장소 좌표는 유한한 위도와 경도 범위 안에서만 선택할 
         assert.equal(hasCoordinates(point), false)
     }
 })
+
+test('기본 구간은 항공 시각과 연착을 제외하고 기존 일정은 유지한다', () => {
+    setActivePinia(createPinia())
+    assert.equal(useExplorePlan().plan.includeFlight, false)
+    const ground = { ...plan, includeFlight: false, flightAt: '', modifiers: { flightDelayHours: 2 } }
+    assert.equal(validateStep(4, ground), '')
+    assert.equal(simulationRequest(ground).schedule, null)
+    assert.equal(simulationRequest(ground).flightToHomeMinutes, 0)
+    assert.equal(simulationRequest(ground).modifiers.flightDelayHours, 0)
+    assert.equal(simulationRequest(plan).flightAt, plan.flightAt)
+})

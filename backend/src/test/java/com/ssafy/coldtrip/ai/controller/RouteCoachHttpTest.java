@@ -91,7 +91,9 @@ class RouteCoachHttpTest {
                 .andExpect(jsonPath("$.data.candidates[0].placeId").value(8))
                 .andExpect(jsonPath("$.data.comparison.before.verdict").isString())
                 .andExpect(jsonPath("$.data.comparison.verdict").isString())
-                .andExpect(jsonPath("$.data.sources").isEmpty())
+                .andExpect(jsonPath("$.data.sources.length()").value(1))
+                .andExpect(jsonPath("$.data.sources[0].id").value("nhs-sps-medicine-transport"))
+                .andExpect(jsonPath("$.data.sources[0].region").value("GLOBAL"))
                 .andExpect(jsonPath("$.data.inputType").value("FIXTURE"))
                 .andExpect(jsonPath("$.data.reason").isString());
     }

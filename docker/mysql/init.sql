@@ -201,3 +201,10 @@ VALUES
     ('REVIEW_PRESET', 'pus-haeundae-hotel', 'BUSAN', '해운대 오션 프론트 호텔', 'HOTEL', 'REVIEW_ONLY', '부산광역시 해운대구 해운대해변로', 35.16, 129.06),
     ('REVIEW_PRESET', 'pus-haeundae-beach', 'BUSAN', '해운대 · 동백섬 해안 산책로', 'ATTRACTION', 'REVIEW_ONLY', '부산광역시 해운대구 동백로', 35.16, 129.06)
 ON DUPLICATE KEY UPDATE category = VALUES(category);
+
+CREATE TABLE IF NOT EXISTS place_review_summary (
+    spot_id BIGINT UNSIGNED PRIMARY KEY,
+    revision CHAR(64) NOT NULL,
+    summary VARCHAR(300) NOT NULL,
+    FOREIGN KEY (spot_id) REFERENCES spot(id) ON DELETE CASCADE
+);

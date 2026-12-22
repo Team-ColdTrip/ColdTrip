@@ -1,8 +1,8 @@
 <script setup>
 import '../reviews/reviews.css'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { assessment, cities, types } from '../reviews/catalog.js'
+import { cities, types, exampleFor } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 import { reviewsApi } from '../api/reviews.js'
@@ -82,12 +82,21 @@ async function load() {
             address: row.address ?? '주소 정보 없음',
             warning: Boolean(row.warning),
             count: Number(row.count) || 0,
+            aiSummary: row.aiSummary,
+            example: exampleFor(row.placeId),
             latestContent: row.latestContent ?? '',
         }))
     } catch { unavailable.value = true }
     finally { loading.value = false }
 }
-onMounted(load)
+let refreshTimer
+onMounted(() => {
+    void load()
+    refreshTimer = setInterval(() => {
+        if (!document.hidden && !loading.value && !placeDialogOpen.value) void load()
+    }, 65000)
+})
+onUnmounted(() => clearInterval(refreshTimer))
 </script>
 
 <template>
@@ -118,8 +127,8 @@ onMounted(load)
                 </div>
             </div>
         </section>
-        <div v-if="unavailable" class="reviews-notice" role="status">실시간 후기 연결이 원활하지 않아 장소 안내만 보여드려요. <button @click="load">다시 시도</button></div>
-        <p v-if="loading" class="reviews-loading" role="status">최신 후기를 확인하고 있어요…</p>
+        <div v-if="unavailable" class="reviews-notice" role="status">장소와 후기를 불러오지 못했어요. <button @click="load">다시 시도</button></div>
+        <p v-if="loading && !placeRows.length" class="reviews-loading" role="status">최신 후기를 확인하고 있어요…</p>
         <section v-if="results.length" class="reviews-grid" aria-label="장소 검색 결과">
             <RouterLink v-for="(place, index) in results" :key="place.id" :to="{ path: `/places/${place.id}`, query: route.query }" class="review-place-card">
                 <div class="review-place-image">
@@ -129,14 +138,16 @@ onMounted(load)
                 </div>
                 <div class="review-place-body">
                     <h2>{{ place.name }}</h2><p class="review-address"><ReviewIcon />{{ place.address }}</p>
-                    <div class="review-assessment"><strong><ReviewIcon name="spark" />장소 안내 · {{ assessment(place)[0] }}</strong><p>{{ assessment(place)[1] }}</p></div>
+                    <div v-if="place.aiSummary" class="review-assessment"><strong><ReviewIcon name="spark" />AI 후기 요약 · 최근 최대 5건</strong><p>{{ place.aiSummary }}</p></div>
+                    <div v-else-if="!place.count && !place.example" class="review-assessment"><strong>첫 후기를 남겨 주세요</strong><p>방문할 때 확인한 점을 공유해 주세요.</p></div>
                     <blockquote v-if="place.latestContent">“{{ place.latestContent }}”</blockquote>
+                    <blockquote v-else-if="place.example">예시 후기 · {{ place.example }}</blockquote>
                     <div class="review-card-footer"><span><ReviewIcon name="chat" />여행자 후기 {{ reviewCount(place) }}건</span><strong>상세 · 후기 보기 <ReviewIcon name="arrow" /></strong></div>
                 </div>
             </RouterLink>
         </section>
-        <section v-else class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
-        <footer class="reviews-disclaimer">장소 안내는 대표 장소를 바탕으로 한 참고 정보이며, 실제 후기는 회원이 등록한 내용만 표시합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
+        <section v-else-if="!loading && !unavailable" class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
+        <footer class="reviews-disclaimer">장소 안내는 대표 장소를 바탕으로 한 참고 정보이며, 예시 후기는 회원 후기 수와 AI 요약에서 제외합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
     <PlaceAddDialog :open="placeDialogOpen" :city-code="dialogCity" :allow-city-select="true" @close="placeDialogOpen = false" @add="addReviewPlace" />
     </main>
 </template>

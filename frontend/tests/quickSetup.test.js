@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseQuickSetup, quickSetupSteps } from '../src/explore/quickSetup.js'
+import { parseQuickSetup, quickSetupSteps, mergeTurn, nextQuestion, describeTrip } from '../src/explore/quickSetup.js'
 
 const catalog = {
     cityCatalog: { TOKYO: '도쿄', PARIS: '파리' },
@@ -67,4 +67,51 @@ test('모델에서 추출한 시각과 한글 수량, 미개봉 상태를 보존
     assert.equal(result.quantity, 2)
     assert.equal(result.time, '10:00')
     assert.equal(result.opened, false)
+})
+
+test('단답을 누적하고 미개봉과 수량 수정을 보존한다', () => {
+    const turn = (p, text, ai) => mergeTurn(p, parseQuickSetup(text, catalog, ai), text)
+    let p = turn(null, '미개봉 마운자로 3개 지참')
+    assert.match(nextQuestion(p), /도시/)
+    p = turn(p, '도쿄')
+    p = turn(p, '도쿄역', { origin: '도쿄역' })
+    p = turn(p, '하네다공항', { destination: '하네다공항' })
+    assert.match(nextQuestion(p), /들를/)
+    p = turn(p, '직행')
+    p = turn(p, '09:30 일반 아이스팩')
+    p = turn(p, '3개 말고 2개', { quantity: 2 })
+    assert.equal(nextQuestion(p), '')
+    assert.equal(p.opened, false)
+    assert.match(describeTrip(p), /미개봉 마운자로 2개/)
+    assert.match(describeTrip(p), /경유 없이/)
+    p = turn(p, '파리로 변경')
+    assert.equal(p.origin, null)
+    assert.equal(p.routeKnown, false)
+})
+
+test('현지 수령은 경유지가 필요하고 두 곳 이상이면 수령지를 묻는다', () => {
+    const p = { city: 'TOKYO', origin: 'A', destination: 'B', time: '10:00', mode: 'PICKUP_RETURN' }
+    const direct = mergeTurn(p, { stops: [] }, '직행')
+    assert.match(nextQuestion(direct), /받을 경유지/)
+    const single = mergeTurn(direct, { stops: ['약국'] }, '약국')
+    assert.equal(single.pickup, '약국')
+    const multiple = mergeTurn(direct, { stops: ['약국', '공원'] }, '약국, 공원')
+    assert.match(nextQuestion(multiple), /어느 경유지/)
+})
+
+test('집과 숙소, 도착 시각의 시를 검색 장소로 되살리지 않는다', () => {
+    for (const ai of [{}, { origin: '집', stops: ['숙소'], destination: '시' },
+        { origin: null, stops: [], destination: null, time: null }]) {
+        const result = parseQuickSetup('도쿄 여행 집에서 숙소까지 오전 11시 도착', catalog, ai)
+        assert.equal(result.origin, null)
+        assert.equal(result.destination, null)
+        assert.deepEqual(result.stops, [])
+        assert.equal(result.time, null)
+        assert.match(nextQuestion(result), /출발지/)
+    }
+})
+test('모델이 보류한 출발 시각은 추정하지 않고 규칙 대체 시에는 오후와 반을 해석한다', () => {
+    const text = '부산역에서 오후 2시 반 출발'
+    assert.equal(parseQuickSetup(text, catalog, { time: null }).time, null)
+    assert.equal(parseQuickSetup(text, catalog).time, '14:30')
 })

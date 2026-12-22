@@ -17,7 +17,7 @@ import { writeCurrentReport } from '../simulator/currentReport.js'
 import '../explore/travel-check.css'
 
 const steps = [
-    { label: '여행지 · 시각', title: '어디로, 몇 시쯤 출발하시나요?', detail: '여행지 기온과 비행·이동 시간을 바탕으로 약 온도를 미리 계산해 드려요.' },
+    { label: '여행지 · 시각', title: '약을 어디서부터 어디까지 들고 가세요?', detail: '집에서 호텔까지, 병원에서 숙소까지처럼 약을 들고 이동하는 한 구간만 알려 주세요.' },
     { label: '약 준비 방식', title: '약은 어떻게 준비하실 예정인가요?', detail: '약을 지참하는지 현지에서 수령하는지에 맞춰 보냉이 필요한 구간을 계산해요.' },
     { label: '약 종류 · 상태', title: '어떤 약을, 어떤 상태로 가져가시나요?', detail: '여행 계획에 약 종류와 개봉 여부를 기록해 주세요.' },
     { label: '보냉 파우치', title: '어떤 보냉 가방을 쓰실 계획인가요?', detail: '사용할 보냉 장비를 선택하면 시뮬레이션 조건을 채워 드려요.' },
@@ -72,14 +72,20 @@ watch(() => draft.plan, () => {
 
 const quickSteps = ref(null)
 const reviewing = ref(false)
+const manualEntry = ref(false)
 
-function applyQuickSetup(steps) {
+async function applyQuickSetup(steps) {
     quickSteps.value = steps
-    openStep(steps[0])
+    await openStep(steps[0])
+    if (draft.step === 5 && steps[1] !== 'edit') await calculate()
 }
 
 function advance() {
-    const target = quickSteps.value?.find(step => step > draft.step) ?? draft.step + 1
+    if (draft.step === 1 && (!draft.plan.origin || !draft.plan.destination)) {
+        validation.value = '약을 들고 이동할 출발지와 도착지를 모두 지정해 주세요.'
+        return
+    }
+    const target = draft.step + 1
     openStep(target)
 }
 
@@ -114,6 +120,8 @@ async function goToLoginForReport() {
 
 async function calculate() {
     if (busy.value) return
+    // 비어 있는 선택 칸은 실제 방문지가 아니다.
+    draft.plan.waypoints = draft.plan.waypoints.filter(stop => stop.place)
     const coolingError = validateCoolingConditions(draft.plan)
     if (draft.plan.cooler === 'custom' && coolingError) {
         await openStep(4)
@@ -127,7 +135,7 @@ async function calculate() {
             if (index === 2 && (!draft.plan.origin || !draft.plan.destination)) {
                 await routeEditor.value?.openCatalog(draft.plan.origin ? 'destination' : 'origin')
             }
-            if (index >= 3) showSchedule.value = true
+            if (index === 4) showSchedule.value = true
             validation.value = priors
             return
         }
@@ -216,14 +224,14 @@ onMounted(async () => {
             <p v-if="quickSteps" class="travel-question travel-panel mb-4" role="status">
                 조건을 적용했어요. {{ draft.step === 1 ? '여행지와 출발 시각, 출발지와 도착지를 확인해 주세요.' : '다음 항목을 확인해 주세요. ' + shownStep.label }}
             </p>
-            <ExploreQuestions :step="draft.step" @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
+            <ExploreQuestions :step="draft.step" @manual="manualEntry = $event; validation = ''; quickSteps = null" @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
         </div>
 
         <div v-else class="travel-route-body" :inert="saving">
             <ExploreRoute ref="routeEditor" @toggle-schedule="showSchedule = !showSchedule"/>
-            <section v-if="showSchedule" class="travel-route-settings" aria-label="공항 수속·귀가 시각과 계산 조건">
-                <h2 class="font-semibold">공항 수속·귀가 시각과 계산 조건</h2>
+            <section v-if="showSchedule" class="travel-route-settings" aria-label="항공편 · 세부 설정">
+                <h2 class="font-semibold">항공편 · 세부 설정</h2>
                 <ExploreSchedule v-model="draft.plan"/>
                 <label v-if="draft.plan.mode === 'BRING_RETURN'" class="travel-carry-label">
                     동선 출발 전 이미 지참한 시간 (분)
@@ -234,7 +242,7 @@ onMounted(async () => {
             <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
         </div>
 
-        <div class="travel-navigation">
+        <div v-if="draft.step !== 1 || manualEntry" class="travel-navigation">
             <div>
                 <button type="button" class="travel-secondary" :disabled="draft.step === 1 || busy"
                         @click="openStep(draft.step - 1)">← 이전 질문</button>

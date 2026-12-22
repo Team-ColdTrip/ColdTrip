@@ -30,7 +30,7 @@ public final class ReportDto {
                           boolean customsApplicable, boolean customsCompliant, boolean degradedMode) { }
 
     public record Advice(Status status, String diagnosis, List<RegulationSource> sources, List<Action> actions,
-                         List<ChecklistItem> checklist, GearAdvice gear, Metrics metrics) { }
+                         List<ChecklistItem> checklist, GearAdvice gear, Metrics metrics, String guide) { }
 
     public record Answer(Status status, String answer, List<RegulationSource> sources) { }
 }

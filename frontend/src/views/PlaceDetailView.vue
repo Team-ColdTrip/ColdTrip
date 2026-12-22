@@ -2,7 +2,7 @@
 import '../reviews/reviews.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { assessment as presetAssessment, places as presetPlaces, types } from '../reviews/catalog.js'
+import { assessment as presetAssessment, places as presetPlaces, exampleFor, types } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import PlaceLocationMap from '../components/PlaceLocationMap.vue'
 import { loadPlaceAssessment, placeDetail } from '../api/places.js'
@@ -252,6 +252,14 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
             </section>
             <section class="review-detail-section" :aria-busy="loadingReviews">
                 <h2>여행자 실제 후기<span v-if="currentCount != null"> ({{ currentCount }}건)</span></h2>
+                <div v-if="reviewPage?.aiSummary" class="review-assessment">
+                    <strong>AI 후기 요약 · 최근 최대 5건</strong>
+                    <p>{{ reviewPage.aiSummary }}</p>
+                </div>
+                <blockquote v-else-if="currentCount === 0 && exampleFor(route.params.placeId)" class="review-entry">
+                    <strong>예시 후기 · 회원 작성 글이 아니에요</strong>
+                    <p>{{ exampleFor(route.params.placeId) }}</p>
+                </blockquote>
                 <div v-if="loadError" class="reviews-notice" role="alert">{{ loadError }} <button :disabled="loadingReviews" @click="loadReviews()">다시 시도</button></div>
                 <p v-if="loadingReviews" role="status">후기를 불러오고 있어요…</p>
                 <article v-for="review in reviews" :key="review.id" class="review-entry">
@@ -297,6 +305,7 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
                 <p v-if="error" class="review-error" role="alert">{{ error }}</p>
                 <p v-if="success" class="review-success" role="status">{{ success }}</p>
                 <form v-if="account.profile" @submit.prevent="create">
+                    <p class="example-label">작성한 후기는 공개되며 외부 AI가 분류·요약해요. 개인정보는 제외해 주세요.</p>
                     <label for="place-review-comment">경험한 내용 한 줄 적기 ({{ account.profile.name }}님)</label>
                     <textarea id="place-review-comment" v-model="content" placeholder="냉장 보관, 보안검색 등 직접 경험한 내용을 남겨 주세요." required maxlength="2000" :disabled="saving"/>
                     <div class="review-form-footer">

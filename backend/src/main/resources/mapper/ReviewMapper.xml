@@ -52,6 +52,29 @@
         FROM place_review r JOIN spot s ON s.id = r.spot_id
         WHERE s.source = 'REVIEW_PRESET' GROUP BY s.id, s.source_id
     </select>
+    <!-- 최근 다섯 건의 식별자와 수정 시각, 전체 집계가 일치할 때만 요약을 제공한다. -->
+    <sql id="revisions">
+        SELECT spot_id, COUNT(*) AS total, SUM(warning_flag) AS warnings,
+            SHA2(CONCAT_WS('/',COUNT(*),SUM(warning_flag),
+              SUBSTRING_INDEX(GROUP_CONCAT(CONCAT(id, ':', updated_at)
+                  ORDER BY created_at DESC, id DESC), ',', 5)), 256) AS revision
+        FROM place_review GROUP BY spot_id
+    </sql>
+    <select id="currentSummary" resultType="java.lang.String">
+        SELECT a.summary FROM place_review_summary a
+        JOIN (<include refid="revisions"/>) r ON r.spot_id = a.spot_id AND r.revision = a.revision
+        WHERE a.spot_id = #{spotId}
+    </select>
+    <select id="pendingSummaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Pending">
+        SELECT s.id AS spotId, s.title, s.place_type AS placeType, r.total, r.warnings, r.revision
+        FROM (<include refid="revisions"/>) r JOIN spot s ON s.id = r.spot_id
+        LEFT JOIN place_review_summary a ON a.spot_id = s.id AND a.revision = r.revision
+        WHERE a.spot_id IS NULL ORDER BY s.id LIMIT 15
+    </select>
+    <insert id="saveSummary">
+        INSERT INTO place_review_summary (spot_id, revision, summary) VALUES (#{spotId}, #{revision}, #{summary})
+        ON DUPLICATE KEY UPDATE revision = #{revision}, summary = #{summary}
+    </insert>
     <select id="placeSummaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$PlaceSummary">
         SELECT <include refid="placeKey"/> AS placeId, s.id AS spotId, s.title AS name,
             s.city_code AS cityCode, s.address,
@@ -61,12 +84,11 @@
                 WHEN s.place_type IN ('AIRPORT', 'TRANSPORT') THEN 'airport'
                 ELSE 'outdoor'
             END AS type,
-            EXISTS(SELECT 1 FROM place_review warning_review
-                   WHERE warning_review.spot_id = s.id AND warning_review.warning_flag = 1) AS warning,
-            (SELECT COUNT(*) FROM place_review counted WHERE counted.spot_id = s.id) AS count,
+            COALESCE(r.warnings, 0) > 0 AS warning, COALESCE(r.total, 0) AS count,
             (SELECT recent.content FROM place_review recent WHERE recent.spot_id = s.id
-                ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1) AS latestContent
-        FROM spot s
+                ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1) AS latestContent, a.summary AS aiSummary
+        FROM spot s LEFT JOIN (<include refid="revisions"/>) r ON s.id = r.spot_id
+        LEFT JOIN place_review_summary a ON a.spot_id = s.id AND a.revision = r.revision
         ORDER BY count DESC, s.title ASC, s.id ASC
     </select>
     <insert id="insert">
