@@ -9,6 +9,7 @@ import osakaImage from '../assets/cities/osaka.jpg'
 import parisImage from '../assets/cities/paris.jpg'
 import bangkokImage from '../assets/cities/bangkok.jpg'
 import busanImage from '../assets/cities/busan.jpg'
+import fukuokaImage from '../assets/cities/fukuoka.jpg'
 
 const account = useAuthStore()
 const signedIn = computed(() => Boolean(account.profile))
@@ -19,6 +20,7 @@ const CITY_IMAGES = {
     PARIS: parisImage,
     BANGKOK: bangkokImage,
     BUSAN: busanImage,
+    FUKUOKA: fukuokaImage,
 }
 const cityCards = HOME_CITIES.map(city => ({
     ...city,
@@ -73,7 +75,7 @@ const STEPS = [
             <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 px-4 py-8 sm:py-10 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-14">
                 <div class="space-y-4 sm:space-y-5 lg:col-span-6">
                     <p class="text-xs font-bold tracking-[0.16em] text-[#0F4C81]">COLDTRIP · 냉장 의약품 여행 안전 플래너</p>
-                    <h1 class="text-[26px] font-bold leading-[1.25] tracking-tight text-slate-900 sm:text-[38px]">
+                    <h1 class="break-keep text-[26px] font-bold leading-[1.25] tracking-tight text-slate-900 sm:text-[38px]">
                         마운자로·인슐린 들고 떠나는 여행,<br>
                         약이 얼거나 상할 걱정 없이
                     </h1>
