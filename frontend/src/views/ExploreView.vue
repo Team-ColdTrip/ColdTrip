@@ -213,9 +213,6 @@ onMounted(async () => {
                 </label>
             </section>
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
-            <p v-if="needsLogin" role="status" class="travel-alert">
-                안전 리포트를 계산하려면 <RouterLink to="/login">로그인</RouterLink>해 주세요.
-            </p>
             <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
         </div>
 
