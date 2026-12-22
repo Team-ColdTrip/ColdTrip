@@ -23,6 +23,7 @@ public class SpringAiReportNarrator implements ReportNarrator {
             3. 의학적 진단이나 처방을 하지 않는다.
             4. 3문장 이내의 쉬운 한국어로 쓴다.
             5. 응답은 {"diagnosis":"","sourceIds":[]} JSON 하나만 반환한다.
+            6. 실제로 사용한 sources의 id를 sourceIds에 1개 이상 넣는다. sources가 비어 있으면 빈 배열로 둔다.
             """;
     private static final String ANSWER_PROMPT = """
             역할: ColdTrip 여행 안전 리포트에서 사용자의 질문에 답한다.
@@ -32,6 +33,7 @@ public class SpringAiReportNarrator implements ReportNarrator {
             3. 의학적 진단이나 처방을 하지 않는다.
             4. 4문장 이내의 쉬운 한국어로 쓴다.
             5. 응답은 {"answer":"","sourceIds":[]} JSON 하나만 반환한다.
+            6. 실제로 사용한 sources의 id를 sourceIds에 1개 이상 넣는다. sources가 비어 있으면 빈 배열로 둔다.
             """;
     private final ChatClient chatClient;
     private final ObjectMapper json;

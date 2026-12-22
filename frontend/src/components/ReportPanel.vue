@@ -96,6 +96,21 @@ const savePersonalization = computed(() => hasPersonalization.value ? {
     cooler: props.context.cooler,
 } : null)
 
+const placeSearchCenter = computed(() => {
+    const itinerary = props.context?.plan?.route?.itinerary
+    const location = itinerary?.start ?? itinerary?.stops?.[0]?.location
+    return Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
+        ? { lat: location.latitude, lng: location.longitude }
+        : null
+})
+const aiDataItems = computed(() => [
+    `여행지 · ${cityName.value}`,
+    `예상 약 온도 · ${tempRange.value}`,
+    `볼냉 장비 · ${coolerName.value}`,
+    `안전 보관 여유 · ${formatMinutes(factMetrics.value.safeMinutes)}`,
+    `공항 수속 여유 · ${formatMinutes(factMetrics.value.airportMarginMin)}`,
+])
+const aiSourceCount = computed(() => advice.value?.sources?.length ?? 0)
 function canApply(action) {
     if (!props.editable) return false
     if (action.kind === 'switch_gear') return true
@@ -309,7 +324,12 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
 
             <aside class="report-side-column" aria-label="AI 안전 가이드">
                 <section v-if="hasPersonalization" class="rounded-xl border border-slate-200 p-4" aria-labelledby="report-guide-title">
-                    <h3 id="report-guide-title" class="text-lg font-bold">ColdTrip AI 안전 가이드</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 id="report-guide-title" class="text-lg font-bold">ColdTrip AI 안전 가이드</h3>
+                        <span v-if="advice" class="rounded-full bg-[#EFF6FF] px-2 py-1 text-xs font-bold text-[#0F4C81]">
+                            {{ advice.status === 'OK' ? 'AI 생성' : '대체 문구' }}
+                        </span>
+                    </div>
                     <p v-if="!actions.length" class="mt-2 text-sm text-slate-600">지금 조건은 안전해요. 아래 체크리스트만 확인해 주세요.</p>
                     <ul v-else class="mt-3 space-y-2">
                         <li v-for="action in actions" :key="action.id">
@@ -318,6 +338,15 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                             <span class="mt-1 block text-xs text-slate-600">{{ action.impactPreview }}</span>
                         </li>
                     </ul>
+                    <details class="report-ai-details">
+                        <summary>사용 데이터와 판정 방식</summary>
+                        <p>온도·시간·안전 여부는 서버의 Java 계산으로 판정하고, AI는 그 결과와 공식 출처 안에서 쉬운 설명을 만듭니다.</p>
+                        <ul>
+                            <li v-for="item in aiDataItems" :key="item">{{ item }}</li>
+                        </ul>
+                        <p>연결된 공식 출처 {{ aiSourceCount }}건</p>
+                        <p>모델 오류, 제한 시간 초과, 근거에 없는 수치·출처가 확인되면 대체 문구를 표시합니다.</p>
+                    </details>
                     <div class="mt-4 border-t border-slate-200 pt-3">
                         <h4 class="text-sm font-bold">출발 전 꼭 챙길 체크리스트</h4>
                         <ul v-if="checklist.length" class="mt-3 space-y-2 text-sm">
@@ -358,13 +387,17 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                         <button v-for="preset in ['위탁 수하물에 부쳐도 되나요?', '호텔 냉장고 주의할 점', '검색대 아이스팩 통과 팁']" :key="preset"
                                 type="button" class="rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#0F4C81]" :disabled="asking" @click="askPreset(preset)">{{ preset }}</button>
                     </div>
-                    <form class="mt-3 flex gap-2" @submit.prevent="submitQuestion">
-                        <label class="sr-only" for="report-question">질문</label>
-                        <input id="report-question" v-model="question" maxlength="300" :disabled="asking"
-                               class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                               placeholder="예: 위탁 수하물로 부쳐도 되나요?">
-                        <button type="submit" class="rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
-                                :disabled="asking || question.trim().length < 2">{{ asking ? '답변 중…' : '질문' }}</button>
+                    <p class="mt-2 text-xs leading-relaxed text-slate-600">현재 리포트의 Java 계산 결과와 공식 출처를 사용해 답변합니다.</p>
+                    <form class="report-question-form" @submit.prevent="submitQuestion">
+                        <label for="report-question">질문 내용</label>
+                        <textarea id="report-question" v-model="question" maxlength="300" rows="3" :disabled="asking"
+                                  placeholder="예를 들어 위탁 수하물로 부쳐도 되는지 물어보세요"
+                                  @keydown.ctrl.enter.prevent="submitQuestion" @keydown.meta.enter.prevent="submitQuestion"></textarea>
+                        <div class="report-question-actions">
+                            <span>{{ question.length }} / 300자</span>
+                            <button type="submit" class="rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                                    :disabled="asking || question.trim().length < 2">{{ asking ? '답변 중…' : '질문 보내기' }}</button>
+                        </div>
                     </form>
                     <p v-if="answerError" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ answerError }}</p>
                     <ul v-if="answers.length" class="mt-3 space-y-3">
@@ -381,13 +414,21 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
 
         <SaveTrip v-if="showSave && saveRequest" :request="saveRequest" :personalization="savePersonalization"
                   :initial-title="savedPlan?.title ?? ''" :trip-id="savedPlan?.id ?? null" :trip-version="savedPlan?.version ?? null" />
-        <PlaceAddDialog :open="addDialogOpen" :city-code="context.plan.cityCode" @close="addDialogOpen = false" @add="place => emit('add-place', place)" />
+        <PlaceAddDialog :open="addDialogOpen" :city-code="context.plan.cityCode" :center="placeSearchCenter" @close="addDialogOpen = false" @add="place => emit('add-place', place)" />
     </article>
 </template>
 
 <style scoped>
 .report-layout { display: grid; gap: 24px; margin-top: 24px; align-items: start; }
-.report-main-column, .report-side-column { display: grid; min-width: 0; gap: 20px; }
+.report-ai-details { margin-top: 16px; border-top: 1px solid #E2E8F0; padding-top: 12px; color: #475569; font-size: 12px; line-height: 1.6; }
+.report-ai-details summary { color: #0F4C81; cursor: pointer; font-weight: 700; }
+.report-ai-details p { margin-top: 8px; }
+.report-ai-details ul { margin: 8px 0 0; padding-left: 18px; }
+.report-question-form { display: grid; gap: 8px; margin-top: 12px; }
+.report-question-form label { color: #334155; font-size: 13px; font-weight: 700; }
+.report-question-form textarea { width: 100%; min-height: 88px; resize: vertical; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px; line-height: 1.6; }
+.report-question-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.report-question-actions span { color: #64748B; font-size: 12px; font-variant-numeric: tabular-nums; }.report-main-column, .report-side-column { display: grid; min-width: 0; gap: 20px; }
 .report-main-column > *, .report-side-column > * { min-width: 0; max-width: 100%; }
 .report-facts { display: grid; gap: 12px; margin: 0; }
 .report-facts > div { padding: 16px; border: 1px solid #E2E8F0; border-radius: 12px; }

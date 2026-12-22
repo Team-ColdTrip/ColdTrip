@@ -87,3 +87,8 @@
 - `/my-trips` 제목과 `/simulator`의 이동 링크를 `내 콜드트립 일정`으로 통일했다. 진한 배경의 버튼형 링크는 전역 링크 규칙보다 우선하는 흰색 글자 규칙을 적용했다.
 - 현재 AI 표시 경로는 `ReportPanel` → `useReportAdvice` → `POST /api/v1/reports/advice` → `ReportController` → `ReportService` → `ReportNarrator`다. `ReportService`가 `SimulateTrip`으로 수치를 재계산하고 `RegulationRetriever`로 출처를 찾는다. `ai-live`에서는 `SpringAiReportNarrator`가 ChatClient로 설명을 만들고, 기본 프로필의 `DisabledReportNarrator`는 외부 모델 없이 빈 설명을 반환해 결정론적 대체 문구를 사용한다.
 - `ReportPanel`은 리포트가 바뀌면 개인화가 있는 경우 진단을 다시 불러오고, 응답 `status=OK`는 `AI 진단`, `FALLBACK`은 `대체 문구`로 표시한다. 질문 응답도 같은 상태 배지를 사용한다.
+### 2026-12-22 AI 근거·Q&A 후속 개선 (이슈 #68)
+
+- AI 안전 가이드의 `사용 데이터와 판정 방식`에서 현재 도시·예상 약 온도·볼냉 장비·안전 보관 여유·공항 수속 여유와 연결된 공식 출처 수를 실제 응답 기준으로 보여준다.
+- Q&A는 같은 Java 계산 결과와 공식 출처를 사용함을 표시하고, 한 줄 입력 대신 여러 줄 textarea·글자 수·독립된 전송 버튼을 제공한다. Ctrl/Cmd+Enter도 지원한다.
+- 실제 모델 응답에서 `sourceIds=[]`이 반환돼 대체 문구로 전환된 로그를 확인하고, 진단·질문 프롬프트에 실제 사용한 출처 ID를 1개 이상 반환하라는 규칙을 추가했다. 출처가 없거나 허용되지 않은 ID는 기존 검증대로 FALLBACK을 유지한다.
