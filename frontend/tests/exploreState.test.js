@@ -15,6 +15,7 @@ import { apiClient } from '../src/api/client.js'
 let server
 let useExplorePlan
 let NewsList
+let catalogFor
 before(async () => {
     server = await createServer({
         root: fileURLToPath(new URL('..', import.meta.url)),
@@ -22,6 +23,7 @@ before(async () => {
     })
     ;({ useExplorePlan } = await server.ssrLoadModule('/src/explore/useExplorePlan.js'))
     ;({ default: NewsList } = await server.ssrLoadModule('/src/news/NewsList.vue'))
+    ;({ catalogFor } = await server.ssrLoadModule('/src/explore/prototypeOptions.js'))
 })
 after(async () => server?.close())
 
@@ -29,6 +31,12 @@ function setup(t, simulate = async () => ({ airportMarginMin: 140 })) {
     setActivePinia(createPinia())
     const draft = useExplorePlan()
     draft.setCity('TOKYO')
+    const [airport, origin, ...places] = catalogFor('TOKYO')
+    draft.plan.origin = origin
+    draft.plan.destination = airport
+    draft.plan.waypoints = places.map((place, index) => ({
+        id: ++draft.nextWaypointId, place, stayMinutes: index === 0 ? 60 : 30,
+    }))
     const scope = effectScope()
     const calculation = scope.run(() => useExploreReport(() => draft.plan, simulate))
     t.after(() => scope.stop())
@@ -182,8 +190,10 @@ test('도시를 바꾸면 이전 수령지 선택을 지우고 가상 수령지�
     draft.plan.pickupId = draft.plan.waypoints[0].id
     draft.setCity('BUSAN')
     assert.equal(draft.plan.pickupId, null)
-    assert.equal(draft.plan.waypoints.some(stop => stop.place.title.includes('샘플')), false)
-    assert.equal(draft.plan.waypoints.some(stop => stop.place.kind === 'MEDICAL'), false)
+    assert.equal(draft.plan.origin, null)
+    assert.equal(draft.plan.destination, null)
+    assert.equal(draft.plan.waypoints.length, 1)
+    assert.equal(draft.plan.waypoints[0].place, null)
     assert.match(validateStep(3, draft.plan), /받을 경유지/)
 })
 

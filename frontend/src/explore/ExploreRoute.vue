@@ -22,6 +22,7 @@ const phase = ref('idle')
 const activePlace = ref(null)
 const invalidated = ref('')
 const detailBusy = ref('')
+const targetWaypointId = ref(null)
 let pending
 let pendingPhotos
 
@@ -31,7 +32,7 @@ const itinerary = computed(() => [
         && draft.plan.mode === 'PICKUP_RETURN' ? '약 수령' : '경유지' })),
     ...(draft.plan.destination ? [{ id: 'destination', place: draft.plan.destination, label: '귀국 공항' }] : []),
 ])
-const routePlaces = computed(() => itinerary.value.map(({ place }) => place))
+const routePlaces = computed(() => itinerary.value.map(({ place }) => place).filter(Boolean))
 const catalog = computed(() => catalogFor(draft.plan.cityCode))
 const term = computed(() => query.value.trim())
 const matches = computed(() => {
@@ -49,7 +50,7 @@ const plannedDuration = computed(() => {
     const minutes = Math.round((Date.parse(flightAt + ':00Z') - Date.parse(departureAt + ':00Z')) / 60000) + flightToHomeMinutes
     return Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes / 60) + '시간 ' + minutes % 60 + '분' : '시간 미입력'
 })
-const addDisabled = computed(() => role.value === 'stop' && draft.plan.waypoints.length >= maxStops)
+const addDisabled = computed(() => role.value === 'stop' && targetWaypointId.value === null && draft.plan.waypoints.length >= maxStops)
 const slots = { origin: '출발지', stop: '경유지', destination: '목적지' }
 const actions = { origin: '출발지로 선택', stop: '경유지로 추가', destination: '목적지로 선택' }
 
@@ -72,12 +73,13 @@ watch(() => draft.plan.cityCode, () => {
 })
 onBeforeUnmount(resetSearch)
 
-async function openCatalog(target = 'stop') {
+async function openCatalog(target = 'stop', waypointId = null) {
     if (tab.value !== 'catalog') {
         resetSearch()
         query.value = ''
     }
     role.value = target
+    targetWaypointId.value = target === 'stop' ? waypointId : null
     group.value = target === 'destination' ? 'AIRPORT' : 'all'
     contentType.value = 'all'
     tab.value = 'catalog'
@@ -137,14 +139,26 @@ async function openDetail(place) {
 
 function addPlace(place, target) {
     if (target === 'stop') {
-        if (addDisabled.value) return
-        draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place, stayMinutes: 30 })
+        const index = targetWaypointId.value === null ? -1
+            : draft.plan.waypoints.findIndex(stop => stop.id === targetWaypointId.value)
+        if (index >= 0) {
+            draft.plan.waypoints[index].place = place
+        } else {
+            if (addDisabled.value) return
+            draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place, stayMinutes: 30 })
+        }
     } else {
         draft.plan[target] = place
     }
+    targetWaypointId.value = null
     activePlace.value = place
     invalidated.value = slots[target] + ' · ' + place.title + '을(를) 선택했어요.'
     tab.value = 'route'
+}
+
+function addWaypointSlot() {
+    if (draft.plan.waypoints.length >= maxStops) return
+    draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place: null, stayMinutes: 30 })
 }
 
 function manualPlace(target) {
@@ -158,7 +172,7 @@ function removePlace(item) {
         draft.plan.waypoints.splice(item.index, 1)
         if (draft.plan.pickupId === item.id) draft.plan.pickupId = null
     }
-    invalidated.value = item.place.title + '을(를) 삭제했어요.'
+    invalidated.value = (item.place?.title ?? '빈 경유지') + '을(를) 삭제했어요.'
 }
 
 function moveStop(index, direction) {
@@ -189,7 +203,7 @@ function showPlace(place) {
     <div class="travel-route-grid">
         <section class="travel-route-panel" aria-label="동선과 장소 검색">
             <div class="travel-route-tabs">
-                <button type="button" :aria-pressed="tab === 'route'" @click="tab = 'route'">내 이동 순서 ({{ itinerary.length }})</button>
+                <button type="button" :aria-pressed="tab === 'route'" @click="tab = 'route'">내 이동 순서 ({{ routePlaces.length }})</button>
                 <button type="button" :aria-pressed="tab === 'catalog'" @click="openCatalog()">장소·병원 추가하기</button>
             </div>
             <div class="travel-route-scroll">
@@ -199,44 +213,55 @@ function showPlace(place) {
                         <div><strong>출발지</strong><small>여행 동선의 시작 장소</small></div>
                         <button type="button" class="travel-endpoint-button" @click="openCatalog('origin')">＋ 출발지 선택</button>
                     </article>
-                    <article v-for="(item, index) in itinerary" :key="item.id" class="travel-stop-card">
-                        <div class="travel-stop-head">
-                            <span class="travel-stop-number">{{ index + 1 }}</span>
-                            <div class="travel-stop-name">
-                                <button type="button" @click="showPlace(item.place)">{{ item.place.title }}</button>
-                                <small>{{ item.label }}<template v-if="item.place.source === 'MANUAL'"> · 좌표 미확인</template></small>
+                    <article v-for="(item, index) in itinerary" :key="item.id" class="travel-stop-card" :class="{ 'travel-empty-stop': !item.place }">
+                        <template v-if="item.place">
+                            <div class="travel-stop-head">
+                                <span class="travel-stop-number">{{ index + 1 }}</span>
+                                <div class="travel-stop-name">
+                                    <button type="button" @click="showPlace(item.place)">{{ item.place.title }}</button>
+                                    <small>{{ item.label }}<template v-if="item.place.source === 'MANUAL'"> · 좌표 미확인</template></small>
+                                </div>
+                                <div class="travel-stop-actions">
+                                    <button v-if="item.id === 'origin' || item.id === 'destination'" type="button"
+                                            class="travel-endpoint-button" :aria-label="slots[item.id] + ' 변경'"
+                                            @click="openCatalog(item.id)">변경</button>
+                                    <template v-if="item.index !== undefined">
+                                        <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 위로 이동'" :disabled="item.index === 0"
+                                                @click="moveStop(item.index, -1)">↑</button>
+                                        <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 아래로 이동'"
+                                                :disabled="item.index === draft.plan.waypoints.length - 1" @click="moveStop(item.index, 1)">↓</button>
+                                    </template>
+                                    <button type="button" class="travel-remove" :aria-label="(index + 1) + '번 ' + item.place.title + ' 삭제'" @click="removePlace(item)">×</button>
+                                </div>
                             </div>
-                            <div class="travel-stop-actions">
-                                <button v-if="item.id === 'origin' || item.id === 'destination'" type="button"
-                                        class="travel-endpoint-button" :aria-label="slots[item.id] + ' 변경'"
-                                        @click="openCatalog(item.id)">변경</button>
-                                <template v-if="item.index !== undefined">
-                                    <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 위로 이동'" :disabled="item.index === 0"
-                                            @click="moveStop(item.index, -1)">↑</button>
-                                    <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 아래로 이동'"
-                                            :disabled="item.index === draft.plan.waypoints.length - 1" @click="moveStop(item.index, 1)">↓</button>
-                                </template>
-                                <button type="button" class="travel-remove" :aria-label="(index + 1) + '번 ' + item.place.title + ' 삭제'" @click="removePlace(item)">×</button>
+                            <div v-if="item.index !== undefined" class="travel-stop-duration">
+                                <span>머무는 시간</span>
+                                <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 줄이기'" @click="changeStay(item, -15)">−</button>
+                                <label>
+                                    <input v-model.number="draft.plan.waypoints[item.index].stayMinutes" type="number" min="0"
+                                           :max="maxTripMinutes" step="1" :aria-label="(index + 1) + '번 ' + item.place.title + ' 체류 시간'">분
+                                </label>
+                                <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 늘리기'" @click="changeStay(item, 15)">+</button>
+                                <button v-if="draft.plan.mode === 'PICKUP_RETURN'" type="button" class="travel-pickup-button"
+                                        :aria-pressed="draft.plan.pickupId === item.id" @click="draft.plan.pickupId = item.id">
+                                    {{ draft.plan.pickupId === item.id ? '수령지로 선택됨' : '수령지로 지정' }}
+                                </button>
                             </div>
-                        </div>
-                        <div v-if="item.index !== undefined" class="travel-stop-duration">
-                            <span>머무는 시간</span>
-                            <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 줄이기'" @click="changeStay(item, -15)">−</button>
-                            <label>
-                                <input v-model.number="draft.plan.waypoints[item.index].stayMinutes" type="number" min="0"
-                                       :max="maxTripMinutes" step="1" :aria-label="(index + 1) + '번 ' + item.place.title + ' 체류 시간'">분
-                            </label>
-                            <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 늘리기'" @click="changeStay(item, 15)">+</button>
-                            <button v-if="draft.plan.mode === 'PICKUP_RETURN'" type="button" class="travel-pickup-button"
-                                    :aria-pressed="draft.plan.pickupId === item.id" @click="draft.plan.pickupId = item.id">
-                                {{ draft.plan.pickupId === item.id ? '수령지로 선택됨' : '수령지로 지정' }}
-                            </button>
+                        </template>
+                        <div v-else class="travel-empty-waypoint">
+                            <div><strong>경유지</strong><small>들를 장소를 검색하거나 지도에서 지정해 주세요.</small></div>
+                            <button type="button" class="travel-endpoint-button" :aria-label="(item.index + 1) + '번 빈 경유지 선택'" @click="openCatalog('stop', item.id)">경유지 선택</button>
+                            <button type="button" class="travel-remove" :aria-label="(item.index + 1) + '번 빈 경유지 삭제'" @click="removePlace(item)">×</button>
                         </div>
                     </article>
                     <article v-if="!draft.plan.destination" class="travel-stop-card travel-empty-stop">
                         <div><strong>목적지</strong><small>여행 동선의 마지막 장소</small></div>
                         <button type="button" class="travel-endpoint-button" @click="openCatalog('destination')">＋ 목적지 선택</button>
                     </article>
+                    <div class="travel-waypoint-add">
+                        <button type="button" class="travel-endpoint-button" :disabled="draft.plan.waypoints.length >= maxStops" @click="addWaypointSlot">경유지 추가</button>
+                        <small>빈 경유지를 추가한 뒤 원하는 장소를 선택할 수 있어요.</small>
+                    </div>
                 </div>
                 <div v-else class="travel-catalog">
                     <form class="travel-input-row" @submit.prevent="search">

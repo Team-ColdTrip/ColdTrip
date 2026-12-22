@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { catalogFor, coolers } from './prototypeOptions.js'
+import { coolers } from './prototypeOptions.js'
+import { cities } from './plan.js'
 
 function localDate() {
     const now = new Date()
@@ -43,14 +44,11 @@ export const useExplorePlan = defineStore('explore-plan', {
     actions: {
         setCity(city) {
             if (this.plan.cityCode === city) return
-            const [airport, first, ...presetStops] = catalogFor(city)
-            if (!airport) return
+            if (!Object.hasOwn(cities, city)) return
             this.plan.cityCode = city
-            this.plan.origin = first ?? null
-            this.plan.destination = airport
-            this.plan.waypoints = presetStops.map((place, index) => ({
-                id: ++this.nextWaypointId, place, stayMinutes: index === 0 ? 60 : 30,
-            }))
+            this.plan.origin = null
+            this.plan.destination = null
+            this.plan.waypoints = [{ id: ++this.nextWaypointId, place: null, stayMinutes: 30 }]
             this.plan.pickupId = null
         },
         setMode(mode) {
