@@ -85,11 +85,14 @@ CREATE TABLE IF NOT EXISTS hotplace (
     city_code VARCHAR(16) NOT NULL,
     title VARCHAR(180) NOT NULL,
     description TEXT,
+    category VARCHAR(24) NOT NULL DEFAULT 'ATTRACTION',
     lat DECIMAL(9, 6) NOT NULL,
     lng DECIMAL(9, 6) NOT NULL,
     image_url VARCHAR(2048),
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     INDEX idx_hotplace_city_created (city_code, created_at),
+    INDEX idx_hotplace_city_category (city_code, category),
     CONSTRAINT fk_hotplace_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -99,6 +102,9 @@ CREATE TABLE IF NOT EXISTS place_review (
     member_id BIGINT UNSIGNED NOT NULL,
     rating TINYINT UNSIGNED NULL,
     content TEXT NOT NULL,
+    tags VARCHAR(255) NULL,
+    warning_flag TINYINT(1) NOT NULL DEFAULT 0,
+    classification_source VARCHAR(16) NOT NULL DEFAULT 'RULE',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT chk_place_review_rating CHECK (rating BETWEEN 1 AND 5),

@@ -1,5 +1,6 @@
 package com.ssafy.coldtrip.simulation.dto;
 
+import com.ssafy.coldtrip.external.port.WeatherInfo;
 import com.ssafy.coldtrip.simulation.domain.AirportRisk;
 import com.ssafy.coldtrip.simulation.domain.CustomsResult;
 import com.ssafy.coldtrip.simulation.domain.SimulationVerdict;
@@ -24,11 +25,13 @@ public record SimulationResponse(
         boolean customsApplicable,
         boolean customsCompliant,
         boolean degradedMode,
+        Weather weather,
         SimulationResponse before) {
 
     /** 한 동선의 계산 결과를 API 응답으로 펼친다. before는 비교할 기존 동선이 있을 때만 채운다. */
     public static SimulationResponse from(SimulationVerdict verdict, Timeline timeline, TemperatureCurve curve,
-                                          CustomsResult customs, boolean degradedMode, SimulationResponse before) {
+                                          CustomsResult customs, boolean degradedMode, WeatherInfo weather,
+                                          SimulationResponse before) {
         return new SimulationResponse(
                 verdict,
                 timeline.arrivalAt(),
@@ -43,6 +46,10 @@ public record SimulationResponse(
                 customs.applicable(),
                 customs.compliant(),
                 degradedMode,
+                new Weather(weather.temperatureCelsius(), weather.degradedMode()),
                 before);
+    }
+
+    public record Weather(double temperatureCelsius, boolean degradedMode) {
     }
 }

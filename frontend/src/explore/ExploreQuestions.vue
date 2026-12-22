@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { cities } from './plan.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
+import { loadCityWeather } from '../api/places.js'
 
 defineProps({ step: { type: Number, required: true } })
 const draft = useExplorePlan()
@@ -10,13 +11,40 @@ const timeOptions = ['08:00', '11:00', '13:00', '16:00']
 const examples = ['도쿄 가는데 마운자로 2개랑 일반 아이스팩 챙겨요', '파리 가는데 인슐린 3개 보냉 텀블러에 담아요']
 const sentence = ref('')
 const summary = ref('')
+const weatherByCity = ref({})
+const weatherFailed = ref(false)
+let weatherSequence = 0
+let weatherController
 const date = computed(() => draft.plan.departureAt.slice(0, 10))
 const time = computed(() => draft.plan.departureAt.slice(11, 16))
+const formatTemp = value => Number.isFinite(value) ? value.toFixed(1) : '—'
 const modeOptions = [
     { id: 'BRING_RETURN', icon: '▤', title: '집에서 쓰던 약 챙겨가기', description: '집에서 챙긴 약을 들고 이동하는 일정입니다. 이미 지참한 시간도 입력할 수 있어요.' },
     { id: 'PICKUP_RETURN', icon: '⚕', title: '현지 병원·약국에서 받아오기', description: '현지에서 약을 받는 경유지를 지정하고 수령 후부터 귀가까지의 보냉 시간을 확인해요.' },
 ]
 const quantityLimits = { min: 1, max: 99 }
+
+async function loadWeather() {
+    const sequence = ++weatherSequence
+    weatherController?.abort()
+    weatherController = new AbortController()
+    const targetDate = date.value
+    weatherFailed.value = false
+    const entries = await Promise.allSettled(Object.keys(cityCards).map(async code => {
+        const weather = await loadCityWeather(code, targetDate, weatherController.signal)
+        return [code, weather]
+    }))
+    if (sequence !== weatherSequence) return
+    const next = {}
+    for (const entry of entries) {
+        if (entry.status === 'fulfilled') next[entry.value[0]] = entry.value[1]
+    }
+    weatherByCity.value = next
+    weatherFailed.value = entries.some(entry => entry.status === 'rejected')
+}
+
+watch(date, loadWeather, { immediate: true })
+onBeforeUnmount(() => { weatherSequence++; weatherController?.abort() })
 
 function changeQuantity(by) {
     draft.plan.quantity = Math.min(quantityLimits.max, Math.max(quantityLimits.min, draft.plan.quantity + by))
@@ -79,7 +107,8 @@ function fillFromText() {
                 <span v-if="draft.plan.cityCode === code" class="travel-city-selected" aria-hidden="true">✓</span>
                 <span class="travel-city-meta">
                     <span><strong>{{ cities[code] }}</strong><small>{{ card.country }}</small></span>
-                    <span v-if="card.exampleTemperature" class="travel-weather" title="프로토타입 예시 기온">☀ {{ card.exampleTemperature }}℃</span>
+                    <span v-if="weatherByCity[code]" class="travel-weather" :title="weatherByCity[code].degradedMode ? '외부 조회 실패로 대체 기온 사용' : '현지 최고 예보'">☀ {{ formatTemp(weatherByCity[code].temperatureCelsius) }}℃<small v-if="weatherByCity[code].degradedMode"> 대체</small></span>
+                    <span v-else class="travel-weather">날씨 확인 중</span>
                 </span>
             </button>
         </div>
@@ -94,7 +123,7 @@ function fillFromText() {
                         :aria-pressed="time === value" @click="draft.setDeparture(date, value)">{{ value }}</button>
                 <label>직접 선택 <input type="time" :value="time" @change="draft.setDeparture(date, $event.target.value)"></label>
             </div>
-            <p class="travel-caption">도시 카드의 기온은 예시이며 계산에는 백엔드 조회값을 사용합니다.</p>
+            <p class="travel-caption">도시 카드 기온은 백엔드 예보 조회값이며, 실패 시 대체 기온으로 표시합니다.<span v-if="weatherFailed"> 일부 도시는 대체값이에요.</span></p>
         </section>
     </div>
 

@@ -14,7 +14,7 @@ public interface UserMapper {
 
     String USER_COLUMNS = """
             id, email, nickname AS name, auth_version AS authVersion, password_hash AS passwordHash, provider,
-            provider_subject AS providerSubject, created_at AS createdAt, updated_at AS updatedAt
+            provider_subject AS providerSubject, role, created_at AS createdAt, updated_at AS updatedAt
             """;
 
     @Insert("""

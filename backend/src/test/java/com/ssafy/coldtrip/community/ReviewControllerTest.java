@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ssafy.coldtrip.community.controller.ReviewController;
 import com.ssafy.coldtrip.community.dto.ReviewDto;
 import com.ssafy.coldtrip.community.mapper.ReviewMapper;
+import com.ssafy.coldtrip.community.service.DisabledReviewTagClassifier;
+import com.ssafy.coldtrip.community.service.ReviewClassificationService;
 import com.ssafy.coldtrip.community.service.ReviewService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,7 +24,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class ReviewControllerTest {
     private final ReviewMapper mapper = mock(ReviewMapper.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ReviewController(new ReviewService(mapper))).build();
+    private final ReviewService service = new ReviewService(mapper,
+            new ReviewClassificationService(new DisabledReviewTagClassifier()));
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ReviewController(service)).build();
     private static final String URL = "/api/v1/place-reviews";
 
     @Test
@@ -49,14 +53,16 @@ class ReviewControllerTest {
 
     @Test
     void returnsCreatedReviewAndOwnerCanDelete() throws Exception {
+        ReviewDto.ReviewRow row = new ReviewDto.ReviewRow(9, "tyo-haneda", 7, "여행자",
+                "후기", "현장 후기", false, "RULE", LocalDateTime.now(), LocalDateTime.now());
         when(mapper.spotId("tyo-haneda")).thenReturn(4L);
         when(mapper.lastId()).thenReturn(9L);
-        when(mapper.find(9)).thenReturn(new ReviewDto.Review(9, "tyo-haneda", 7, "여행자",
-                "후기", LocalDateTime.now(), LocalDateTime.now()));
+        when(mapper.find(9)).thenReturn(row);
         when(mapper.delete(9, 7)).thenReturn(1);
         mvc.perform(post(URL).principal(() -> "7").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"placeId\":\"tyo-haneda\",\"content\":\"후기\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.id").value(9));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.id").value(9))
+                .andExpect(jsonPath("$.data.tags[0]").value("현장 후기"));
         mvc.perform(patch(URL + "/9").principal(() -> "8").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"content\":\"다른 회원\"}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ERR_FORBIDDEN"));

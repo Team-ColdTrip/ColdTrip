@@ -13,6 +13,6 @@
     <insert id="insert">INSERT INTO notice (author_id, title, content) VALUES (#{authorId}, #{title}, #{content})</insert>
     <select id="lastId" resultType="long">SELECT LAST_INSERT_ID()</select>
     <update id="update">UPDATE notice SET title = #{title}, content = #{content}, updated_at = CURRENT_TIMESTAMP(6)
-        WHERE id = #{id} AND author_id = #{authorId}</update>
-    <delete id="delete">DELETE FROM notice WHERE id = #{id} AND author_id = #{authorId}</delete>
+        WHERE id = #{id}</update>
+    <delete id="delete">DELETE FROM notice WHERE id = #{id}</delete>
 </mapper>
