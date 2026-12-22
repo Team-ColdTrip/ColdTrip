@@ -137,7 +137,7 @@
 .travel-carry-label input { max-width: 100px; }
 .travel-alert { margin: 10px 0; padding: 9px 12px; border-radius: 9px; background: #FFFFFF4dc; color: #92400E; font-size: 13px; }
 .travel-alert a { color: #0F4C81; font-weight: 750; text-decoration: underline; }
-.travel-navigation { margin-top: auto; background: #FFFFFF; border-block: 1px solid var(--travel-edge); }
+.travel-navigation { margin-top: auto; background: transparent; border: 0; }
 .travel-navigation > div { width: min(100% - 48px, 1152px); min-height: 75px; margin-inline: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 11px; }
 .travel-report-button { background: #0F766E; }
 .travel-report-button:not(:disabled):hover { background: #0F766E; }
