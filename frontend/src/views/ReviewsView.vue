@@ -4,18 +4,27 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { assessment, cities, places, types } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
+import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 import { reviewsApi } from '../api/reviews.js'
+import { resolvePlace } from '../api/places.js'
+import { useAuthStore } from '../stores/auth.js'
 
 const route = useRoute()
 const router = useRouter()
+const account = useAuthStore()
 const summaries = ref([])
 const unavailable = ref(false)
 const loading = ref(false)
+const placeDialogOpen = ref(false)
+const addingPlace = ref(false)
+const placeError = ref('')
 const query = computed({ get: () => typeof route.query.q === 'string' ? route.query.q : '', set: value => filter('q', value) })
 const city = computed(() => cities.includes(route.query.city) ? route.query.city : '')
 const type = computed(() => Object.hasOwn(types, route.query.type ?? '') ? route.query.type : '')
 const warning = computed(() => route.query.warning === '1')
 const summary = (id) => summaries.value.find(item => item.placeId === id)
+const reviewCityCodes = { '부산': 'BUSAN', '도쿄': 'TOKYO', '후쿠오카': 'FUKUOKA', '오사카': 'OSAKA', '방콕': 'BANGKOK', '파리': 'PARIS' }
+const dialogCity = computed(() => reviewCityCodes[city.value] ?? '')
 const results = computed(() => places.filter(place => {
     const text = [place.name, place.city, place.address, types[place.type], summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
     return (!city.value || place.city === city.value) && (!type.value || place.type === type.value)
@@ -23,6 +32,31 @@ const results = computed(() => places.filter(place => {
 }))
 function filter(key, value) { router.replace({ query: { ...route.query, [key]: value || undefined } }) }
 function reset() { router.replace({ query: {} }) }
+function openPlaceDialog() {
+    if (!account.profile && !account.accessToken) {
+        router.push({ name: 'login' })
+        return
+    }
+    placeError.value = ''
+    placeDialogOpen.value = true
+}
+async function addReviewPlace(place) {
+    if (addingPlace.value) return
+    addingPlace.value = true
+    placeError.value = ''
+    try {
+        const detail = await resolvePlace(place)
+        await router.push({
+            path: `/places/${encodeURIComponent(detail.placeId)}`,
+            query: route.query,
+            state: { placePreview: detail },
+        })
+    } catch (failure) {
+        placeError.value = failure.message
+    } finally {
+        addingPlace.value = false
+    }
+}
 async function load() {
     loading.value = true
     unavailable.value = false
@@ -37,8 +71,12 @@ onMounted(load)
     <main class="reviews-page">
         <div class="reviews-heading">
             <div><h1>장소 찾기 · 현장 후기</h1><p>가려는 병원, 숙소 냉장고, 공항 검색대를 검색하고 AI 평가와 실제 여행자 후기를 확인해 보세요.</p></div>
-            <RouterLink to="/explore" class="reviews-primary">내 여행 안전 체크하기</RouterLink>
+            <div class="reviews-heading-actions">
+                <button type="button" class="reviews-primary" :disabled="addingPlace" @click="openPlaceDialog">{{ addingPlace ? '장소를 준비하는 중…' : '새 장소 후기 쓰기' }}</button>
+                <RouterLink to="/explore" class="reviews-secondary">내 여행 안전 체크하기</RouterLink>
+            </div>
         </div>
+        <p v-if="placeError" class="reviews-notice" role="alert">{{ placeError }}</p>
         <section class="reviews-filters" aria-label="장소 검색 및 필터">
             <div class="reviews-search-row">
                 <label class="reviews-search"><ReviewIcon name="search" /><input v-model="query" type="search" aria-label="장소 검색" placeholder="병원 이름, 호텔명, 공항, 도시 또는 #보냉백 같은 키워드로 검색해 보세요"></label>
@@ -74,5 +112,6 @@ onMounted(load)
         </section>
         <section v-else class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
         <footer class="reviews-disclaimer">장소 안내는 대표 장소를 바탕으로 한 참고 정보이며, 실제 후기는 회원이 등록한 내용만 표시합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
+    <PlaceAddDialog :open="placeDialogOpen" :city-code="dialogCity" :allow-city-select="true" @close="placeDialogOpen = false" @add="addReviewPlace" />
     </main>
 </template>

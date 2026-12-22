@@ -5,7 +5,9 @@
 .reviews-heading h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.55; font-weight: 750; letter-spacing: -.04em; }
 .reviews-heading p { font-size: 13px; color: #626a76; margin: 0; line-height: 1.55; }
 .reviews-primary { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #284f7f; background: #284f7f; color: white; padding: 11px 16px; font-size: 13px; font-weight: 650; border-radius: 8px; white-space: nowrap; }
-.reviews-primary:hover { background: #1e406a; }
+.reviews-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.reviews-secondary { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #284f7f; background: white; color: #284f7f; padding: 10px 15px; font-size: 13px; font-weight: 650; border-radius: 8px; white-space: nowrap; }
+.reviews-secondary:hover { background: #edf3f9; }.reviews-primary:hover { background: #1e406a; }
 .reviews-primary:disabled { opacity: .6; }
 .reviews-filters { padding: 20px; border: 1px solid #e3e5e9; border-radius: 18px; background: white; margin-bottom: 24px; }
 .reviews-search-row, .reviews-filter-row { display: flex; align-items: center; gap: 16px; }

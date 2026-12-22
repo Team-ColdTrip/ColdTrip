@@ -1,22 +1,105 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { searchPlaces } from '../api/places.js'
+import { map as createMap, marker, tileLayer } from 'leaflet'
+import { searchNearbyPlaces, searchPlaces } from '../api/places.js'
 
 const props = defineProps({
     open: { type: Boolean, default: false },
-    cityCode: { type: String, required: true },
+    cityCode: { type: String, default: '' },
+    center: { type: Object, default: null },
+    allowCitySelect: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'add'])
+const mode = ref('search')
 const query = ref('')
 const results = ref([])
 const loading = ref(false)
 const error = ref('')
 const input = ref(null)
+const category = ref('ATTRACTION')
+const selectedCity = ref('')
+const manualName = ref('')
+const manualAddress = ref('')
+const manualCategory = ref('ATTRACTION')
+const manualPoint = ref(null)
+const mapContainer = ref(null)
+const cityOptions = [
+    ['ETC', '기타 지역'], ['BUSAN', '부산'], ['TOKYO', '도쿄'], ['FUKUOKA', '후쿠오카'],
+    ['OSAKA', '오사카'], ['BANGKOK', '방콕'], ['PARIS', '파리'],
+]
+const categories = [
+    ['ATTRACTION', '관광·문화'], ['FOOD', '식사·카페'], ['STAY', '숙소'],
+    ['MEDICAL', '병원·약국'], ['TRANSPORT', '공항·철도'], ['SHOPPING', '쇼핑'],
+]
+const cityCenters = {
+    BUSAN: [35.1796, 129.0756], TOKYO: [35.6762, 139.6503], FUKUOKA: [33.5904, 130.4017],
+    OSAKA: [34.6937, 135.5023], BANGKOK: [13.7563, 100.5018], PARIS: [48.8566, 2.3522],
+}
 let controller
+let map
+let pin
+
+function validPoint(point) {
+    return Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
+        && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180
+}
+
+function initialPoint() {
+    if (validPoint(props.center)) return props.center
+    const city = props.cityCode || selectedCity.value
+    const point = cityCenters[city]
+    return point ? { lat: point[0], lng: point[1] } : null
+}
+
+function setManualPoint(point) {
+    if (!validPoint(point) || !map) return
+    manualPoint.value = { lat: point.lat, lng: point.lng }
+    if (pin) pin.remove()
+    pin = marker([point.lat, point.lng], { draggable: true }).addTo(map)
+    pin.on('dragend', () => {
+        const position = pin.getLatLng()
+        manualPoint.value = { lat: position.lat, lng: position.lng }
+    })
+    map.panTo([point.lat, point.lng])
+}
+
+function destroyMap() {
+    map?.remove()
+    map = undefined
+    pin = undefined
+}
+
+async function initializeMap() {
+    if (!props.open || mode.value !== 'manual') return
+    await nextTick()
+    if (!props.open || mode.value !== 'manual' || !mapContainer.value) return
+    destroyMap()
+    const point = initialPoint()
+    map = createMap(mapContainer.value, { scrollWheelZoom: false })
+        .setView(point ? [point.lat, point.lng] : [20, 0], point ? 13 : 2)
+    tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+    }).addTo(map)
+    map.on('click', event => setManualPoint(event.latlng))
+    if (point) setManualPoint(point)
+}
 
 function close() {
     controller?.abort()
     emit('close')
+}
+
+function appendResults(items) {
+    const merged = [...results.value, ...items]
+    const seen = new Set()
+    results.value = merged.filter(place => {
+        const key = place.externalId ? `${place.source}:${place.externalId}`
+            : `${place.title}:${place.lat?.toFixed(5)}:${place.lng?.toFixed(5)}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+    })
 }
 
 async function search() {
@@ -27,9 +110,8 @@ async function search() {
     error.value = ''
     results.value = []
     try {
-        const result = await searchPlaces(query.value, controller.signal, items => {
-            results.value = [...results.value, ...items]
-        })
+        const result = await searchPlaces(query.value, controller.signal, appendResults, null,
+            validPoint(props.center) ? props.center : null)
         if (result.incomplete) error.value = '일부 장소를 찾지 못했어요. 도착한 결과에서 선택하거나 다시 검색해 주세요.'
     } catch (failure) {
         if (failure?.code !== 'ERR_CANCELED') error.value = '장소를 찾지 못했어요. 검색어를 바꿔 다시 시도해 주세요.'
@@ -38,15 +120,67 @@ async function search() {
     }
 }
 
+async function loadNearby() {
+    const center = initialPoint()
+    if (!validPoint(center)) {
+        error.value = '도시를 선택하거나 지도에서 직접 위치를 지정해 주세요.'
+        return
+    }
+    if (loading.value) return
+    controller?.abort()
+    controller = new AbortController()
+    loading.value = true
+    error.value = ''
+    results.value = []
+    try {
+        const items = await searchNearbyPlaces(center, category.value, controller.signal)
+        appendResults(items)
+        if (!items.length) error.value = '주변 장소가 없어요. 유형을 바꾸거나 장소 이름으로 검색해 주세요.'
+    } catch (failure) {
+        if (failure?.code !== 'ERR_CANCELED') error.value = '주변 장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+    } finally {
+        loading.value = false
+    }
+}
+
+function selectPlace(place) {
+    emit('add', { ...place, cityCode: props.cityCode || selectedCity.value || 'ETC' })
+    close()
+}
+
+function addManualPlace() {
+    if (!manualName.value.trim() || !validPoint(manualPoint.value)) return
+    emit('add', {
+        source: 'CUSTOM', externalId: crypto.randomUUID(), title: manualName.value.trim(),
+        category: manualCategory.value, kind: manualCategory.value,
+        lat: manualPoint.value.lat, lng: manualPoint.value.lng,
+        address: manualAddress.value.trim() || '사용자가 지도에서 직접 지정한 위치',
+        cityCode: props.cityCode || selectedCity.value || 'ETC', photo: null,
+    })
+    close()
+}
+
 watch(() => props.open, async open => {
-    if (!open) return
+    if (!open) {
+        destroyMap()
+        return
+    }
+    mode.value = 'search'
     query.value = ''
     results.value = []
     error.value = ''
+    selectedCity.value = props.cityCode || 'ETC'
+    manualName.value = ''
+    manualAddress.value = ''
+    manualPoint.value = null
     await nextTick()
     input.value?.focus()
 })
-onBeforeUnmount(() => controller?.abort())
+watch(mode, value => {
+    if (value === 'manual') void initializeMap()
+    else destroyMap()
+})
+onBeforeUnmount(() => { controller?.abort(); destroyMap() })
 </script>
 
 <template>
@@ -54,19 +188,46 @@ onBeforeUnmount(() => controller?.abort())
         <div v-if="open" class="place-dialog-backdrop" @keydown.esc="close" @click.self="close">
             <section class="place-dialog" role="dialog" aria-modal="true" aria-labelledby="place-dialog-title">
                 <header class="place-dialog-head">
-                    <h3 id="place-dialog-title">{{ cityCode }} 여행 장소 추가</h3>
+                    <h3 id="place-dialog-title">{{ cityCode ? `${cityCode} 여행 장소 추가` : '후기를 남길 장소 추가' }}</h3>
                     <button type="button" aria-label="장소 추가 닫기" @click="close">닫기</button>
                 </header>
-                <form class="place-dialog-search" @submit.prevent="search">
+                <label v-if="allowCitySelect" class="place-dialog-city">지역
+                    <select v-model="selectedCity">
+                        <option v-for="[value, label] in cityOptions" :key="value" :value="value">{{ label }}</option>
+                    </select>
+                </label>
+                <div class="place-dialog-tabs" role="tablist" aria-label="장소 추가 방식">
+                    <button v-for="[value, label] in [['search', '장소 검색'], ['nearby', '주변에서 찾기'], ['manual', '지도에서 직접 지정']]"
+                            :key="value" type="button" role="tab" :aria-selected="mode === value"
+                            :class="{ active: mode === value }" @click="mode = value">{{ label }}</button>
+                </div>
+                <form v-if="mode === 'search'" class="place-dialog-search" @submit.prevent="search">
                     <input ref="input" v-model="query" type="search" aria-label="추가할 장소 검색" placeholder="장소 이름이나 주소를 입력하세요">
                     <button type="submit" :disabled="loading || !query.trim()">{{ loading ? '검색 중…' : '검색' }}</button>
                 </form>
+                <form v-else-if="mode === 'nearby'" class="place-dialog-search" @submit.prevent="loadNearby">
+                    <select v-model="category" aria-label="주변 장소 유형">
+                        <option v-for="[value, label] in categories" :key="value" :value="value">{{ label }}</option>
+                    </select>
+                    <button type="submit" :disabled="loading">{{ loading ? '불러오는 중…' : '주변 장소 찾기' }}</button>
+                </form>
+                <form v-else class="place-manual-form" @submit.prevent="addManualPlace">
+                    <p>지도를 누르거나 마커를 끌어 정확한 위치를 지정하세요.</p>
+                    <div ref="mapContainer" class="place-manual-map" role="region" aria-label="직접 장소 위치 지정 지도"></div>
+                    <div class="place-manual-fields">
+                        <label>장소 이름<input v-model="manualName" maxlength="180" required placeholder="예를 들어 숙소 앞 편의점"></label>
+                        <label>장소 유형<select v-model="manualCategory"><option v-for="[value, label] in categories" :key="value" :value="value">{{ label }}</option></select></label>
+                    </div>
+                    <label>주소 또는 위치 메모<input v-model="manualAddress" maxlength="255" placeholder="선택 입력"></label>
+                    <p v-if="manualPoint" class="place-manual-coordinates">선택 좌표 {{ manualPoint.lat.toFixed(6) }}, {{ manualPoint.lng.toFixed(6) }}</p>
+                    <button type="submit" :disabled="!manualName.trim() || !manualPoint">이 위치로 추가</button>
+                </form>
                 <p v-if="error" role="alert">{{ error }}</p>
-                <p v-if="!loading && !results.length && !error" role="status">검색 결과에서 필요한 장소를 추가해 주세요.</p>
+                <p v-if="mode !== 'manual' && !loading && !results.length && !error" role="status">검색 결과에서 필요한 장소를 선택해 주세요.</p>
                 <ul v-if="results.length">
                     <li v-for="place in results" :key="place.source + ':' + (place.externalId ?? place.title)">
                         <div><strong>{{ place.title }}</strong><small>{{ place.address }}</small></div>
-                        <button type="button" @click="emit('add', place); close()">추가</button>
+                        <button type="button" @click="selectPlace(place)">선택</button>
                     </li>
                 </ul>
             </section>
@@ -76,13 +237,28 @@ onBeforeUnmount(() => controller?.abort())
 
 <style scoped>
 .place-dialog-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(15 23 42 / 45%); }
-.place-dialog { width: min(100%, 640px); max-height: min(80dvh, 720px); overflow: auto; padding: 20px; border-radius: 16px; background: #FFFFFF; color: #0F172A; }
+.place-dialog { width: min(100%, 680px); max-height: min(88dvh, 780px); overflow: auto; padding: 20px; border-radius: 16px; background: #FFFFFF; color: #0F172A; }
 .place-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.place-dialog-head button, .place-dialog-search button, .place-dialog li button { padding: 8px 12px; border-radius: 8px; background: #0F4C81; color: #FFFFFF; font-weight: 700; }
+.place-dialog-head button, .place-dialog-search button, .place-dialog li button, .place-manual-form > button { padding: 8px 12px; border-radius: 8px; background: #0F4C81; color: #FFFFFF; font-weight: 700; }
+.place-dialog-head button { background: transparent; color: #0F4C81; }
+.place-dialog-city { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; font-weight: 700; }
+.place-dialog-city select, .place-dialog-search select, .place-manual-fields select { padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; }
+.place-dialog-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; border-bottom: 1px solid #E2E8F0; }
+.place-dialog-tabs button { padding: 8px 12px; color: #475569; border-bottom: 2px solid transparent; font-weight: 700; }
+.place-dialog-tabs button.active { color: #0F4C81; border-color: #0F4C81; }
 .place-dialog-search { display: flex; gap: 8px; margin-top: 16px; }
 .place-dialog-search input { min-width: 0; flex: 1; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; }
+.place-dialog-search select { flex: 1; }
 .place-dialog ul { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
 .place-dialog li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #E2E8F0; }
-.place-dialog li small { display: block; margin-top: 4px; color: #475569; }
-@media (max-width: 600px) { .place-dialog-search { flex-wrap: wrap; } .place-dialog-search button { width: 100%; } }
+.place-dialog li small { display: block; margin-top: 4px; color: #475569; overflow-wrap: anywhere; }
+.place-manual-form { display: grid; gap: 12px; margin-top: 16px; }
+.place-manual-form > p { color: #475569; font-size: 13px; }
+.place-manual-map { width: 100%; height: 280px; border: 1px solid #CBD5E1; border-radius: 12px; background: #E2E8F0; }
+.place-manual-fields { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
+.place-manual-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.place-manual-form input, .place-manual-fields select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; }
+.place-manual-form .place-manual-coordinates { margin: 0; font-variant-numeric: tabular-nums; }
+.place-manual-form > button:disabled { opacity: .5; }
+@media (max-width: 600px) { .place-dialog-search { flex-wrap: wrap; } .place-dialog-search button { width: 100%; } .place-manual-fields { grid-template-columns: 1fr; } .place-manual-map { height: 240px; } }
 </style>

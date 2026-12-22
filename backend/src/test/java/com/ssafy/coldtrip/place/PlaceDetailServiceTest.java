@@ -74,6 +74,38 @@ class PlaceDetailServiceTest {
     }
 
     @Test
+    void resolvesCustomPlaceWithUserSelectedCoordinates() {
+        PlaceMapper.PlaceRow custom = new PlaceMapper.PlaceRow(8, "CUSTOM", "custom-one", "ETC",
+                "직접 지정한 장소", "FOOD", "FOOD", 35.2, 129.2, "지도에서 지정", null);
+        when(places.findByPlaceKey("CUSTOM:custom-one")).thenReturn(null).thenReturn(custom);
+        when(places.lastId()).thenReturn(8L);
+
+        PlaceDetail detail = service.resolve(new PlaceResolveRequest("CUSTOM", "custom-one", "직접 지정한 장소",
+                "FOOD", "FOOD", "ETC", "지도에서 지정", 35.2, 129.2, null));
+
+        verify(places).upsert("CUSTOM", "custom-one", "ETC", "직접 지정한 장소", "FOOD", "FOOD",
+                35.2, 129.2, "지도에서 지정", null);
+        assertThat(detail.placeId()).isEqualTo("CUSTOM:custom-one");
+    }
+
+    @Test
+    void storesGooglePlaceIdAsStableBoundedId() throws Exception {
+        String rawId = "google.place/외부:id".repeat(12);
+        String expected = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(rawId.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        PlaceMapper.PlaceRow google = new PlaceMapper.PlaceRow(9, "GOOGLE_PLACES", expected, "TOKYO",
+                "도쿄타워", "ATTRACTION", "ATTRACTION", 35.6, 139.7, "도쿄", null);
+        when(places.findByPlaceKey("GOOGLE_PLACES:" + expected)).thenReturn(null).thenReturn(google);
+        when(places.lastId()).thenReturn(9L);
+
+        PlaceDetail detail = service.resolve(new PlaceResolveRequest("GOOGLE_PLACES", rawId, "도쿄타워",
+                "ATTRACTION", "ATTRACTION", "TOKYO", "도쿄", 35.6, 139.7, null));
+
+        verify(places).upsert("GOOGLE_PLACES", expected, "TOKYO", "도쿄타워", "ATTRACTION", "ATTRACTION",
+                35.6, 139.7, "도쿄", null);
+        assertThat(detail.externalId()).hasSize(64);
+    }
+    @Test
     void rejectsUnsupportedSourceAndMissingPlace() {
         assertThat(assertThrows(ResponseStatusException.class,
                 () -> service.resolve(new PlaceResolveRequest("UNKNOWN", "abc", "장소", null, null,

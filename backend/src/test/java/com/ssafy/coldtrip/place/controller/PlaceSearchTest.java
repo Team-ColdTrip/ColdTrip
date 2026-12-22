@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient;
+import com.ssafy.coldtrip.place.adapter.GooglePlacesClient;
 import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient.PlaceDetails;
 import com.ssafy.coldtrip.place.adapter.PlacePhotoClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
@@ -34,10 +35,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PlaceSearchTest {
     private final TourApiPlaceClient tourApi = mock(TourApiPlaceClient.class);
     private final GeoapifyPlaceClient geoapify = mock(GeoapifyPlaceClient.class);
+    private final GooglePlacesClient google = mock(GooglePlacesClient.class);
     private final WikipediaPlaceClient wikipedia = mock(WikipediaPlaceClient.class);
     private final PlacePhotoClient photos = mock(PlacePhotoClient.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new PlaceController(new PlaceSearchService(tourApi, geoapify, wikipedia, photos),
+            .standaloneSetup(new PlaceController(new PlaceSearchService(tourApi, geoapify, wikipedia, photos, google),
                     mock(PlaceDetailService.class), mock(PlaceWeatherService.class)))
             .setControllerAdvice(new PlaceErrorHandler())
             .build();
