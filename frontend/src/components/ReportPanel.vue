@@ -3,12 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { cities, modes } from '../explore/plan.js'
 import { coolers, defaultPhotoFor, medicines } from '../explore/prototypeOptions.js'
 import { reviewsApi } from '../api/reviews.js'
+import { listNews } from '../api/news.js'
 import places from '../reviews/places.json'
 import { reportActionLabel, trimOutdoorMinutes } from '../report/reportActions.js'
 import { useReportAdvice } from '../report/useReportAdvice.js'
 import SaveTrip from './SaveTrip.vue'
 import TemperatureCurve from './TemperatureCurve.vue'
 import AirportDeadlineNotice from './AirportDeadlineNotice.vue'
+import PlaceAddDialog from './PlaceAddDialog.vue'
 
 const props = defineProps({
     report: { type: Object, required: true },
@@ -19,7 +21,8 @@ const props = defineProps({
     saveRequest: { type: Object, default: null },
     savedPlan: { type: Object, default: null },
 })
-const emit = defineEmits(['change-cooler', 'trim-outdoor', 'move-stop', 'remove-stop', 'restart'])
+const emit = defineEmits(['change-cooler', 'trim-outdoor', 'move-stop', 'remove-stop', 'change-stay',
+    'add-place', 'scenario-change', 'restart'])
 
 const hasPersonalization = computed(() => Boolean(
     props.context?.plan && props.context?.medicine
@@ -30,6 +33,8 @@ const { advice, busy, error, answers, asking, answerError, load, ask, reset } =
     useReportAdvice(() => (hasPersonalization.value ? props.context : null))
 const question = ref('')
 const reviewWarnings = ref([])
+const advisories = ref([])
+const addDialogOpen = ref(false)
 
 watch(() => props.report, () => {
     if (hasPersonalization.value) load()
@@ -64,6 +69,32 @@ const gearOptions = computed(() => advice.value?.gear?.options ?? [])
 const actions = computed(() => advice.value?.actions ?? [])
 const checklist = computed(() => advice.value?.checklist ?? [])
 const currentGear = computed(() => gearOptions.value.find(option => option.id === props.context?.cooler) ?? null)
+const currentModifiers = computed(() => ({
+    flightDelayHours: 0,
+    heatwaveDeltaC: 0,
+    securityDelayMinutes: 0,
+    ...props.context?.plan?.modifiers,
+}))
+const factMetrics = computed(() => {
+    const metrics = advice.value?.metrics
+    const totalMinutes = metrics?.totalMinutes ?? props.report?.samples?.at(-1)?.elapsedMinutes ?? 0
+    const above8Minutes = metrics?.above8Minutes ?? 0
+    const freezeMinutes = metrics?.freezeMinutes ?? 0
+    return {
+        totalMinutes,
+        above8Minutes,
+        freezeMinutes,
+        safeMinutes: Math.max(0, totalMinutes - above8Minutes - freezeMinutes),
+        airportMarginMin: metrics?.airportMarginMin ?? props.report?.airportMarginMin ?? 0,
+        customsCompliant: metrics?.customsCompliant ?? props.report?.customsCompliant,
+    }
+})
+const savePersonalization = computed(() => hasPersonalization.value ? {
+    medicine: props.context.medicine,
+    opened: props.context.opened,
+    quantity: props.context.quantity,
+    cooler: props.context.cooler,
+} : null)
 
 function canApply(action) {
     if (!props.editable) return false
@@ -82,10 +113,19 @@ function actionLabel(action) {
     return reportActionLabel(action, props.stops)
 }
 
-async function submitQuestion() {
-    const text = question.value.trim()
-    if (text.length < 2 || asking.value) return
-    if (await ask(text)) question.value = ''
+function toggleScenario(key, value) {
+    if (!props.editable) return
+    emit('scenario-change', { [key]: currentModifiers.value[key] === value ? 0 : value })
+}
+
+function formatMinutes(value) {
+    const hours = Math.floor(value / 60)
+    const minutes = value % 60
+    return hours ? `${hours}시간 ${minutes}분` : `${minutes}분`
+}
+
+function stopTitle(stop) {
+    return stop.place?.title ?? stop.title ?? '경유지'
 }
 
 function stopPhoto(stop) {
@@ -109,7 +149,32 @@ async function loadReviewWarnings() {
     }
 }
 
+async function loadAdvisories() {
+    try {
+        advisories.value = await listNews(props.context?.plan?.cityCode, undefined, 3)
+    } catch {
+        advisories.value = []
+    }
+}
+
+function formatDate(value) {
+    if (!value) return ''
+    const date = new Date(value.endsWith?.('Z') ? value : value + 'Z')
+    return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(date)
+}
+
+async function submitQuestion() {
+    const text = question.value.trim()
+    if (text.length < 2 || asking.value) return
+    if (await ask(text)) question.value = ''
+}
+
+async function askPreset(text) {
+    if (!asking.value) await ask(text)
+}
+
 watch(cityName, loadReviewWarnings, { immediate: true })
+watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
 </script>
 
 <template>
@@ -136,142 +201,202 @@ watch(cityName, loadReviewWarnings, { immediate: true })
         </p>
         <p v-if="report.weather" class="mt-2 text-sm text-slate-600">계산에 사용한 현지 최고기온 {{ report.weather.temperatureCelsius.toFixed(1) }}℃<span v-if="report.weather.degradedMode"> · 대체값</span></p>
 
-        <section class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="report-ai-title">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full px-3 py-1 text-xs font-bold" :class="verdictClass">{{ verdictLabel }}</span>
-                    <span class="text-sm font-bold text-slate-900">예상 약 온도 {{ tempRange }}</span>
-                </div>
-                <button v-if="hasPersonalization" type="button" class="text-xs font-bold text-[#0F4C81] underline disabled:opacity-60" :disabled="busy" @click="load">
-                    {{ busy ? '진단 중…' : '다시 평가' }}
-                </button>
-            </div>
-            <h3 id="report-ai-title" class="sr-only">AI 여정 진단</h3>
-            <template v-if="hasPersonalization">
-                <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">
-                    <span class="mr-2 rounded bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold text-[#0F4C81]">{{ diagnosisBadge }}</span>{{ diagnosisText }}
-                </p>
-                <p v-if="error" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ error }}</p>
-                <ul v-if="advice?.sources?.length" class="mt-3 space-y-1 text-xs text-slate-600">
-                    <li v-for="source in advice.sources" :key="source.id">
-                        출처 ·
-                        <a class="font-semibold underline" :href="source.url" target="_blank" rel="noreferrer">{{ source.title }}</a>
-                        <span v-if="source.verifiedOn"> ({{ source.verifiedOn }})</span>
-                    </li>
-                </ul>
-            </template>
-            <template v-else>
-                <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">{{ diagnosisText }}</p>
-                <RouterLink class="mt-3 inline-flex rounded-lg border border-[#0F4C81] px-3 py-2 text-sm font-bold text-[#0F4C81]"
-                            :to="{ path: '/explore', query: { city: context?.plan?.cityCode } }">
-                    약 정보를 입력해 다시 확인하기
-                </RouterLink>
-            </template>
-        </section>
+        <div class="report-layout">
+            <div class="report-main-column">
+                <section class="rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="report-ai-title">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded-full px-3 py-1 text-xs font-bold" :class="verdictClass">{{ verdictLabel }}</span>
+                            <span class="text-sm font-bold text-slate-900">예상 약 온도 {{ tempRange }}</span>
+                        </div>
+                        <button v-if="hasPersonalization" type="button" class="text-xs font-bold text-[#0F4C81] underline disabled:opacity-60" :disabled="busy" @click="load">
+                            {{ busy ? '진단 중…' : '다시 평가' }}
+                        </button>
+                    </div>
+                    <h3 id="report-ai-title" class="sr-only">AI 여정 진단</h3>
+                    <template v-if="hasPersonalization">
+                        <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">
+                            <span class="mr-2 rounded bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold text-[#0F4C81]">{{ diagnosisBadge }}</span>{{ diagnosisText }}
+                        </p>
+                        <p v-if="error" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ error }}</p>
+                        <ul v-if="advice?.sources?.length" class="mt-3 space-y-1 text-xs text-slate-600">
+                            <li v-for="source in advice.sources" :key="source.id">
+                                출처 ·
+                                <a class="font-semibold underline" :href="source.url" target="_blank" rel="noreferrer">{{ source.title }}</a>
+                                <span v-if="source.verifiedOn"> ({{ source.verifiedOn }})</span>
+                            </li>
+                        </ul>
+                    </template>
+                    <template v-else>
+                        <p class="mt-3 text-sm leading-relaxed text-slate-700" aria-live="polite">{{ diagnosisText }}</p>
+                        <RouterLink class="mt-3 inline-flex rounded-lg border border-[#0F4C81] px-3 py-2 text-sm font-bold text-[#0F4C81]"
+                                    :to="{ path: '/explore', query: { city: context?.plan?.cityCode } }">
+                            약 정보를 입력해 다시 확인하기
+                        </RouterLink>
+                    </template>
+                </section>
 
-        <div class="mt-4">
-            <AirportDeadlineNotice :report="report" />
-            <TemperatureCurve :samples="report.samples ?? []" :before="report.before?.samples ?? []" />
+                <section v-if="hasPersonalization" aria-labelledby="report-gear-title">
+                    <h3 id="report-gear-title" class="text-lg font-bold">가장 추천 보냉 장비 비교</h3>
+                    <p v-if="advice?.gear?.summary" class="mt-1 text-sm text-slate-600">{{ advice.gear.summary }}</p>
+                    <div v-if="gearOptions.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <button v-for="option in gearOptions" :key="option.id" type="button"
+                                class="rounded-lg border border-slate-200 bg-white p-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
+                                :class="option.id === context.cooler ? 'border-[#0F4C81] bg-[#EFF6FF]' : ''"
+                                :disabled="!editable" :aria-pressed="option.id === context.cooler"
+                                @click="emit('change-cooler', option.id)">
+                            <strong class="block text-sm">{{ option.shortName ?? option.name }}</strong>
+                            <span class="mt-1 block text-xs text-slate-600">{{ option.badge }}<template v-if="option.recommended"> · 추천</template></span>
+                        </button>
+                    </div>
+                    <p v-if="currentGear" class="mt-2 text-xs text-slate-600">{{ currentGear.prosCons }}</p>
+                </section>
+
+                <section aria-label="온도 곡선과 공항 수속">
+                    <AirportDeadlineNotice :report="report" />
+                    <TemperatureCurve :samples="report.samples ?? []" :before="report.before?.samples ?? []" />
+                </section>
+
+                <section aria-labelledby="report-scenario-title">
+                    <h3 id="report-scenario-title" class="text-lg font-bold">만약에?</h3>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button type="button" :disabled="!editable" :aria-pressed="currentModifiers.flightDelayHours === 2"
+                                class="rounded-full border px-3 py-2 text-sm font-semibold" :class="currentModifiers.flightDelayHours === 2 ? 'border-[#0F4C81] bg-[#EFF6FF] text-[#0F4C81]' : 'border-slate-300 bg-white'"
+                                @click="toggleScenario('flightDelayHours', 2)">비행기 2시간 연착 시</button>
+                        <button type="button" :disabled="!editable" :aria-pressed="currentModifiers.heatwaveDeltaC === 5"
+                                class="rounded-full border px-3 py-2 text-sm font-semibold" :class="currentModifiers.heatwaveDeltaC === 5 ? 'border-[#92400E] bg-[#FEF3C7] text-[#92400E]' : 'border-slate-300 bg-white'"
+                                @click="toggleScenario('heatwaveDeltaC', 5)">날씨가 5℃ 더 더울 시</button>
+                        <button type="button" :disabled="!editable" :aria-pressed="currentModifiers.securityDelayMinutes === 40"
+                                class="rounded-full border px-3 py-2 text-sm font-semibold" :class="currentModifiers.securityDelayMinutes === 40 ? 'border-[#92400E] bg-[#FEF3C7] text-[#92400E]' : 'border-slate-300 bg-white'"
+                                @click="toggleScenario('securityDelayMinutes', 40)">보안검색 40분 대기 시</button>
+                    </div>
+                </section>
+
+                <dl class="report-facts">
+                    <div><dt>안전 보관 여유 시간</dt><dd>{{ formatMinutes(factMetrics.safeMinutes) }}</dd></div>
+                    <div><dt>공항 수속 여유</dt><dd>{{ formatMinutes(factMetrics.airportMarginMin) }}</dd></div>
+                    <div><dt>반입 수량·면세 기준</dt><dd>{{ factMetrics.customsCompliant === false ? '재확인 필요' : '현재 조건 충족' }}</dd></div>
+                </dl>
+
+                <section aria-labelledby="report-timeline-title">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 id="report-timeline-title" class="text-lg font-bold">내 이동 순서 조절하기</h3>
+                        <button v-if="editable" type="button" class="rounded-lg border border-[#0F4C81] px-3 py-2 text-sm font-bold text-[#0F4C81]" @click="addDialogOpen = true">장소 바로 추가</button>
+                    </div>
+                    <ol v-if="stops.length" class="mt-3 space-y-2">
+                        <li v-for="(stop, index) in stops" :key="stop.id ?? index" class="report-timeline-row">
+                            <img :src="stopPhoto(stop)" alt="" class="h-12 w-12 rounded-lg object-cover">
+                            <div class="min-w-0 flex-1">
+                                <p class="break-words text-sm font-bold text-slate-900">{{ stopTitle(stop) }}</p>
+                                <p class="text-xs text-slate-600">체류 {{ stop.stayMinutes }}분</p>
+                            </div>
+                            <template v-if="editable">
+                                <div class="report-stay-controls" aria-label="체류 시간 조절">
+                                    <button type="button" :aria-label="stopTitle(stop) + ' 30분 줄이기'" @click="emit('change-stay', { index, delta: -30 })">−30분</button>
+                                    <button type="button" :aria-label="stopTitle(stop) + ' 30분 늘리기'" @click="emit('change-stay', { index, delta: 30 })">+30분</button>
+                                </div>
+                                <div class="report-order-controls">
+                                    <button type="button" :disabled="index === 0" :aria-label="stopTitle(stop) + ' 위로 이동'" @click="emit('move-stop', { index, delta: -1 })">↑</button>
+                                    <button type="button" :disabled="index === stops.length - 1" :aria-label="stopTitle(stop) + ' 아래로 이동'" @click="emit('move-stop', { index, delta: 1 })">↓</button>
+                                    <button type="button" class="text-[#B91C1C]" :aria-label="stopTitle(stop) + ' 삭제'" @click="emit('remove-stop', index)">삭제</button>
+                                </div>
+                            </template>
+                        </li>
+                    </ol>
+                    <p v-else class="mt-3 text-sm text-slate-600">저장된 경유지가 없어요. 장소를 추가해 동선을 완성해 주세요.</p>
+                </section>
+            </div>
+
+            <aside class="report-side-column" aria-label="AI 안전 가이드">
+                <section v-if="hasPersonalization" class="rounded-xl border border-slate-200 p-4" aria-labelledby="report-guide-title">
+                    <h3 id="report-guide-title" class="text-lg font-bold">ColdTrip AI 안전 가이드</h3>
+                    <p v-if="!actions.length" class="mt-2 text-sm text-slate-600">지금 조건은 안전해요. 아래 체크리스트만 확인해 주세요.</p>
+                    <ul v-else class="mt-3 space-y-2">
+                        <li v-for="action in actions" :key="action.id">
+                            <button type="button" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-bold text-[#0F4C81] disabled:opacity-50"
+                                    :disabled="!canApply(action)" @click="applyAction(action)">{{ actionLabel(action) }}</button>
+                            <span class="mt-1 block text-xs text-slate-600">{{ action.impactPreview }}</span>
+                        </li>
+                    </ul>
+                    <div class="mt-4 border-t border-slate-200 pt-3">
+                        <h4 class="text-sm font-bold">출발 전 꼭 챙길 체크리스트</h4>
+                        <ul v-if="checklist.length" class="mt-3 space-y-2 text-sm">
+                            <li v-for="item in checklist" :key="item.id" class="flex gap-2">
+                                <span aria-hidden="true">{{ item.urgent ? '❗' : '☑' }}</span>
+                                <span :class="item.urgent ? 'font-semibold text-[#92400E]' : 'text-slate-700'">{{ item.text }}</span>
+                            </li>
+                        </ul>
+                        <p v-else class="mt-2 text-sm text-slate-600">체크리스트를 불러오는 중이에요.</p>
+                    </div>
+                </section>
+
+                <section class="rounded-xl border border-slate-200 p-4" aria-labelledby="report-review-title">
+                    <h3 id="report-review-title" class="text-lg font-bold">다녀온 여행자 주의 제보</h3>
+                    <ul v-if="reviewWarnings.length" class="mt-3 space-y-2 text-sm">
+                        <li v-for="warning in reviewWarnings" :key="warning.id">
+                            <span class="font-semibold text-[#92400E]">{{ warning.placeName }}</span>
+                            <span class="block text-slate-700">{{ warning.content }}</span>
+                        </li>
+                    </ul>
+                    <p v-else class="mt-2 text-sm text-slate-600">아직 이 도시의 주의 제보가 없어요. 다녀온 뒤 후기를 남겨 주세요.</p>
+                </section>
+
+                <section class="rounded-xl border border-slate-200 p-4" aria-labelledby="report-advisory-title">
+                    <h3 id="report-advisory-title" class="text-lg font-bold">최근 현지 처방 · 반입 안내</h3>
+                    <ul v-if="advisories.length" class="mt-3 space-y-3">
+                        <li v-for="item in advisories" :key="item.id" class="text-sm">
+                            <a :href="item.url" target="_blank" rel="noreferrer" class="font-bold text-[#0F4C81] underline underline-offset-2">{{ item.title }}</a>
+                            <p class="mt-1 text-xs text-slate-600">{{ item.source }}<span v-if="formatDate(item.publishedAt)"> · {{ formatDate(item.publishedAt) }}</span></p>
+                        </li>
+                    </ul>
+                    <p v-else class="mt-2 text-sm text-slate-600">현재 도시의 최신 안내가 없어요. 여행 규정 소식에서 전체 안내를 확인할 수 있습니다.</p>
+                </section>
+
+                <section v-if="hasPersonalization" class="rounded-xl border border-slate-200 p-4" aria-labelledby="report-qna-title">
+                    <h3 id="report-qna-title" class="text-lg font-bold">궁금한 점 AI에게 물어보기</h3>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button v-for="preset in ['위탁 수하물에 부쳐도 되나요?', '호텔 냉장고 주의할 점', '검색대 아이스팩 통과 팁']" :key="preset"
+                                type="button" class="rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#0F4C81]" :disabled="asking" @click="askPreset(preset)">{{ preset }}</button>
+                    </div>
+                    <form class="mt-3 flex gap-2" @submit.prevent="submitQuestion">
+                        <label class="sr-only" for="report-question">질문</label>
+                        <input id="report-question" v-model="question" maxlength="300" :disabled="asking"
+                               class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                               placeholder="예: 위탁 수하물로 부쳐도 되나요?">
+                        <button type="submit" class="rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                                :disabled="asking || question.trim().length < 2">{{ asking ? '답변 중…' : '질문' }}</button>
+                    </form>
+                    <p v-if="answerError" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ answerError }}</p>
+                    <ul v-if="answers.length" class="mt-3 space-y-3">
+                        <li v-for="(item, index) in answers" :key="index" class="rounded-xl bg-slate-50 p-3 text-sm">
+                            <p class="font-bold text-slate-900">Q. {{ item.question }}</p>
+                            <p class="mt-1 text-slate-700">
+                                <span class="mr-2 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-xs font-bold text-[#0F4C81]">{{ item.status === 'OK' ? 'AI 답변' : '대체 문구' }}</span>{{ item.answer }}
+                            </p>
+                        </li>
+                    </ul>
+                </section>
+            </aside>
         </div>
 
-        <section v-if="hasPersonalization" class="mt-6" aria-labelledby="report-gear-title">
-            <h3 id="report-gear-title" class="text-lg font-bold">가장 추천 보냉 장비 비교</h3>
-            <p v-if="advice?.gear?.summary" class="mt-1 text-sm text-slate-600">{{ advice.gear.summary }}</p>
-            <div v-if="gearOptions.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <button v-for="option in gearOptions" :key="option.id" type="button"
-                        class="rounded-lg border px-3 py-2.5 text-left text-xs"
-                        :class="option.id === context.cooler ? 'border-[#0F4C81] bg-[#0F4C81] text-white' : 'border-slate-200 bg-slate-50 text-slate-700'"
-                        :disabled="!editable" :aria-pressed="option.id === context.cooler"
-                        @click="emit('change-cooler', option.id)">
-                    <span class="block font-bold">{{ option.shortName }}</span>
-                    <span class="mt-0.5 block text-[11px]" :class="option.id === context.cooler ? 'text-[#EFF6FF]' : 'text-slate-600'">
-                        {{ option.badge }}<template v-if="option.recommended"> · 추천</template>
-                    </span>
-                </button>
-            </div>
-            <p v-if="currentGear" class="mt-2 text-xs text-slate-600">{{ currentGear.prosCons }}</p>
-        </section>
-
-        <section v-if="hasPersonalization" class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 p-4">
-                <h3 class="text-lg font-bold">AI 안전 가이드 · 원클릭 수정</h3>
-                <p v-if="!actions.length" class="mt-2 text-sm text-slate-600">지금 조건은 안전해요. 아래 체크리스트만 확인해 주세요.</p>
-                <ul v-else class="mt-3 space-y-2">
-                    <li v-for="action in actions" :key="action.id">
-                        <button type="button" class="w-full rounded-lg border border-[#0F4C81] px-3 py-2 text-left text-sm font-bold text-[#0F4C81] disabled:opacity-60"
-                                :disabled="!canApply(action)" @click="applyAction(action)">
-                            {{ actionLabel(action) }}
-                            <span class="block text-xs font-normal text-slate-600">{{ action.impactPreview }}</span>
-                        </button>
-                    </li>
-                </ul>
-            </div>
-            <div class="rounded-xl border border-slate-200 p-4">
-                <h3 class="text-lg font-bold">출발 전 꼭 챙길 체크리스트</h3>
-                <ul v-if="checklist.length" class="mt-3 space-y-2 text-sm">
-                    <li v-for="item in checklist" :key="item.id" class="flex gap-2">
-                        <span aria-hidden="true">{{ item.urgent ? '❗' : '☑' }}</span>
-                        <span :class="item.urgent ? 'font-semibold text-[#92400E]' : 'text-slate-700'">{{ item.text }}</span>
-                    </li>
-                </ul>
-                <p v-else class="mt-2 text-sm text-slate-600">체크리스트를 불러오는 중이에요.</p>
-            </div>
-        </section>
-
-        <section v-if="stops.length" class="mt-6" aria-labelledby="report-timeline-title">
-            <h3 id="report-timeline-title" class="text-lg font-bold">내 이동 순서 조절하기</h3>
-            <ol class="mt-3 space-y-2">
-                <li v-for="(stop, index) in stops" :key="stop.id ?? index" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
-                    <img :src="stopPhoto(stop)" alt="" class="h-12 w-12 rounded-lg object-cover">
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-bold text-slate-900">{{ stop.place?.title ?? stop.title }}</p>
-                        <p class="text-xs text-slate-600">체류 {{ stop.stayMinutes }}분</p>
-                    </div>
-                    <template v-if="editable">
-                        <button type="button" class="rounded border px-2 py-1 text-xs disabled:opacity-40" :disabled="index === 0"
-                                :aria-label="(stop.place?.title ?? stop.title) + ' 위로 이동'" @click="emit('move-stop', { index, delta: -1 })">↑</button>
-                        <button type="button" class="rounded border px-2 py-1 text-xs disabled:opacity-40" :disabled="index === stops.length - 1"
-                                :aria-label="(stop.place?.title ?? stop.title) + ' 아래로 이동'" @click="emit('move-stop', { index, delta: 1 })">↓</button>
-                        <button type="button" class="rounded border px-2 py-1 text-xs text-[#B91C1C]"
-                                :aria-label="(stop.place?.title ?? stop.title) + ' 삭제'" @click="emit('remove-stop', index)">✕</button>
-                    </template>
-                </li>
-            </ol>
-        </section>
-
-        <section class="mt-6 rounded-xl border border-slate-200 p-4" aria-labelledby="report-review-title">
-            <h3 id="report-review-title" class="text-lg font-bold">다녀온 여행자 주의 제보</h3>
-            <ul v-if="reviewWarnings.length" class="mt-3 space-y-2 text-sm">
-                <li v-for="warning in reviewWarnings" :key="warning.id">
-                    <span class="font-semibold text-[#92400E]">{{ warning.placeName }}</span>
-                    <span class="block text-slate-700">{{ warning.content }}</span>
-                </li>
-            </ul>
-            <p v-else class="mt-2 text-sm text-slate-600">아직 이 도시의 주의 제보가 없어요. 다녀온 뒤 후기를 남겨 주세요.</p>
-        </section>
-
-        <section v-if="hasPersonalization" class="mt-6" aria-labelledby="report-qna-title">
-            <h3 id="report-qna-title" class="text-lg font-bold">궁금한 점 AI에게 물어보기</h3>
-            <form class="mt-3 flex gap-2" @submit.prevent="submitQuestion">
-                <label class="sr-only" for="report-question">질문</label>
-                <input id="report-question" v-model="question" maxlength="300" :disabled="asking"
-                       class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                       placeholder="예: 위탁 수하물로 보내도 되나요?">
-                <button type="submit" class="rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
-                        :disabled="asking || question.trim().length < 2">{{ asking ? '답변 중…' : '질문' }}</button>
-            </form>
-            <p v-if="answerError" role="alert" class="mt-2 text-sm text-[#B91C1C]">{{ answerError }}</p>
-            <ul v-if="answers.length" class="mt-3 space-y-3">
-                <li v-for="(item, index) in answers" :key="index" class="rounded-xl bg-slate-50 p-3 text-sm">
-                    <p class="font-bold text-slate-900">Q. {{ item.question }}</p>
-                    <p class="mt-1 text-slate-700">
-                        <span class="mr-2 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-xs font-bold text-[#0F4C81]">{{ item.status === 'OK' ? 'AI 답변' : '대체 문구' }}</span>{{ item.answer }}
-                    </p>
-                </li>
-            </ul>
-        </section>
-
-        <SaveTrip v-if="showSave && saveRequest" :request="saveRequest"
+        <SaveTrip v-if="showSave && saveRequest" :request="saveRequest" :personalization="savePersonalization"
                   :initial-title="savedPlan?.title ?? ''" :trip-id="savedPlan?.id ?? null" :trip-version="savedPlan?.version ?? null" />
+        <PlaceAddDialog :open="addDialogOpen" :city-code="context.plan.cityCode" @close="addDialogOpen = false" @add="place => emit('add-place', place)" />
     </article>
 </template>
+
+<style scoped>
+.report-layout { display: grid; gap: 24px; margin-top: 24px; align-items: start; }
+.report-main-column, .report-side-column { display: grid; min-width: 0; gap: 20px; }
+.report-main-column > *, .report-side-column > * { min-width: 0; max-width: 100%; }
+.report-facts { display: grid; gap: 12px; margin: 0; }
+.report-facts > div { padding: 16px; border: 1px solid #E2E8F0; border-radius: 12px; }
+.report-facts dt { color: #475569; font-size: 12px; }
+.report-facts dd { margin: 4px 0 0; color: #0F172A; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.report-timeline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid #E2E8F0; border-radius: 12px; }
+.report-stay-controls, .report-order-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-stay-controls button, .report-order-controls button { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 700; }
+.report-order-controls button:disabled { opacity: .4; }
+@media (min-width: 640px) { .report-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .report-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
+</style>

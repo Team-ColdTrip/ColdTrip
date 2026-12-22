@@ -4,8 +4,8 @@ function route(stayMinutes) {
         itinerary: {
             start: { latitude: 35.1578, longitude: 129.0596 },
             stops: [
-                { location: { latitude: 35.1578, longitude: 129.0596 }, stayMinutes: 10 },
-                { location: { latitude: 35.1587, longitude: 129.1604 }, stayMinutes },
+                { location: { latitude: 35.1578, longitude: 129.0596 }, stayMinutes: 10, title: '서면 수령지', placeType: 'MEDICAL' },
+                { location: { latitude: 35.1587, longitude: 129.1604 }, stayMinutes, title: '해운대해수욕장', placeType: 'OUTDOOR' },
             ],
             airport: { latitude: 35.1710, longitude: 128.9460 },
         },

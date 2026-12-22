@@ -22,13 +22,15 @@ export async function getTrip(tripId) {
     return dataOf(await apiClient.get('/my-trips/' + tripId, requestConfig()))
 }
 
-export async function saveTrip(title, request) {
-    const response = await apiClient.post('/my-trips', { title, request }, requestConfig())
+export async function saveTrip(title, request, personalization = null) {
+    const body = { title, request, ...(personalization ? { personalization } : {}) }
+    const response = await apiClient.post('/my-trips', body, requestConfig())
     return dataOf(response)
 }
 
-export async function updateTrip(tripId, title, request, version) {
-    const response = await apiClient.patch('/my-trips/' + tripId, { title, request, version }, requestConfig())
+export async function updateTrip(tripId, title, request, version, personalization = null) {
+    const body = { title, request, version, ...(personalization ? { personalization } : {}) }
+    const response = await apiClient.patch(`/my-trips/${tripId}`, body, requestConfig())
     return dataOf(response)
 }
 

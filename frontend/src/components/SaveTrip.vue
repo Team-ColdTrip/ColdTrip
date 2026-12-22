@@ -8,6 +8,7 @@ const props = defineProps({
     initialTitle: { type: String, default: '' },
     tripId: { type: Number, default: null },
     tripVersion: { type: Number, default: null },
+    personalization: { type: Object, default: null },
 })
 
 const router = useRouter()
@@ -38,10 +39,10 @@ async function submit() {
     error.value = ''
     try {
         if (updating.value) {
-            await updateTrip(props.tripId, cleanTitle, props.request, props.tripVersion)
+            await updateTrip(props.tripId, cleanTitle, props.request, props.tripVersion, props.personalization)
             await router.push({ path: '/my-trips', query: { tripId: String(props.tripId) } })
         } else {
-            await saveTrip(cleanTitle, props.request)
+            await saveTrip(cleanTitle, props.request, props.personalization)
             await router.push('/my-trips')
         }
     } catch (failure) {

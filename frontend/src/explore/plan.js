@@ -85,11 +85,19 @@ export function simulationRequest(plan) {
         carriedMinutes: pickup ? 0 : plan.carriedMinutes,
         conditions: { initialC: 5, lowerC: 2, upperC: 8, packC: plan.packC ?? 5, packMinutes: plan.packMinutes, halfMinutes: plan.halfMinutes ?? 60 },
         purchases: { totalUsd: plan.totalUsd, additionalJpy: plan.additionalJpy },
+        modifiers: { flightDelayHours: 0, heatwaveDeltaC: 0, securityDelayMinutes: 0, ...plan.modifiers },
         route: {
             pickupIndex: pickup ? plan.waypoints.findIndex(({ id }) => id === plan.pickupId) : null,
             itinerary: {
                 start: location(plan.origin),
-                stops: plan.waypoints.map(({ place, stayMinutes }) => ({ location: location(place), stayMinutes })),
+                stops: plan.waypoints.map(({ place, stayMinutes }) => ({
+                    location: location(place),
+                    stayMinutes,
+                    placeId: Number.isInteger(place.placeId) ? place.placeId : null,
+                    title: place.title ?? null,
+                    placeType: place.kind ?? place.placeType ?? place.category ?? null,
+                    imageUrl: place.photo?.url ?? place.imageUrl ?? null,
+                })),
                 airport: location(plan.destination),
             },
         },
