@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -84,6 +85,43 @@ public class GeoapifyPlaceClient {
         return results;
     }
 
+    public List<PlaceSearchResult> findNearby(double latitude, double longitude, String category) {
+        if (apiKey.isBlank()) throw unavailable();
+        String geoapifyCategory = switch (category.strip().toUpperCase(Locale.ROOT)) {
+            case "ATTRACTION" -> "tourism,leisure.park";
+            case "FOOD" -> "catering.restaurant,catering.cafe,catering.fast_food";
+            case "STAY" -> "accommodation.hotel,accommodation.guest_house";
+            case "MEDICAL" -> "healthcare.hospital,healthcare.pharmacy";
+            case "TRANSPORT" -> "public_transport.train,public_transport.subway";
+            case "SHOPPING" -> "commercial.shopping_mall,commercial.department_store";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "장소 유형을 확인해 주세요.");
+        };
+        String location = longitude + "," + latitude;
+        try {
+            JsonNode response = http.get().uri(uri -> uri.path("/v2/places")
+                            .queryParam("categories", geoapifyCategory)
+                            .queryParam("filter", "circle:" + location + ",10000")
+                            .queryParam("bias", "proximity:" + location)
+                            .queryParam("limit", 12)
+                            .queryParam("lang", "ko")
+                            .queryParam("apiKey", apiKey).build())
+                    .retrieve().body(JsonNode.class);
+            if (response == null || !response.path("features").isArray()) throw unavailable();
+            var results = new ArrayList<PlaceSearchResult>();
+            for (JsonNode feature : response.path("features")) {
+                int before = results.size();
+                addPlaceAnyRegion(results, feature.path("properties"));
+                if (results.size() > before) {
+                    PlaceSearchResult place = results.removeLast();
+                    results.add(new PlaceSearchResult(null, place.title(), category.strip().toUpperCase(Locale.ROOT),
+                            place.lat(), place.lng(), place.source(), place.address(), place.externalId()));
+                }
+            }
+            return List.copyOf(results);
+        } catch (RestClientException exception) {
+            throw unavailable();
+        }
+    }
     private List<PlaceSearchResult> search(String operation, String query, Optional<String> filter, boolean domestic) {
         if (apiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "해외 장소 검색이 설정되지 않았어요.");
@@ -114,13 +152,17 @@ public class GeoapifyPlaceClient {
     private static void addPlace(List<PlaceSearchResult> results, JsonNode result, boolean domestic) {
         boolean inKorea = "kr".equalsIgnoreCase(result.path("country_code").asString(""));
         if (inKorea != domestic) return;
+        addPlaceAnyRegion(results, result);
+    }
 
+    private static void addPlaceAnyRegion(List<PlaceSearchResult> results, JsonNode result) {
         String address = result.path("formatted").asString("");
         String name = result.path("name").asString("");
         String id = result.path("place_id").asString("");
         double lat = result.path("lat").asDouble(Double.NaN);
         double lng = result.path("lon").asDouble(Double.NaN);
-        if (!id.isBlank() && !address.isBlank() && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        if (!id.isBlank() && !address.isBlank() && Double.isFinite(lat) && Double.isFinite(lng)
+                && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
             results.add(new PlaceSearchResult(null, name.isBlank() ? address : name,
                     null, lat, lng, "GEOAPIFY", address, id));
         }

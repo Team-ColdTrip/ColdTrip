@@ -46,6 +46,10 @@ coldtrip:
     route-base-url: https://router.project-osrm.org
   geoapify:
     api-key: ${GEOAPIFY_API_KEY:}
+  google:
+    places:
+      # Places API(New) 전용 키이며 OAuth client id와 공유하지 않는다.
+      api-key: ${GOOGLE_PLACES_API_KEY:}
   security:
     jwt:
       secret: ${JWT_SECRET:}

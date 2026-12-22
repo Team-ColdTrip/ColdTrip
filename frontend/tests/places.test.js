@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { apiClient } from '../src/api/client.js'
-import { loadCityWeather, loadPlacePhotos, searchPlaces } from '../src/api/places.js'
+import { loadCityWeather, loadPlacePhotos, searchPlaces, searchNearbyPlaces } from '../src/api/places.js'
 
 function mockProviders(context) {
     const previousAdapter = apiClient.defaults.adapter
@@ -82,4 +82,11 @@ test('sends contentType only to domestic search and loads city weather', async (
     assert.deepEqual(requests.get('/places/weather').config.params, { city: 'TOKYO', date: '2026-12-22' })
     requests.get('/places/weather').resolve({ data: { data: { temperatureCelsius: 12.4, degradedMode: false } } })
     assert.equal((await weather).temperatureCelsius, 12.4)
+})
+test('주변 장소 검색은 현재 동선 좌표와 장소 유형을 전달한다', async t => {
+    const get = t.mock.method(apiClient, 'get', async () => ({ data: { data: [{ title: '약국' }] } }))
+    const result = await searchNearbyPlaces({ lat: 35.68, lng: 139.76 }, 'MEDICAL', undefined)
+    assert.equal(result[0].title, '약국')
+    assert.equal(get.mock.calls[0].arguments[0], '/places/nearby')
+    assert.deepEqual(get.mock.calls[0].arguments[1].params, { lat: 35.68, lng: 139.76, category: 'MEDICAL' })
 })

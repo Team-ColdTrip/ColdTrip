@@ -49,8 +49,15 @@ public class PlaceController {
     }
 
     @GetMapping("/autocomplete")
-    public ApiResponse<List<PlaceSearchResult>> worldwide(@RequestParam String q) {
-        return new ApiResponse<>(places.worldwide(q));
+    public ApiResponse<List<PlaceSearchResult>> worldwide(@RequestParam String q,
+            @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lng) {
+        return new ApiResponse<>(places.worldwide(q, lat, lng));
+    }
+
+    @GetMapping("/nearby")
+    public ApiResponse<List<PlaceSearchResult>> nearby(@RequestParam double lat, @RequestParam double lng,
+            @RequestParam(defaultValue = "ATTRACTION") String category) {
+        return new ApiResponse<>(places.nearby(lat, lng, category));
     }
 
     @GetMapping("/photos")
