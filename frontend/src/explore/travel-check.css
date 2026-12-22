@@ -214,9 +214,27 @@
     background: white;
 }
 
+.travel-cooler-grid { align-items: start; }
+.travel-cooler-option { overflow: visible; }
+.travel-cooler-option .travel-cooler-card {
+    position: relative;
+    width: 100%;
+    border-radius: inherit;
+    text-align: left;
+}
+.travel-cooler-option .travel-cooler-card:focus-visible { outline: 2px solid var(--travel-blue); outline-offset: 2px; }
+.travel-cooler-option-selected { border-color: var(--travel-blue); box-shadow: inset 0 0 0 1px var(--travel-blue); }
+
+/* Keep the form's space while collapsed so the next-step button stays in place. */
+.travel-card.travel-cooler-option-collapsed { border-color: transparent; background: transparent; }
+.travel-cooler-option-collapsed .travel-cooler-card { background: white; box-shadow: inset 0 0 0 1px var(--travel-edge); }
+.travel-cooler-option-collapsed .travel-cooler-card:hover { box-shadow: inset 0 0 0 1px var(--travel-blue); }
+
 .travel-custom-cooling {
     min-width: 0;
-    margin-top: 16px;
+    margin: 0 16px 16px;
+    border: 1px solid var(--travel-edge);
+    border-radius: 10px;
     padding: 16px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

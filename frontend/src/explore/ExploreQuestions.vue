@@ -215,11 +215,16 @@ function fillFromText(input) {
         <p class="travel-caption">약 정보는 여행 계획에 표시합니다. 시뮬레이션은 제품별 보관 지침 대신 설정한 2~8°C 모형을 기준으로 계산합니다.</p>
     </div>
 
-    <div v-else class="travel-question">
-        <div class="travel-choice-grid">
-            <button v-for="option in coolerChoices" :key="option.id" type="button" class="travel-card travel-cooler-card"
-                    :aria-pressed="draft.plan.cooler === option.id" @click="draft.setCooler(option.id)">
-                <img class="travel-option-photo" :src="`/images/explore/${option.id}.webp`" :alt="coolerPhotoAlts[option.id]"
+    <div v-else class="travel-question travel-choice-grid travel-cooler-grid">
+        <article v-for="option in coolerChoices" :key="option.id" class="travel-card travel-cooler-option"
+                 :class="{ 'travel-cooler-option-selected': draft.plan.cooler === option.id,
+                           'travel-cooler-option-collapsed': option.id === customCooler.id && !customSelected }">
+            <button type="button" class="travel-cooler-card"
+                    :aria-pressed="draft.plan.cooler === option.id"
+                    :aria-expanded="option.id === customCooler.id ? customSelected : undefined"
+                    :aria-controls="option.id === customCooler.id ? 'travel-custom-cooling' : undefined"
+                    @click="draft.setCooler(option.id)">
+                <img class="travel-option-photo" :src="'/images/explore/' + option.id + '.webp'" :alt="coolerPhotoAlts[option.id]"
                      width="388" height="388" loading="lazy">
                 <strong>{{ option.name }}</strong>
                 <span>{{ option.detail }}</span>
@@ -228,21 +233,22 @@ function fillFromText(input) {
                 </small>
                 <span v-if="draft.plan.cooler === option.id" class="travel-card-tick" aria-hidden="true">✓</span>
             </button>
-        </div>
 
-        <fieldset class="travel-panel travel-custom-cooling" :class="{ 'travel-custom-cooling-hidden': !customSelected }"
-                  :disabled="!customSelected" :aria-hidden="!customSelected">
-            <legend class="sr-only">직접 설정한 냉매 조건</legend>
-            <label>
-                냉매 유지 시간 (분)
-                <input v-model.number="draft.plan.packMinutes" type="number" min="0" :max="maxTripMinutes" step="1" required>
-            </label>
-            <label>
-                냉매 온도 (°C)
-                <input v-model.number="draft.plan.packC" type="number" step="any" required>
-            </label>
-            <p class="travel-caption">온도 차가 절반이 되는 시간을 {{ customCooler.half }}분으로 가정해 계산해요.</p>
-        </fieldset>
+            <fieldset v-if="option.id === customCooler.id" id="travel-custom-cooling" class="travel-custom-cooling"
+                      :class="{ 'travel-custom-cooling-hidden': !customSelected }"
+                      :disabled="!customSelected" :aria-hidden="!customSelected">
+                <legend class="sr-only">직접 설정한 냉매 조건</legend>
+                <label>
+                    냉매 유지 시간 (분)
+                    <input v-model.number="draft.plan.packMinutes" type="number" min="0" :max="maxTripMinutes" step="1" required>
+                </label>
+                <label>
+                    냉매 온도 (°C)
+                    <input v-model.number="draft.plan.packC" type="number" step="any" required>
+                </label>
+                <p class="travel-caption">온도 차가 절반이 되는 시간을 {{ customCooler.half }}분으로 가정해 계산해요.</p>
+            </fieldset>
+        </article>
     </div>
 <p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
 <PlaceAddDialog :open="endpointDialogOpen" :city-code="draft.plan.cityCode"
