@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import javax.crypto.spec.SecretKeySpec;
 
@@ -69,6 +70,7 @@ public class JwtTokenService {
                 .issuer(ISSUER)
                 .subject(user.getId().toString())
                 .claim("ver", user.getAuthVersion())
+                .claim("roles", List.of("ROLE_" + user.getRole().toUpperCase(java.util.Locale.ROOT)))
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
                 .build();

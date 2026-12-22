@@ -26,8 +26,7 @@ const results = computed(() => {
     const term = query.value.trim().toLocaleLowerCase()
     return notices.value.filter(item => `${item.title} ${item.content}`.toLocaleLowerCase().includes(term))
 })
-const mine = computed(() => account.profile && selected.value?.authorId != null
-    && String(account.profile.id) === String(selected.value.authorId))
+const isAdmin = computed(() => account.profile?.role?.toUpperCase() === 'ADMIN')
 async function load() {
     const current = ++sequence
     operationSequence += 1
@@ -110,8 +109,8 @@ onMounted(() => { account.refresh().catch(() => {}) })
     <main class="reviews-page notices-page">
         <div class="reviews-heading">
             <div><h1>공지사항</h1><p>ColdTrip의 새로운 소식과 여행에 필요한 안내를 확인해 보세요.</p></div>
-            <button v-if="!selected && !form && account.profile" class="reviews-primary" @click="startForm()">공지 작성하기</button>
-            <RouterLink v-else-if="!selected && !form" class="reviews-primary" to="/login">로그인하고 공지 작성하기</RouterLink>
+            <button v-if="!selected && !form && isAdmin" class="reviews-primary" @click="startForm()">공지 작성하기</button>
+            <RouterLink v-else-if="!selected && !form && !account.profile" class="reviews-primary" to="/login">로그인</RouterLink>
         </div>
         <div v-if="error" class="reviews-notice" role="alert">{{ error }} <button v-if="!form" @click="load">다시 시도</button></div>
         <p v-if="loading" class="reviews-loading" role="status">공지를 불러오고 있어요…</p>
@@ -132,7 +131,7 @@ onMounted(() => { account.refresh().catch(() => {}) })
                 <span class="notice-badge">공지</span><h2>{{ selected.title }}</h2>
                 <div class="notice-meta"><span>{{ selected.nickname }}</span><time>{{ selected.createdAt?.slice(0, 10) }}</time><span v-if="selected.updatedAt && selected.updatedAt !== selected.createdAt">수정됨</span></div>
                 <div class="notice-content">{{ selected.content }}</div>
-                <div v-if="mine" class="review-actions">
+                <div v-if="isAdmin" class="review-actions">
                     <template v-if="confirming"><span>이 공지를 삭제할까요?</span><button :disabled="saving" @click="confirming = false">취소</button><button :disabled="saving" @click="remove">삭제 확인</button></template>
                     <template v-else><button :disabled="saving" @click="startForm(true)">수정</button><button :disabled="saving" @click="confirming = true">삭제</button></template>
                 </div>

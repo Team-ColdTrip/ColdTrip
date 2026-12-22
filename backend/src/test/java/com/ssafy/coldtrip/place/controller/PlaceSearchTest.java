@@ -13,6 +13,7 @@ import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.PlaceReference;
 import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
+import com.ssafy.coldtrip.place.service.PlaceDetailService;
 import com.ssafy.coldtrip.place.service.PlaceSearchService;
 import com.ssafy.coldtrip.place.service.PlaceWeatherService;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,8 @@ class PlaceSearchTest {
     private final WikipediaPlaceClient wikipedia = mock(WikipediaPlaceClient.class);
     private final PlacePhotoClient photos = mock(PlacePhotoClient.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new PlaceController(new PlaceSearchService(tourApi, geoapify, wikipedia, photos), mock(PlaceWeatherService.class)))
+            .standaloneSetup(new PlaceController(new PlaceSearchService(tourApi, geoapify, wikipedia, photos),
+                    mock(PlaceDetailService.class), mock(PlaceWeatherService.class)))
             .setControllerAdvice(new PlaceErrorHandler())
             .build();
 

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { loadPlacePhotos, searchPlaces } from '../api/places.js'
+import { useRouter } from 'vue-router'
+import { loadPlacePhotos, resolvePlace, searchPlaces } from '../api/places.js'
 import PlacePhoto from './PlacePhoto.vue'
 import RouteMap from './RouteMap.vue'
 import { cities, maxStops, maxTripMinutes } from './plan.js'
@@ -8,6 +9,7 @@ import { catalogFor, defaultPhotoFor, kindOf, placeKey, placeKinds } from './pro
 import { useExplorePlan } from './useExplorePlan.js'
 
 const emit = defineEmits(['toggle-schedule'])
+const router = useRouter()
 const draft = useExplorePlan()
 const tab = ref('route')
 const query = ref('')
@@ -19,6 +21,7 @@ const results = ref([])
 const phase = ref('idle')
 const activePlace = ref(null)
 const invalidated = ref('')
+const detailBusy = ref('')
 let pending
 let pendingPhotos
 
@@ -112,6 +115,19 @@ async function search() {
     if (pending !== controller) return
     pending = undefined
     phase.value = incomplete ? 'incomplete' : 'ready'
+}
+
+async function openDetail(place) {
+    if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) return
+    detailBusy.value = placeKey(place)
+    try {
+        const detail = await resolvePlace({ ...place, cityCode: draft.plan.cityCode })
+        await router.push({ name: 'place-detail', params: { placeId: detail.placeId } })
+    } catch (failure) {
+        invalidated.value = failure.message
+    } finally {
+        detailBusy.value = ''
+    }
 }
 
 function addPlace(place, target) {
@@ -245,6 +261,7 @@ function showPlace(place) {
                         </div>
                         <div class="travel-result-actions">
                             <button type="button" class="travel-map-link" :aria-label="place.title + ' 지도에서 보기'" @click="showPlace(place)">⌖ 지도에서 보기</button>
+                            <button type="button" class="travel-map-link" :disabled="detailBusy === placeKey(place)" @click="openDetail(place)">{{ detailBusy === placeKey(place) ? '여는 중…' : '상세 보기' }}</button>
                             <div class="travel-place-actions">
                                 <button v-for="(label, target) in actions" :key="target" type="button"
                                         :class="{ 'travel-place-action-primary': target === role }"
