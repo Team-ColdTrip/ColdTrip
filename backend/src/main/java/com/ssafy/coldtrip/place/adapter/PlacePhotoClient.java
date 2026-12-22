@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -33,13 +34,14 @@ public class PlacePhotoClient {
     private static final Pattern ARTICLE = Pattern.compile("([a-z][a-z-]{1,11}):(.+)");
     private static final Pattern TITLE = Pattern.compile("[^#<>\\[\\]{}|\\p{Cntrl}]{1,240}");
     private static final Pattern HTML_TAG = Pattern.compile("<[^>]+>");
+    private static final Pattern PHOTO_FILE = Pattern.compile("(?i)\\.(?:jpe?g|png|webp|tiff?)$");
     private static final String PAGE_IMAGE_PROPS = "thumbnail|name";
     private static final String PAGE_IMAGES = "https://{wiki}.wikipedia.org/w/api.php"
             + "?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop={props}"
             + "&pithumbsize=320&titles={titles}";
     private static final String SEARCH_PAGE_IMAGE = "https://{wiki}.wikipedia.org/w/api.php"
             + "?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch={query}"
-            + "&gsrlimit=1&prop=pageimages&piprop={props}&pithumbsize=320";
+            + "&gsrlimit=5&prop=pageimages&piprop={props}&pithumbsize=320";
     private static final String COMMONS = "https://commons.wikimedia.org/w/api.php"
             + "?action=query&format=json&formatversion=2&redirects=1&prop=imageinfo&titles={titles}"
             + "&iiprop={properties}&iilimit=1&iiextmetadatafilter={metadata}";
@@ -69,7 +71,7 @@ public class PlacePhotoClient {
     public Map<String, PlacePhoto> find(Map<String, PlaceDetails> places) {
         Map<String, WikiPage> pages = taggedPages(places);
         places.forEach((id, details) -> {
-            if (pages.containsKey(id) || details.name().isBlank()) return;
+            if (pages.containsKey(id) || details.name().isBlank() || article(details.wikipedia()) != null) return;
             for (String wiki : SEARCH_WIKIS) {
                 WikiPage page = search(wiki, details.name());
                 if (page != null) {
@@ -127,11 +129,23 @@ public class PlacePhotoClient {
 
     private WikiPage search(String wiki, String name) {
         JsonNode query = get(SEARCH_PAGE_IMAGE, wiki, name, PAGE_IMAGE_PROPS).path("query");
+        String expectedTitle = normalizeTitle(name);
+        if (expectedTitle.isEmpty()) return null;
         for (JsonNode page : query.path("pages")) {
+            if (!expectedTitle.equals(normalizeTitle(page.path("title").asString("")))) continue;
             WikiPage pageImage = wikiPage(wiki, page);
             if (pageImage != null) return pageImage;
         }
         return null;
+    }
+
+    private static String normalizeTitle(String value) {
+        if (value == null) return "";
+        return Normalizer.normalize(value, Normalizer.Form.NFKC)
+                .replace('_', ' ')
+                .strip()
+                .replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
     }
 
     private Map<String, Credit> commonsCredits(Set<String> files) {
@@ -181,7 +195,8 @@ public class PlacePhotoClient {
         String title = page.path("title").asString("");
         String file = page.path("pageimage").asString("");
         String thumbnail = page.path("thumbnail").path("source").asString("");
-        if (title.isBlank() || file.isBlank() || !isWikimediaUrl(thumbnail, THUMBNAIL_HOSTS)) return null;
+        if (title.isBlank() || file.isBlank() || !PHOTO_FILE.matcher(file.strip()).find()
+                || !isWikimediaUrl(thumbnail, THUMBNAIL_HOSTS)) return null;
         return new WikiPage(wiki, title, file, thumbnail);
     }
 

@@ -23,7 +23,7 @@ onBeforeUnmount(cancel)
 </script>
 
 <template>
-    <section class="mt-8 border-y border-slate-200 py-6" aria-labelledby="travel-news-title">
+    <section class="travel-news" aria-labelledby="travel-news-title">
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h2 id="travel-news-title" class="text-xl font-bold text-slate-900">여행·규정 소식</h2>
@@ -56,3 +56,20 @@ onBeforeUnmount(cancel)
         </ul>
     </section>
 </template>
+
+<style scoped>
+.travel-news {
+    width: min(calc(100% - 48px), 1152px);
+    margin: 0 auto 32px;
+    padding-top: 24px;
+    border-top: 1px solid #E2E8F0;
+}
+
+@media (max-width: 600px) {
+    .travel-news {
+        width: calc(100% - 28px);
+        margin-bottom: 24px;
+        padding-top: 20px;
+    }
+}
+</style>

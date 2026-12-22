@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { photoThumbnail } from './placePhoto.js'
+import { photoAttribution, photoThumbnail } from './placePhoto.js'
 
 const props = defineProps({
     photo: { type: [Object, String], default: null },
@@ -17,6 +17,7 @@ const imageUrl = computed(() => {
 })
 
 const loaded = ref(false)
+const attribution = computed(() => loaded.value && !failed.value && thumbnail.value && imageUrl.value === thumbnail.value ? photoAttribution(props.photo) : null)
 watch(imageUrl, () => { loaded.value = false })
 
 watch(thumbnail, () => {
@@ -29,9 +30,22 @@ function onError() {
 </script>
 
 <template>
-    <div class="travel-result-thumb">
-        <img v-if="imageUrl" :key="imageUrl" :src="imageUrl" :alt="title" class="travel-result-photo" :class="{ visible: loaded }" loading="lazy" @load="loaded = true" @error="onError">
-    </div>
+    <figure class="place-photo">
+        <div class="travel-result-thumb">
+            <img v-if="imageUrl" :key="imageUrl" :src="imageUrl" :alt="title" class="travel-result-photo" :class="{ visible: loaded }" loading="lazy" @load="loaded = true" @error="onError">
+        </div>
+        <figcaption v-if="attribution" class="place-photo-credit">
+            <span v-if="attribution.source">출처:
+                <a v-if="attribution.sourceUrl" :href="attribution.sourceUrl" target="_blank" rel="noopener noreferrer">{{ attribution.source }}</a>
+                <template v-else>{{ attribution.source }}</template>
+            </span>
+            <span v-if="attribution.author">{{ attribution.author }}</span>
+            <span v-if="attribution.license">
+                <a v-if="attribution.licenseUrl" :href="attribution.licenseUrl" target="_blank" rel="noopener noreferrer">{{ attribution.license }}</a>
+                <template v-else>{{ attribution.license }}</template>
+            </span>
+        </figcaption>
+    </figure>
 </template>
 
 <style scoped>

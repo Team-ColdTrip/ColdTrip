@@ -17,7 +17,7 @@ const type = computed(() => Object.hasOwn(types, route.query.type ?? '') ? route
 const warning = computed(() => route.query.warning === '1')
 const summary = (id) => summaries.value.find(item => item.placeId === id)
 const results = computed(() => places.filter(place => {
-    const text = [place.name, place.city, place.address, types[place.type], place.exampleReview, summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
+    const text = [place.name, place.city, place.address, types[place.type], summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
     return (!city.value || place.city === city.value) && (!type.value || place.type === type.value)
         && (!warning.value || place.warning) && query.value.toLocaleLowerCase().trim().split(/\s+/).every(word => text.includes(word.replace(/^#/, '')))
 }))
@@ -56,7 +56,7 @@ onMounted(load)
                 </div>
             </div>
         </section>
-        <div v-if="unavailable" class="reviews-notice" role="status">실시간 후기 연결이 원활하지 않아 예시 장소를 보여드려요. <button @click="load">다시 시도</button></div>
+        <div v-if="unavailable" class="reviews-notice" role="status">실시간 후기 연결이 원활하지 않아 장소 안내만 보여드려요. <button @click="load">다시 시도</button></div>
         <p v-if="loading" class="reviews-loading" role="status">최신 후기를 확인하고 있어요…</p>
         <section v-if="results.length" class="reviews-grid" aria-label="장소 검색 결과">
             <RouterLink v-for="place in results" :key="place.id" :to="{ path: `/places/${place.id}`, query: route.query }" class="review-place-card">
@@ -66,13 +66,13 @@ onMounted(load)
                 </div>
                 <div class="review-place-body">
                     <h2>{{ place.name }}</h2><p class="review-address"><ReviewIcon />{{ place.address }}</p>
-                    <div class="review-assessment"><strong><ReviewIcon name="spark" />AI 요약 · {{ assessment(place)[0] }}</strong><p>{{ assessment(place)[1] }}</p></div>
-                    <blockquote v-if="summary(place.id)?.latestContent || place.exampleReview">“{{ summary(place.id)?.latestContent || place.exampleReview }}”</blockquote>
-                    <div class="review-card-footer"><span><ReviewIcon name="chat" />여행자 후기 {{ (summary(place.id)?.count ?? 0) + (place.exampleReview ? 1 : 0) }}건</span><strong>상세 · 후기 보기 <ReviewIcon name="arrow" /></strong></div>
+                    <div class="review-assessment"><strong><ReviewIcon name="spark" />장소 안내 · {{ assessment(place)[0] }}</strong><p>{{ assessment(place)[1] }}</p></div>
+                    <blockquote v-if="summary(place.id)?.latestContent">“{{ summary(place.id).latestContent }}”</blockquote>
+                    <div class="review-card-footer"><span><ReviewIcon name="chat" />여행자 후기 {{ summary(place.id)?.count ?? 0 }}건</span><strong>상세 · 후기 보기 <ReviewIcon name="arrow" /></strong></div>
                 </div>
             </RouterLink>
         </section>
         <section v-else class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
-        <footer class="reviews-disclaimer">ColdTrip 프로토타입 · 화면의 기온, 환율, 처방·세관 안내, 후기는 시연용 가상 데이터를 포함합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
+        <footer class="reviews-disclaimer">장소 안내는 대표 장소를 바탕으로 한 참고 정보이며, 실제 후기는 회원이 등록한 내용만 표시합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
     </main>
 </template>

@@ -40,7 +40,13 @@ function drawMarker(place, number, bounds, nextPopups) {
         alt: place.title,
         icon: divIcon({ className: 'route-map-label', html: label, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: number ? 400 : 0,
-    }).bindPopup(popup)
+    }).bindPopup(popup, {
+        maxWidth: 240,
+        minWidth: 200,
+        autoPan: true,
+        autoPanPadding: [16, 16],
+        keepInView: true,
+    })
     pin.on('click', () => emit('select', place))
     pin.addTo(layers)
     markers.set(placeKey(place), pin)
@@ -110,6 +116,7 @@ onUnmounted(() => map?.remove())
     <Teleport v-for="popup in popups" :key="popup.key" :to="popup.target">
         <div class="route-map-popup">
             <PlacePhoto :photo="popup.place.photo" :title="popup.place.title"
+                        :pending="popup.place.photoPending"
                         :fallback="defaultPhotoFor(popup.place)"/>
             <strong class="route-map-popup-title">{{ popup.place.title }}</strong>
             <span v-if="popup.place.address" class="route-map-popup-address">{{ popup.place.address }}</span>
@@ -128,8 +135,12 @@ onUnmounted(() => map?.remove())
 :deep(.route-map-pin) { display: flex; position: absolute; left: 0; top: 0; align-items: center; gap: 5px; transform: translate(-40%, -50%); width: max-content; max-width: 215px; padding: 2px 8px 2px 3px; border: 2px solid var(--pin-color); border-radius: 50px; background: white; color: #16243a; font: 700 11px/1.25 system-ui, sans-serif; box-shadow: 0 2px 8px #152b5138; white-space: nowrap; }
 :deep(.route-map-pin > span:last-child) { overflow: hidden; text-overflow: ellipsis; }
 :deep(.route-map-pin-order) { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: white; background: var(--pin-color); border-radius: 50%; }
-.route-map-popup { display: grid; gap: 4px; width: 208px; }
-.route-map-popup :deep(.travel-result-thumb) { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; }
+.route-map-frame :deep(.leaflet-popup-content-wrapper) { max-width: min(240px, calc(100vw - 32px)); }
+.route-map-frame :deep(.leaflet-popup-content) { box-sizing: border-box; width: min(208px, calc(100vw - 80px)) !important; max-width: 100%; margin: 12px; }
+.route-map-popup { display: grid; gap: 4px; width: 100%; max-width: 100%; }
+.route-map-popup :deep(.place-photo) { flex: none; width: 100%; max-width: 100%; }
+.route-map-popup :deep(.travel-result-thumb) { flex: none; width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 8px; }
+.route-map-popup :deep(.travel-result-photo) { max-width: 100%; }
 .route-map-popup-title { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
 .route-map-popup-address { color: #526175; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
 </style>

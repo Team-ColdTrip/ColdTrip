@@ -133,53 +133,41 @@ test('현재 요청의 인증 오류와 일반 오류를 구분하고 재계산�
     assert.equal(calculation.busy.value, false)
 })
 
-test('수령 모드를 왕복하면 편집하지 않은 자동 수령지를 제거한다', t => {
+test('수령 모드로 바꿔도 가상 수령지를 자동 추가하지 않는다', t => {
     const { draft } = setup(t)
     const original = JSON.stringify(draft.plan.waypoints)
-    for (let i = 0; i < 2; i += 1) {
-        draft.setMode('PICKUP_RETURN')
-        assert.equal(draft.plan.waypoints.length, 4)
-        assert.equal(draft.plan.pickupId, draft.plan.waypoints[0].id)
-        draft.setMode('BRING_RETURN')
-        assert.equal(JSON.stringify(draft.plan.waypoints), original)
-        assert.equal(draft.plan.pickupId, null)
-    }
+    draft.setMode('PICKUP_RETURN')
+    assert.equal(JSON.stringify(draft.plan.waypoints), original)
+    assert.equal(draft.plan.pickupId, null)
+    assert.match(validateStep(3, draft.plan), /받을 경유지/)
+    draft.plan.pickupId = draft.plan.waypoints[0].id
+    draft.setMode('BRING_RETURN')
+    assert.equal(draft.plan.pickupId, null)
+    assert.equal(JSON.stringify(draft.plan.waypoints), original)
 })
 
-test('체류 시간·장소·순서를 편집한 자동 수령지와 직접 추가한 장소는 보존한다', t => {
-    for (const edit of [
-        p => { p.waypoints[0].stayMinutes = 35 },
-        p => { p.waypoints[0].place.title = '수정한 장소' },
-        p => { p.waypoints.push(p.waypoints.shift()) },
-    ]) {
-        const { draft } = setup(t)
-        draft.setMode('PICKUP_RETURN')
-        const id = draft.plan.pickupId
-        edit(draft.plan)
-        const before = JSON.stringify(draft.plan.waypoints)
-        draft.setMode('BRING_RETURN')
-        assert.equal(JSON.stringify(draft.plan.waypoints), before)
-        draft.setMode('PICKUP_RETURN')
-        assert.equal(draft.plan.waypoints.length, 4)
-        assert.equal(draft.plan.pickupId, id)
-    }
+test('사용자가 편집한 경유지는 수령 모드를 왕복해도 보존한다', t => {
     const { draft } = setup(t)
+    draft.plan.waypoints[0].stayMinutes = 35
     draft.setMode('PICKUP_RETURN')
-    const manual = draft.plan.waypoints.shift()
+    draft.plan.pickupId = draft.plan.waypoints[0].id
+    const before = JSON.stringify(draft.plan.waypoints)
     draft.setMode('BRING_RETURN')
-    draft.plan.waypoints.push(manual)
+    assert.equal(JSON.stringify(draft.plan.waypoints), before)
     draft.setMode('PICKUP_RETURN')
-    draft.setMode('BRING_RETURN')
-    assert.ok(draft.plan.waypoints.some(stop => stop.id === manual.id))
+    assert.equal(JSON.stringify(draft.plan.waypoints), before)
+    assert.equal(draft.plan.pickupId, null)
 })
 
-test('수령 중 도시를 변경해도 새 도시의 자동 수령지만 정리한다', t => {
+test('도시를 바꾸면 이전 수령지 선택을 지우고 가상 수령지를 추가하지 않는다', t => {
     const { draft } = setup(t)
     draft.setMode('PICKUP_RETURN')
+    draft.plan.pickupId = draft.plan.waypoints[0].id
     draft.setCity('BUSAN')
-    assert.equal(draft.plan.waypoints[0].place.externalId, 'BUSAN-1')
-    draft.setMode('BRING_RETURN')
-    assert.deepEqual(draft.plan.waypoints.map(stop => stop.place.externalId), ['BUSAN-3'])
+    assert.equal(draft.plan.pickupId, null)
+    assert.equal(draft.plan.waypoints.some(stop => stop.place.title.includes('샘플')), false)
+    assert.equal(draft.plan.waypoints.some(stop => stop.place.kind === 'MEDICAL'), false)
+    assert.match(validateStep(3, draft.plan), /받을 경유지/)
 })
 
 test('뉴스는 기본 전체 조회이며 여행 도시와 독립적으로 지역·전체를 선택한다', async t => {
@@ -201,14 +189,15 @@ test('뉴스는 기본 전체 조회이며 여행 도시와 독립적으로 지�
     assert.deepEqual(get.mock.calls.at(-1).arguments[1].params, { limit: 5 })
     const html = await renderToString(createSSRApp(NewsList))
     assert.match(html, /소식 지역/)
-    assert.match(html, /<option value="" selected>전체<\/option>/)
-    assert.match(html, /<option value="PARIS">파리<\/option>/)
+    assert.match(html, /<option value=""[^>]*selected>전체<\/option>/)
+    assert.match(html, /<option value="PARIS"[^>]*>파리<\/option>/)
 })
 
 test('수령지를 삭제하면 다른 경유지를 자동 지정하지 않는다', t => {
     const { draft } = setup(t)
     draft.setMode('PICKUP_RETURN')
-    const pickupId = draft.plan.pickupId
+    const pickupId = draft.plan.waypoints[0].id
+    draft.plan.pickupId = pickupId
     const index = draft.plan.waypoints.findIndex(stop => stop.id === pickupId)
 
     assert.ok(removeWaypoint(draft.plan, index))

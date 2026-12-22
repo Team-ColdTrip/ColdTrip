@@ -43,10 +43,9 @@ export const placeKinds = {
 
 const examplePhotos = { AIRPORT: airportPhoto, MEDICAL: clinicPhoto, STAY: hotelPhoto, OUTDOOR: attractionPhoto }
 
-const samplePlaces = {
+const presetPlaces = {
     TOKYO: [
         ['도쿄 하네다 국제공항 (T3)', '도쿄 오타구 하네다공항', 35.5494, 139.7798, 'AIRPORT'],
-        ['긴자 샘플 수령지', '도쿄 긴자 · 예시 수령 위치', 35.6718, 139.765, 'MEDICAL'],
         ['신주쿠 프린스 호텔', '도쿄 신주쿠구 가부키초', 35.6954, 139.7011, 'STAY'],
         ['시부야 스크램블 교차로', '도쿄 시부야구', 35.6595, 139.7006, 'OUTDOOR'],
         ['도쿄 국립박물관', '도쿄 다이토구 우에노 공원', 35.7188, 139.7765, 'OUTDOOR'],
@@ -54,38 +53,33 @@ const samplePlaces = {
     ],
     OSAKA: [
         ['간사이 국제공항', '오사카부 이즈미사노시', 34.4347, 135.2441, 'AIRPORT'],
-        ['난바 샘플 수령지', '오사카 난바 · 예시 수령 위치', 34.6654, 135.501, 'MEDICAL'],
         ['도톤보리 강변', '오사카 주오구', 34.669, 135.5019, 'OUTDOOR'],
         ['오사카 역사박물관', '오사카 주오구', 34.6827, 135.5204, 'OUTDOOR'],
     ],
     BANGKOK: [
         ['수완나품 공항', '사뭇쁘라깐 방플리', 13.69, 100.75, 'AIRPORT'],
-        ['시암 샘플 수령지', '방콕 시암 · 예시 수령 위치', 13.7455, 100.534, 'MEDICAL'],
         ['시암 파라곤', '방콕 파툼완', 13.7463, 100.5347, 'OUTDOOR'],
         ['짜뚜짝 주말시장', '방콕 짜뚜짝', 13.7998, 100.5507, 'OUTDOOR'],
     ],
     PARIS: [
         ['샤를드골 공항', '파리 북동부 루아시', 49.0097, 2.5479, 'AIRPORT'],
-        ['오페라 샘플 수령지', '파리 오페라 · 예시 수령 위치', 48.8719, 2.3316, 'MEDICAL'],
         ['튈르리 정원', '파리 1구', 48.8636, 2.327, 'OUTDOOR'],
         ['루브르 박물관', '파리 1구', 48.8606, 2.3376, 'OUTDOOR'],
     ],
     BUSAN: [
         ['김해국제공항', '부산 강서구 공항진입로', 35.171, 128.946, 'AIRPORT'],
-        ['서면 샘플 수령지', '부산 서면 · 예시 수령 위치', 35.1578, 129.0596, 'MEDICAL'],
         ['해운대해수욕장', '부산 해운대구 해운대해변로', 35.1587, 129.1604, 'OUTDOOR'],
         ['부평깡통시장', '부산 중구 부평동', 35.1019, 129.0269, 'OUTDOOR'],
     ],
     FUKUOKA: [
         ['후쿠오카 공항', '후쿠오카시 하카타구', 33.5859, 130.4507, 'AIRPORT'],
-        ['하카타 샘플 수령지', '후쿠오카 하카타 · 예시 수령 위치', 33.5903, 130.4206, 'MEDICAL'],
         ['오호리 공원', '후쿠오카시 주오구', 33.5859, 130.3763, 'OUTDOOR'],
         ['캐널시티 하카타', '후쿠오카시 하카타구', 33.5897, 130.4109, 'OUTDOOR'],
     ],
 }
 
 export function catalogFor(city) {
-    return (samplePlaces[city] ?? []).map(([title, address, lat, lng, kind], index) => ({
+    return (presetPlaces[city] ?? []).map(([title, address, lat, lng, kind], index) => ({
         title, address, lat, lng, kind, source: 'PRESET', externalId: city + '-' + index,
     }))
 }

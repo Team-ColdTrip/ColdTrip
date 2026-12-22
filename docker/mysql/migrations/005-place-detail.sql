@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 -- W24: review tags and warning classification. Existing rows use rule-based defaults.
 ALTER TABLE place_review
     ADD COLUMN tags VARCHAR(255) NULL AFTER content,
