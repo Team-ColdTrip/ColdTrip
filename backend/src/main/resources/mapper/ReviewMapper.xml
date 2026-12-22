@@ -59,6 +59,12 @@
         WHERE id = #{id} AND member_id = #{memberId}
     </update>
     <delete id="delete">DELETE FROM place_review WHERE id = #{id} AND member_id = #{memberId}</delete>
+    <select id="recentContents" resultType="java.lang.String">
+        SELECT content FROM place_review
+        WHERE spot_id = #{spotId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
     <select id="stats" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Stats">
         SELECT COUNT(*) AS count, COALESCE(SUM(warning_flag), 0) AS warningCount,
                AVG(rating) AS averageRating

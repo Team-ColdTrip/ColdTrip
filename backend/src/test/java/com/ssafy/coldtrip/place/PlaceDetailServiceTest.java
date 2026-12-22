@@ -34,7 +34,8 @@ class PlaceDetailServiceTest {
     void returnsRealPlaceDetailWithPhotoAndAssessment() {
         when(places.findByPlaceKey("TOUR_API:123")).thenReturn(row);
         when(reviews.stats(7)).thenReturn(new ReviewDto.Stats(3, 1, 4.5));
-        when(assessments.assess(any(), any())).thenReturn(new PlaceAssessment("CAUTION", "주의", "요약",
+        when(reviews.recentContents(7, 5)).thenReturn(List.of("냉장고 문 쪽에 보관했어요"));
+        when(assessments.assess(any(), any(), any())).thenReturn(new PlaceAssessment("CAUTION", "주의", "요약",
                 List.of("주의 제보 1건"), "RULE"));
 
         PlaceDetail detail = service.detail("TOUR_API:123");
@@ -43,6 +44,7 @@ class PlaceDetailServiceTest {
         assertThat(detail.photo().url()).isEqualTo("https://example.com/photo.jpg");
         assertThat(detail.reviewStats().count()).isEqualTo(3);
         assertThat(detail.assessment().level()).isEqualTo("CAUTION");
+        verify(assessments).assess(row, detail.reviewStats(), List.of("냉장고 문 쪽에 보관했어요"));
     }
 
     @Test
@@ -51,7 +53,7 @@ class PlaceDetailServiceTest {
         when(places.findByPlaceKey("GEOAPIFY:abc")).thenReturn(null).thenReturn(new PlaceMapper.PlaceRow(7, "GEOAPIFY", "abc",
                 "TOKYO", "도쿄 타워", "ATTRACTION", "GENERAL", 35.6, 139.7, "도쿄", null));
         when(reviews.stats(7)).thenReturn(new ReviewDto.Stats(0, 0, null));
-        when(assessments.assess(any(), any())).thenReturn(new PlaceAssessment("UNKNOWN", "확인", "요약",
+        when(assessments.assess(any(), any(), any())).thenReturn(new PlaceAssessment("UNKNOWN", "확인", "요약",
                 List.of(), "RULE"));
 
         PlaceDetail detail = service.resolve(new PlaceResolveRequest("geoapify", "abc", " 도쿄 타워 ", null,
@@ -77,7 +79,7 @@ class PlaceDetailServiceTest {
                 "하네다 공항", "AIRPORT", "REVIEW_ONLY", 35.55, 139.78, "도쿄 하네다", null);
         when(places.findByPlaceKey("tyo-haneda")).thenReturn(preset);
         when(reviews.stats(9)).thenReturn(new ReviewDto.Stats(0, 0, null));
-        when(assessments.assess(any(), any())).thenReturn(new PlaceAssessment("UNKNOWN", "확인", "요약",
+        when(assessments.assess(any(), any(), any())).thenReturn(new PlaceAssessment("UNKNOWN", "확인", "요약",
                 List.of(), "RULE"));
 
         PlaceDetail detail = service.resolve(new PlaceResolveRequest("REVIEW_PRESET", "tyo-haneda", "덮어쓰기 시도",

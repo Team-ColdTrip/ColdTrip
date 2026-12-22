@@ -20,4 +20,5 @@ public interface ReviewMapper {
                @Param("classificationSource") String classificationSource);
     int delete(@Param("id") long id, @Param("memberId") long memberId);
     ReviewDto.Stats stats(@Param("spotId") long spotId);
+    List<String> recentContents(@Param("spotId") long spotId, @Param("limit") int limit);
 }
