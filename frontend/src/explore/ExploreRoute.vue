@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { loadPlacePhotos, resolvePlace, searchPlaces } from '../api/places.js'
 import PlacePhoto from './PlacePhoto.vue'
 import RouteMap from './RouteMap.vue'
-import { cities, maxStops, maxTripMinutes } from './plan.js'
+import { cities, hasCoordinates, maxStops, maxTripMinutes } from './plan.js'
 import { catalogFor, defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 
@@ -38,13 +38,13 @@ const term = computed(() => query.value.trim())
 const matches = computed(() => {
     const word = term.value.toLowerCase()
     const found = [...catalog.value.filter(({ title, address }) => (title + ' ' + address).toLowerCase().includes(word)), ...results.value]
-    const distinct = new Map(found.map((place) => [placeKey(place), place]))
+    const distinct = new Map(found.filter(hasCoordinates).map((place) => [placeKey(place), place]))
     return Array.from(distinct.values())
         .filter((place) => group.value === 'all' || kindOf(place) === group.value)
         .filter((place) => contentType.value === 'all' || Number(place.contentType) === Number(contentType.value))
 })
 const searched = computed(() => phase.value !== 'idle')
-const suggestions = computed(() => tab.value === 'catalog' ? (searched.value ? matches.value.slice(0, 32) : []) : catalog.value)
+const suggestions = computed(() => tab.value === 'catalog' ? (searched.value ? matches.value.slice(0, 32) : []) : [])
 const hasCurrentQuery = computed(() => Array.from(term.value).length >= 2)
 const plannedDuration = computed(() => {
     const { departureAt, flightAt, flightToHomeMinutes } = draft.plan
@@ -141,6 +141,7 @@ async function openDetail(place) {
 }
 
 function addPlace(place, target) {
+    if (!hasCoordinates(place)) return
     if (target === 'stop') {
         const index = targetWaypointId.value === null ? -1
             : draft.plan.waypoints.findIndex(stop => stop.id === targetWaypointId.value)
@@ -164,11 +165,8 @@ function addWaypointSlot() {
     draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place: null, stayMinutes: 30 })
 }
 
-function manualPlace(target) {
-    addPlace({ title: term.value, lat: null, lng: null, source: 'MANUAL' }, target)
-}
-
 function removePlace(item) {
+    activePlace.value = null
     if (item.id === 'origin' || item.id === 'destination') {
         draft.plan[item.id] = null
     } else {
@@ -222,7 +220,7 @@ function showPlace(place) {
                                 <span class="travel-stop-number">{{ index + 1 }}</span>
                                 <div class="travel-stop-name">
                                     <button type="button" @click="showPlace(item.place)">{{ item.place.title }}</button>
-                                    <small>{{ item.label }}<template v-if="item.place.source === 'MANUAL'"> · 좌표 미확인</template></small>
+                                    <small>{{ item.label }}</small>
                                 </div>
                                 <div class="travel-stop-actions">
                                     <button v-if="item.id === 'origin' || item.id === 'destination'" type="button"
@@ -281,7 +279,7 @@ function showPlace(place) {
                     <template v-else>
                     <p v-if="phase === 'loading'" class="travel-caption" role="status">장소를 찾고 있어요.</p>
                     <p v-if="phase === 'incomplete'" class="travel-caption" role="status">일부 검색에 실패했어요. 도착한 결과를 선택하거나 다시 검색할 수 있어요.</p>
-                    <p v-if="!matches.length && phase !== 'loading'" class="travel-caption" role="status">표시할 장소가 없어요. 검색하거나 이름을 직접 입력해 주세요.</p>
+                    <p v-if="!matches.length && phase !== 'loading'" class="travel-caption" role="status">표시할 장소가 없어요. 다른 장소 이름이나 주소로 검색해 주세요.</p>
                     <article v-for="place in matches" :key="placeKey(place)" class="travel-result-card">
                         <div class="travel-result-head">
                             <PlacePhoto :photo="place.photo" :title="place.title"
@@ -301,19 +299,6 @@ function showPlace(place) {
                                         :class="{ 'travel-place-action-primary': target === role }"
                                         :disabled="target === 'stop' && addDisabled" :aria-label="place.title + ' ' + label"
                                         @click="addPlace(place, target)">{{ label }}</button>
-                            </div>
-                        </div>
-                    </article>
-                    <article v-if="term" class="travel-result-card" aria-label="직접 입력한 장소">
-                        <div class="travel-result-head">
-                            <div class="travel-result-copy"><strong>{{ term }}</strong><small>직접 입력 · 좌표 미확인</small></div>
-                        </div>
-                        <div class="travel-result-actions">
-                            <div class="travel-place-actions">
-                                <button v-for="(label, target) in actions" :key="target" type="button"
-                                        :class="{ 'travel-place-action-primary': target === role }"
-                                        :disabled="target === 'stop' && addDisabled" :aria-label="term + ' 직접 입력 ' + label"
-                                        @click="manualPlace(target)">{{ label }}</button>
                             </div>
                         </div>
                     </article>

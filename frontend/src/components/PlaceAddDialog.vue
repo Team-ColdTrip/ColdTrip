@@ -1,6 +1,9 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { map as createMap, marker, tileLayer } from 'leaflet'
+import { hasCoordinates as validPoint } from '../explore/plan.js'
+import markerUrl from 'leaflet/dist/images/marker-icon.png'
+import markerRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png'
+import { icon, map as createMap, marker, tileLayer } from 'leaflet'
 import { searchNearbyPlaces, searchPlaces } from '../api/places.js'
 
 const props = defineProps({
@@ -40,10 +43,10 @@ let controller
 let map
 let pin
 
-function validPoint(point) {
-    return Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
-        && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180
-}
+const manualIcon = icon({
+    iconUrl: markerUrl, iconRetinaUrl: markerRetinaUrl,
+    iconSize: [25, 41], iconAnchor: [12, 41],
+})
 
 function initialPoint() {
     if (validPoint(props.center)) return props.center
@@ -56,7 +59,7 @@ function setManualPoint(point) {
     if (!validPoint(point) || !map) return
     manualPoint.value = { lat: point.lat, lng: point.lng }
     if (pin) pin.remove()
-    pin = marker([point.lat, point.lng], { draggable: true }).addTo(map)
+    pin = marker([point.lat, point.lng], { draggable: true, icon: manualIcon, alt: '선택한 위치' }).addTo(map)
     pin.on('dragend', () => {
         const position = pin.getLatLng()
         manualPoint.value = { lat: position.lat, lng: position.lng }
@@ -95,6 +98,7 @@ function appendResults(items) {
     const merged = [...results.value, ...items]
     const seen = new Set()
     results.value = merged.filter(place => {
+        if (!validPoint(place)) return false
         const key = place.externalId ? `${place.source}:${place.externalId}`
             : `${place.title}:${place.lat?.toFixed(5)}:${place.lng?.toFixed(5)}`
         if (seen.has(key)) return false
@@ -106,18 +110,23 @@ function appendResults(items) {
 async function search() {
     if (!query.value.trim() || loading.value) return
     controller?.abort()
-    controller = new AbortController()
+    const request = new AbortController()
+    controller = request
     loading.value = true
     error.value = ''
     results.value = []
     try {
-        const result = await searchPlaces(query.value, controller.signal, appendResults, null,
+        const result = await searchPlaces(query.value, request.signal, items => {
+            if (!request.signal.aborted) appendResults(items)
+        }, null,
             validPoint(props.center) ? props.center : null)
+        if (request.signal.aborted) return
+        if (!results.value.length && !result.incomplete) error.value = '위치가 확인된 장소가 없어요. 지도에서 직접 지정해 주세요.'
         if (result.incomplete) error.value = '일부 장소를 찾지 못했어요. 도착한 결과에서 선택하거나 다시 검색해 주세요.'
     } catch (failure) {
-        if (failure?.code !== 'ERR_CANCELED') error.value = '장소를 찾지 못했어요. 검색어를 바꿔 다시 시도해 주세요.'
+        if (!request.signal.aborted && failure?.code !== 'ERR_CANCELED') error.value = '장소를 찾지 못했어요. 검색어를 바꿔 다시 시도해 주세요.'
     } finally {
-        loading.value = false
+        if (controller === request) loading.value = false
     }
 }
 
@@ -129,22 +138,25 @@ async function loadNearby() {
     }
     if (loading.value) return
     controller?.abort()
-    controller = new AbortController()
+    const request = new AbortController()
+    controller = request
     loading.value = true
     error.value = ''
     results.value = []
     try {
-        const items = await searchNearbyPlaces(center, category.value, controller.signal)
+        const items = await searchNearbyPlaces(center, category.value, request.signal)
+        if (request.signal.aborted) return
         appendResults(items)
-        if (!items.length) error.value = '주변 장소가 없어요. 유형을 바꾸거나 장소 이름으로 검색해 주세요.'
+        if (!results.value.length) error.value = '주변 장소가 없어요. 유형을 바꾸거나 장소 이름으로 검색해 주세요.'
     } catch (failure) {
-        if (failure?.code !== 'ERR_CANCELED') error.value = '주변 장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+        if (!request.signal.aborted && failure?.code !== 'ERR_CANCELED') error.value = '주변 장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
     } finally {
-        loading.value = false
+        if (controller === request) loading.value = false
     }
 }
 
 function selectPlace(place) {
+    if (!validPoint(place)) return
     emit('add', { ...place, cityCode: props.cityCode || selectedCity.value || 'ETC' })
     close()
 }
@@ -177,7 +189,11 @@ watch(() => props.open, async open => {
     await nextTick()
     input.value?.focus()
 })
-watch(mode, value => {
+watch([mode, selectedCity, query, category], ([value]) => {
+    controller?.abort()
+    results.value = []
+    error.value = ''
+    manualPoint.value = null
     if (value === 'manual') void initializeMap()
     else destroyMap()
 })
@@ -224,7 +240,7 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
                     <button type="submit" :disabled="!manualName.trim() || !manualPoint">이 위치로 추가</button>
                 </form>
                 <p v-if="error" role="alert">{{ error }}</p>
-                <p v-if="mode !== 'manual' && !loading && !results.length && !error" role="status">검색 결과에서 필요한 장소를 선택해 주세요.</p>
+                <p v-if="mode !== 'manual' && !loading && !results.length && !error" class="place-search-hint" role="status">검색 결과에서 필요한 장소를 선택해 주세요.</p>
                 <ul v-if="results.length">
                     <li v-for="place in results" :key="place.source + ':' + (place.externalId ?? place.title)">
                         <div><strong>{{ place.title }}</strong><small>{{ place.address }}</small></div>
@@ -253,6 +269,7 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
 .place-dialog ul { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
 .place-dialog li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #E2E8F0; }
 .place-dialog li small { display: block; margin-top: 4px; color: #475569; overflow-wrap: anywhere; }
+.place-search-hint { padding: 14px 4px 4px; color: #475569; font-size: 14px; line-height: 1.5; }
 .place-manual-form { display: grid; gap: 12px; margin-top: 16px; }
 .place-manual-form > p { color: #475569; font-size: 13px; }
 .place-manual-map { width: 100%; height: 280px; border: 1px solid #CBD5E1; border-radius: 12px; background: #E2E8F0; }

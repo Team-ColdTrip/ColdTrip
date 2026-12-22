@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createPinia, setActivePinia } from 'pinia'
-import { maxTripMinutes, missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../src/explore/plan.js'
+import { hasCoordinates, maxTripMinutes, missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../src/explore/plan.js'
 import { useExplorePlan } from '../src/explore/useExplorePlan.js'
 
 const origin = { title: '숙소', lat: 35.1, lng: 129.1 }
@@ -80,4 +80,12 @@ test('keeps custom coolant values when switching to and from a preset cooler', (
     assert.equal(draft.plan.packMinutes, 137)
     assert.equal(draft.plan.packC, -2.5)
     assert.equal(draft.plan.halfMinutes, 60)
+})
+
+test('장소 좌표는 유한한 위도와 경도 범위 안에서만 선택할 수 있다', () => {
+    assert.equal(hasCoordinates({ lat: 0, lng: 0 }), true)
+    for (const point of [null, {}, { lat: null, lng: 0 }, { lat: 91, lng: 20 },
+        { lat: -12, lng: -181 }, { lat: NaN, lng: 0 }, { lat: 0, lng: Infinity }]) {
+        assert.equal(hasCoordinates(point), false)
+    }
 })

@@ -31,7 +31,7 @@ export function validateStep(step, plan) {
         return '여행 도시와 운반 방식을 선택해 주세요.'
     }
     if (step === 2) {
-        if (!plan.origin || !plan.destination) return '출발지와 목적지를 선택하거나 직접 입력해 주세요.'
+        if (!plan.origin || !plan.destination) return '출발지와 목적지를 선택해 주세요.'
         if (plan.waypoints.length > maxStops || plan.waypoints.some((stop) => !stop.place)) {
             return '비어 있는 경유지를 선택하거나 삭제해 주세요.'
         }
@@ -73,8 +73,8 @@ export function validateStep(step, plan) {
     return ''
 }
 
-function hasCoordinates(place) {
-    return Number.isFinite(place.lat) && Math.abs(place.lat) <= 90
+export function hasCoordinates(place) {
+    return Number.isFinite(place?.lat) && Math.abs(place.lat) <= 90
         && Number.isFinite(place.lng) && Math.abs(place.lng) <= 180
 }
 

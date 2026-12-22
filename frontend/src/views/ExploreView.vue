@@ -7,7 +7,8 @@ import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
 import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
-import { missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../explore/plan.js'
+import { saveTrip } from '../api/trips.js'
+import { cities, missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../explore/plan.js'
 import { clearExploreDraft, restoreExploreDraft, saveExploreDraft } from '../explore/exploreDraft.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { readCoolerPreference } from '../explore/coolerPreference.js'
@@ -28,7 +29,8 @@ const shownStep = computed(() => steps[draft.step - 1])
 const validation = ref('')
 const routeEditor = ref(null)
 const calculation = useExploreReport(() => draft.plan)
-const { report, busy, failed, needsLogin } = calculation
+const { report, failed, needsLogin } = calculation
+const busy = computed(() => saving.value || calculation.busy.value)
 const showSchedule = ref(false)
 const reportContext = computed(() => ({
     plan: simulationRequest(draft.plan),
@@ -40,7 +42,10 @@ const reportContext = computed(() => ({
 
 const route = useRoute()
 const router = useRouter()
-const restoredReportDraft = restoreExploreDraft(draft)
+const restoredReportDraft = route.query.resume === 'report' && Boolean(auth.accessToken) && restoreExploreDraft(draft)
+if (!restoredReportDraft) clearExploreDraft()
+draft.step = restoredReportDraft ? 5 : 1
+const saving = ref(false)
 
 // 로그인 사용자가 설정한 기본 보냉 키트를, 직접 바꾸지 않았고 복원된 초안도 없을 때만 적용한다.
 watch(() => auth.profile?.email, email => {
@@ -79,7 +84,7 @@ async function openStep(target) {
 }
 
 function saveReportDraft() {
-    saveExploreDraft({
+    return saveExploreDraft({
         plan: draft.plan,
         nextWaypointId: draft.nextWaypointId,
         automaticPickup: draft.automaticPickup,
@@ -87,7 +92,10 @@ function saveReportDraft() {
 }
 
 async function goToLoginForReport() {
-    saveReportDraft()
+    if (!saveReportDraft()) {
+        validation.value = '일정을 임시 보관할 수 없어요. 브라우저 저장소를 허용한 뒤 다시 시도해 주세요.'
+        return
+    }
     await router.push({ name: 'login', query: { intent: 'report' } })
 }
 
@@ -122,6 +130,23 @@ async function calculate() {
         await goToLoginForReport()
         return
     }
+    if (restoredReportDraft) {
+        saving.value = true
+        const { plan, ...personalization } = reportContext.value
+        try {
+            const saved = await saveTrip(cities[plan.cityCode] + ' 콜드트립 일정', plan, personalization)
+            clearExploreDraft()
+            if (route.name === 'explore') {
+                await router.replace({ path: '/simulator', query: { planId: String(saved.id) } })
+            }
+        } catch (error) {
+            if ([401, 403].includes(error.response?.status)) await goToLoginForReport()
+            else validation.value = '일정 저장을 확인하지 못했어요. 내 일정을 확인한 뒤 다시 시도해 주세요.'
+        } finally {
+            saving.value = false
+        }
+        return
+    }
     if (await calculation.calculate(auth.accessToken)) {
         const stored = writeCurrentReport({
             request: reportContext.value.plan,
@@ -146,7 +171,7 @@ async function calculate() {
 
 onMounted(async () => {
     if (!restoredReportDraft || !auth.accessToken) return
-    await nextTick()
+    await router.replace({ name: 'explore', query: { city: draft.plan.cityCode } })
     await calculate()
 })
 </script>
@@ -179,7 +204,7 @@ onMounted(async () => {
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
         </div>
 
-        <div v-else class="travel-route-body">
+        <div v-else class="travel-route-body" :inert="saving">
             <ExploreRoute ref="routeEditor" @toggle-schedule="showSchedule = !showSchedule"/>
             <section v-if="showSchedule" class="travel-route-settings" aria-label="공항 수속·귀가 시각과 계산 조건">
                 <h2 class="font-semibold">공항 수속·귀가 시각과 계산 조건</h2>
@@ -199,7 +224,7 @@ onMounted(async () => {
                         @click="openStep(draft.step - 1)">← 이전 질문</button>
                 <button v-if="draft.step < 5" type="button" class="travel-primary" @click="openStep(draft.step + 1)">다음으로 →</button>
                 <button v-else type="button" class="travel-primary travel-report-button" :disabled="busy" @click="calculate">
-                    {{ busy ? '계산 중…' : '내 맞춤 안전 리포트 보기 →' }}
+                    {{ saving ? '일정 저장 중…' : busy ? '계산 중…' : '내 맞춤 안전 리포트 보기 →' }}
                 </button>
             </div>
         </div>
