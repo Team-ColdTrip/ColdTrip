@@ -1,4 +1,5 @@
 <script setup>
+import { hasCoordinates } from './plan.js'
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import { searchPlaces } from '../api/places.js'
 
@@ -27,7 +28,7 @@ async function search() {
     places.value = []
     phase.value = 'loading'
     const { incomplete } = await searchPlaces(term, request.signal, (results) => {
-        if (pending === request) places.value.push(...results)
+        if (pending === request) places.value.push(...results.filter(hasCoordinates))
     })
     if (pending !== request) return
     pending = undefined
@@ -59,10 +60,10 @@ function select(result) {
 
         <p v-if="phase === 'loading' && !places.length" role="status" class="text-sm text-slate-600">장소를 찾고 있어요.</p>
         <p v-else-if="phase === 'incomplete'" role="status" class="text-sm text-amber-800">
-            일부 검색 결과를 불러오지 못했어요. 다시 검색하거나 직접 입력할 수 있어요.
+            일부 검색 결과를 불러오지 못했어요. 다시 검색해 주세요.
         </p>
         <p v-else-if="phase === 'ready' && !places.length" role="status" class="text-sm text-slate-600">
-            검색 결과가 없어요. 입력한 이름을 그대로 사용할 수 있어요.
+            검색 결과가 없어요. 다른 이름이나 주소로 검색해 주세요.
         </p>
 
         <ul v-if="places.length" class="max-h-60 divide-y overflow-y-auto rounded-lg border border-slate-200">
@@ -75,7 +76,5 @@ function select(result) {
                 </button>
             </li>
         </ul>
-        <button v-if="query.trim() && !place" type="button" class="text-sm font-medium text-blue-800 underline"
-                @click="select({ title: query.trim(), source: 'MANUAL', lat: null, lng: null })">직접 입력</button>
     </div>
 </template>

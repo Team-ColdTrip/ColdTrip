@@ -2,7 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AuthLayout from './AuthLayout.vue'
-import { useAuthStore } from '../stores/auth.js'
+import { readExploreDraft } from '../explore/exploreDraft.js'
+import { tabStorage, useAuthStore } from '../stores/auth.js'
 import { accountApi } from './api.js'
 import { coolers } from '../explore/prototypeOptions.js'
 import { DEFAULT_COOLER, readCoolerPreference, saveCoolerPreference } from '../explore/coolerPreference.js'
@@ -14,6 +15,8 @@ import kakaoIcon from '../assets/providers/kakao.svg'
 const route = useRoute()
 const router = useRouter()
 const account = useAuthStore()
+const socialReportKey = 'coldtrip.socialReport'
+const reportLogin = computed(() => route.query.intent === 'report' && Boolean(readExploreDraft()))
 const signup = computed(() => route.name === 'signup')
 const name = ref('')
 const email = ref('')
@@ -69,11 +72,17 @@ async function loadProviders() {
 
 async function finishLogin(result) {
     account.setSession(result)
+    if (reportLogin.value) {
+        await router.replace({ name: 'explore', query: { resume: 'report' } })
+        return
+    }
     await router.replace({ name: 'home' })
 }
 
 onMounted(async () => {
     const code = new URLSearchParams(route.hash.slice(1)).get('socialCode')
+    const resumeSocial = code && tabStorage?.getItem(socialReportKey) === '1'
+    tabStorage?.removeItem(socialReportKey)
     if (!code) {
         await loadProviders()
         return
@@ -81,7 +90,7 @@ onMounted(async () => {
 
     submitting.value = true
     try {
-        await router.replace({ name: 'login' })
+        await router.replace({ name: 'login', query: resumeSocial ? { intent: 'report' } : {} })
         await finishLogin(await accountApi.exchangeSocial(code))
     } catch (error) {
         errorMessage.value = error.message
@@ -108,7 +117,16 @@ async function submitEmail() {
         if (signup.value) {
             await accountApi.signup({ ...credentials, name: name.value.trim() })
             saveCoolerPreference(credentials.email, cooler.value)
-            await router.replace({ name: 'login', query: { status: 'registered' } })
+            if (!reportLogin.value) {
+                await router.replace({ name: 'login', query: { status: 'registered' } })
+                return
+            }
+            // 가입 후 같은 자격 증명으로 로그인한다. 실패하면 재가입 대신 로그인으로 안내한다.
+            try {
+                await finishLogin(await accountApi.login(credentials))
+            } catch {
+                await router.replace({ name: 'login', query: { intent: 'report', status: 'registered' } })
+            }
             return
         }
         const session = await accountApi.login(credentials)
@@ -126,6 +144,7 @@ async function startSocial(provider) {
     errorMessage.value = ''
     try {
         const { authorizationUrl } = await accountApi.startSocial(provider)
+        if (reportLogin.value) tabStorage?.setItem(socialReportKey, '1')
         window.location.assign(authorizationUrl)
     } catch (error) {
         errorMessage.value = error.message
@@ -144,7 +163,7 @@ async function startSocial(provider) {
         <div role="status">
             <Transition name="report-notice" appear>
                 <p v-if="reportNotice" class="report-notice fixed top-20 left-1/2 z-50 m-0 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-center text-sm text-teal-900 shadow-md">
-                    안전 리포트를 보려면 로그인하거나 회원가입해 주세요.
+                    로그인하거나 가입하면 이 일정을 계정에 저장하고 안전 리포트를 열어요.
                 </p>
             </Transition>
         </div>

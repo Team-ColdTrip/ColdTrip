@@ -19,7 +19,7 @@ test('검색 전에는 카테고리 캡슐 없이 안내 이미지만 표시한�
     assert.match(css, /\.travel-catalog \{ min-height: 340px; \}/)
 })
 
-test('검색 실행 후에만 결과·무결과·직접 입력 카드를 표시한다', () => {
+test('검색 실행 후에만 결과를 표시하고 좌표 없는 직접 입력을 차단한다', () => {
     const route = read('src/explore/ExploreRoute.vue')
     assert.match(route, /const searched = computed\(\(\) => phase\.value !== 'idle'\)/)
     const guideEnd = route.indexOf('<template v-else>')
@@ -29,8 +29,10 @@ test('검색 실행 후에만 결과·무결과·직접 입력 카드를 표시�
     assert.match(results, /phase === 'incomplete'/)
     assert.match(results, /!matches\.length && phase !== 'loading'/)
     assert.match(results, /v-for="place in matches"/)
-    assert.match(results, /aria-label="직접 입력한 장소"/)
-    assert.match(route, /searched\.value \? matches\.value\.slice\(0, 32\) : \[\]/)
+    assert.doesNotMatch(route, /manualPlace|좌표 미확인|source: 'MANUAL'/)
+    assert.match(route, /found.filter\(hasCoordinates\)/)
+    assert.match(route, /if \(!hasCoordinates\(place\)\) return/)
+    assert.match(route, /searched\.value \? matches\.value\.slice\(0, 32\) : \[\]\) : \[\]/)
 })
 
 test('새 검색과 탭 재진입에서 이전 결과와 선택 강조를 지운다', () => {
