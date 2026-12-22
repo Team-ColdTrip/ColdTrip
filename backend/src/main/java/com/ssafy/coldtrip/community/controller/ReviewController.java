@@ -30,9 +30,14 @@ public class ReviewController {
     private final ReviewService service;
     public ReviewController(ReviewService service) { this.service = service; }
 
-    @GetMapping
+    @GetMapping(params = "!page")
     public ApiResponse<List<ReviewDto.Review>> list(@RequestParam String placeId) {
         return new ApiResponse<>(service.list(placeId));
+    }
+
+    @GetMapping(params = "page")
+    public ApiResponse<ReviewDto.Page> page(@RequestParam String placeId, @RequestParam int page) {
+        return new ApiResponse<>(service.page(placeId, page));
     }
 
     @GetMapping("/summary")

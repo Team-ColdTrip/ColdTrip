@@ -3,6 +3,7 @@ package com.ssafy.coldtrip.place.service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import com.ssafy.coldtrip.place.dto.PlaceAssessment;
@@ -13,17 +14,19 @@ import org.springframework.stereotype.Service;
 @Service
 public class PlaceAssessmentService {
     private static final Set<String> ALLOWED_EVIDENCE = Set.of("TYPE", "REVIEWS", "WARNINGS", "RATING");
+    private static final int MAX_REVIEWS = 5;
+    private static final int MAX_REVIEW_LENGTH = 200;
     private final PlaceAssessmentNarrator narrator;
 
     public PlaceAssessmentService(PlaceAssessmentNarrator narrator) {
         this.narrator = narrator;
     }
 
-    public PlaceAssessment assess(PlaceMapper.PlaceRow place, PlaceDetail.ReviewStats stats) {
+    public PlaceAssessment assess(PlaceMapper.PlaceRow place, PlaceDetail.ReviewStats stats, List<String> reviews) {
         PlaceAssessment fallback = ruleBased(place, stats);
         try {
             var narration = narrator.narrate(new PlaceAssessmentContext(place.title(), place.placeType(),
-                    stats.count(), stats.warningCount(), stats.averageRating()));
+                    stats.count(), stats.warningCount(), stats.averageRating(), reviewSnippets(reviews)));
             if (narration.isEmpty() || !valid(narration.get())) {
                 return fallback;
             }
@@ -34,7 +37,24 @@ public class PlaceAssessmentService {
         }
     }
 
-    private static PlaceAssessment ruleBased(PlaceMapper.PlaceRow place, PlaceDetail.ReviewStats stats) {
+    /** 모델 프롬프트에 넣을 최근 후기 본문을 정리한다. 개수·길이를 제한해 요청 크기를 예측 가능하게 유지한다. */
+    private static List<String> reviewSnippets(List<String> reviews) {
+        if (reviews == null) return List.of();
+        return reviews.stream()
+                .filter(Objects::nonNull)
+                .map(String::strip)
+                .filter(text -> !text.isEmpty())
+                .limit(MAX_REVIEWS)
+                .map(PlaceAssessmentService::clip)
+                .toList();
+    }
+
+    private static String clip(String text) {
+        if (text.codePointCount(0, text.length()) <= MAX_REVIEW_LENGTH) return text;
+        return text.substring(0, text.offsetByCodePoints(0, MAX_REVIEW_LENGTH));
+    }
+
+    static PlaceAssessment ruleBased(PlaceMapper.PlaceRow place, PlaceDetail.ReviewStats stats) {
         String level;
         String headline;
         String summary;

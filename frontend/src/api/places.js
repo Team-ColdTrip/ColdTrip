@@ -64,6 +64,13 @@ export async function placeDetail(placeId) {
     }
 }
 
+export async function loadPlaceAssessment(placeId, signal) {
+    const { data } = await apiClient.get(`/places/${encodeURIComponent(placeId)}/assessment`, {
+        signal, timeout: PLACE_SEARCH_TIMEOUT_MS,
+    })
+    return data?.data ?? null
+}
+
 export async function resolvePlace(place) {
     try {
         const { data } = await apiClient.request({ url: '/places/resolve', method: 'POST', data: {

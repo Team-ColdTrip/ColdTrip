@@ -35,6 +35,16 @@
         )
         ORDER BY r.created_at DESC, r.id DESC
     </select>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM place_review WHERE spot_id = #{spotId}
+    </select>
+    <select id="page" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$ReviewRow">
+        SELECT <include refid="columns"/> FROM place_review r
+        JOIN spot s ON s.id = r.spot_id JOIN member m ON m.id = r.member_id
+        WHERE r.spot_id = #{spotId}
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
     <select id="summaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Summary">
         SELECT <include refid="placeKey"/> AS placeId, COUNT(*) AS count,
             (SELECT recent.content FROM place_review recent WHERE recent.spot_id = s.id
@@ -59,6 +69,12 @@
         WHERE id = #{id} AND member_id = #{memberId}
     </update>
     <delete id="delete">DELETE FROM place_review WHERE id = #{id} AND member_id = #{memberId}</delete>
+    <select id="recentContents" resultType="java.lang.String">
+        SELECT content FROM place_review
+        WHERE spot_id = #{spotId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
     <select id="stats" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Stats">
         SELECT COUNT(*) AS count, COALESCE(SUM(warning_flag), 0) AS warningCount,
                AVG(rating) AS averageRating

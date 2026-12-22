@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ReviewService {
+    private static final int PAGE_SIZE = 10;
     private final ReviewMapper mapper;
     private final ReviewClassificationService classification;
 
@@ -22,6 +23,18 @@ public class ReviewService {
     public java.util.List<ReviewDto.Review> list(String placeId) {
         place(placeId);
         return mapper.list(placeId).stream().map(ReviewService::review).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewDto.Page page(String placeId, int page) {
+        if (page < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "후기 페이지 번호를 확인해 주세요.");
+        long spotId = place(placeId);
+        long total = mapper.count(spotId);
+        int lastPage = (int) Math.min(Integer.MAX_VALUE, Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE));
+        int currentPage = Math.min(page, lastPage);
+        var items = mapper.page(spotId, PAGE_SIZE, (currentPage - 1L) * PAGE_SIZE)
+                .stream().map(ReviewService::review).toList();
+        return new ReviewDto.Page(items, total, currentPage, PAGE_SIZE);
     }
 
     public java.util.List<ReviewDto.Summary> summaries() {

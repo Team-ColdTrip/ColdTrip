@@ -55,6 +55,16 @@ class ReviewServiceTest {
     }
 
     @Test
+    void loadsTenReviewsPerPageAndClampsPageAfterDeletion() {
+        when(mapper.spotId("tyo-haneda")).thenReturn(4L);
+        when(mapper.count(4L)).thenReturn(11L);
+        when(mapper.page(4L, 10, 10L)).thenReturn(List.of(row));
+
+        assertThat(service.page("tyo-haneda", 3))
+                .isEqualTo(new ReviewDto.Page(List.of(expected), 11, 2, 10));
+    }
+
+    @Test
     void rejectsBlankOversizedAndMissingContent() {
         when(mapper.spotId("tyo-haneda")).thenReturn(4L);
         for (String content : new String[] {null, " \n ", "a".repeat(2001)}) {
