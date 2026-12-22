@@ -15,5 +15,5 @@ test('안전 체크 결과는 하단 삽입 대신 현재 리포트의 독립 �
     assert.match(explore, /router\.push\(\{ path: '\/simulator', query: \{ current: '1' \} \}\)/)
     assert.doesNotMatch(explore, /<ReportPanel/)
     assert.match(router, /to\.query\.current === '1'/)
-    assert.match(trips, /리포트 보기·동선 수정/)
+    assert.match(trips, />리포트 보기</)
 })
