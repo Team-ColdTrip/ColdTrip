@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { cities, modes } from '../explore/plan.js'
 import { coolers, defaultPhotoFor, medicines } from '../explore/prototypeOptions.js'
+import { customCooler } from '../explore/coolers.js'
 import { reviewsApi } from '../api/reviews.js'
 import { listNews } from '../api/news.js'
 import places from '../reviews/places.json'
@@ -44,7 +45,9 @@ watch(() => props.report, () => {
 const cityName = computed(() => cities[props.context?.plan?.cityCode] ?? props.context?.plan?.cityCode ?? '')
 const medicineName = computed(() => medicines.find(item => item.id === props.context?.medicine)?.name
     ?? (props.context?.medicine ? '냉장 주사제' : ''))
-const coolerName = computed(() => coolers.find(item => item.id === props.context?.cooler)?.name ?? props.context?.cooler ?? '')
+const customCooling = computed(() => props.context?.cooler === customCooler.id ? props.context.plan?.conditions : null)
+const coolerName = computed(() => customCooling.value ? '직접 설정한 냉매'
+    : (coolers.find(item => item.id === props.context?.cooler)?.name ?? props.context?.cooler ?? ''))
 const modeLabel = computed(() => modes[props.context?.plan?.mode] ?? '')
 const verdictLabels = { SAFE: '양호', CAUTION: '주의', DANGER: '위험' }
 const verdictLabel = computed(() => verdictLabels[props.report?.verdict] ?? props.report?.verdict ?? '확인 필요')
@@ -269,6 +272,9 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
 
                 <section aria-label="온도 곡선과 공항 수속">
                     <AirportDeadlineNotice :report="report" />
+                    <p v-if="customCooling" class="mb-2 text-sm text-slate-600">
+                        냉매 계산 조건 · {{ customCooling.packMinutes }}분 · {{ customCooling.packC }}°C
+                    </p>
                     <TemperatureCurve :samples="report.samples ?? []" :before="report.before?.samples ?? []" />
                 </section>
 

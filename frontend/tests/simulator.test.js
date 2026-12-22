@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createPinia, setActivePinia } from 'pinia'
 import { apiClient } from '../src/api/client.js'
 import { useSimulator } from '../src/simulator/useSimulator.js'
-import { exampleReport } from '../src/simulator/tokyoExample.js'
+import { createTokyoRequest, exampleReport } from '../src/simulator/tokyoExample.js'
 
 function setup() {
     setActivePinia(createPinia())
@@ -58,4 +58,26 @@ test('온도 정보가 누락되면 깨진 표 대신 안내를 표시한다', a
     await simulator.compare()
     assert.equal(simulator.report.value, null)
     assert.match(simulator.error.value, /다시 시도/)
+})
+
+
+test('recalculates a single saved report with custom cooling and retains it on failure', async t => {
+    const simulator = setup()
+    const request = createTokyoRequest(25)
+    delete request.before
+    Object.assign(request.conditions, { packMinutes: 137, packC: -2.5, halfMinutes: 60 })
+    const report = { ...exampleReport, before: null }
+    t.mock.method(apiClient, 'get', async () => ({
+        data: { data: { id: 1, request, report, personalization: { cooler: 'custom' } } },
+    }))
+    const post = t.mock.method(apiClient, 'post', async () => ({ data: { data: report } }))
+    assert.equal(await simulator.loadSavedPlan(1), true)
+    assert.equal(await simulator.recalculateCurrent(), true)
+    assert.deepEqual(post.mock.calls[0].arguments[1].conditions, request.conditions)
+    assert.equal(simulator.canSave.value, true)
+
+    post.mock.mockImplementationOnce(async () => { throw new Error('offline') })
+    assert.equal(await simulator.recalculateCurrent({ ...request, conditions: { ...request.conditions, packC: 1 } }), false)
+    assert.equal(simulator.comparedRequest.value.conditions.packC, -2.5)
+    assert.deepEqual(simulator.report.value, report)
 })

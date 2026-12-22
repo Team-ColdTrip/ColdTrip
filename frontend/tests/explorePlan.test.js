@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { missingCoordinates, simulationRequest, validateStep } from '../src/explore/plan.js'
+import { createPinia, setActivePinia } from 'pinia'
+import { maxTripMinutes, missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../src/explore/plan.js'
+import { useExplorePlan } from '../src/explore/useExplorePlan.js'
 
 const origin = { title: '숙소', lat: 35.1, lng: 129.1 }
 const destination = { title: '공항', lat: 35.17, lng: 128.94 }
@@ -10,7 +12,7 @@ const plan = {
     cityCode: 'BUSAN', mode: 'PICKUP_RETURN', origin, destination, waypoints: [first, pickup], pickupId: 22,
     carriedMinutes: 25, departureAt: '2026-12-22T10:00', recommendedArrival: '2026-12-22T12:00',
     checkInDeadline: '2026-12-22T13:00', flightAt: '2026-12-22T14:00', flightToHomeMinutes: 60,
-    packMinutes: 240, totalUsd: 0, additionalJpy: 0,
+    packMinutes: 240, packC: 0, totalUsd: 0, additionalJpy: 0,
 }
 
 test('keeps edited stay times and resolves the pickup index after a waypoint is removed', () => {
@@ -41,4 +43,41 @@ test('keeps manual places in the plan and detects missing coordinates and invali
     assert.match(validateStep(3, { ...plan, waypoints: [{ ...pickup, stayMinutes: 1.5 }] }), /정수/)
     assert.match(validateStep(4, { ...plan, flightAt: '2026-12-22T12:30' }), /순서/)
     assert.equal(validateStep(4, plan), '')
+})
+
+
+test('serializes custom cooling conditions and rejects invalid time and temperature', () => {
+    const custom = { ...plan, cooler: 'custom', packMinutes: 137, packC: -2.5, halfMinutes: 60 }
+    assert.equal(validateStep(4, custom), '')
+    assert.deepEqual(simulationRequest(custom).conditions, {
+        initialC: 5, lowerC: 2, upperC: 8, packMinutes: 137, packC: -2.5, halfMinutes: 60,
+    })
+    for (const packMinutes of [-1, 1.5, maxTripMinutes + 1, '']) {
+        assert.match(validateCoolingConditions({ ...custom, packMinutes }), /유지 시간/)
+    }
+    for (const packC of ['', Infinity, NaN]) {
+        assert.match(validateCoolingConditions({ ...custom, packC }), /냉매 온도/)
+    }
+    assert.equal(validateCoolingConditions({ ...custom, packMinutes: 0, packC: 0 }), '')
+})
+
+test('keeps custom coolant values when switching to and from a preset cooler', () => {
+    setActivePinia(createPinia())
+    const draft = useExplorePlan()
+    draft.setCity('TOKYO')
+    Object.assign(draft.plan, { cooler: 'ice', packMinutes: 240, packC: 0, halfMinutes: 60 })
+    draft.setCooler('custom')
+    draft.plan.packMinutes = 137
+    draft.plan.packC = -2.5
+
+    draft.setCooler('medical')
+    assert.equal(draft.plan.packMinutes, 600)
+    assert.equal(draft.plan.packC, 4)
+    assert.equal(draft.plan.customPackMinutes, 137)
+    assert.equal(draft.plan.customPackC, -2.5)
+
+    draft.setCooler('custom')
+    assert.equal(draft.plan.packMinutes, 137)
+    assert.equal(draft.plan.packC, -2.5)
+    assert.equal(draft.plan.halfMinutes, 60)
 })

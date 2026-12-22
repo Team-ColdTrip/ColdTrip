@@ -7,7 +7,7 @@ import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
 import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
-import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
+import { missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../explore/plan.js'
 import { clearExploreDraft, restoreExploreDraft, saveExploreDraft } from '../explore/exploreDraft.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { readCoolerPreference } from '../explore/coolerPreference.js'
@@ -66,6 +66,10 @@ watch(() => draft.plan, () => {
 }, { deep: true })
 
 async function openStep(target) {
+    if (target === 5 && draft.step === 4) {
+        validation.value = validateCoolingConditions(draft.plan)
+        if (validation.value) return
+    }
     draft.step = target
     validation.value = ''
     calculation.invalidate()
@@ -89,6 +93,12 @@ async function goToLoginForReport() {
 
 async function calculate() {
     if (busy.value) return
+    const coolingError = validateCoolingConditions(draft.plan)
+    if (draft.plan.cooler === 'custom' && coolingError) {
+        await openStep(4)
+        validation.value = coolingError
+        return
+    }
     for (const index of [1, 2, 3, 4]) {
         const priors = validateStep(index, draft.plan)
         if (priors) {
@@ -166,6 +176,7 @@ onMounted(async () => {
                 <p>{{ shownStep.detail }}</p>
             </header>
             <ExploreQuestions :step="draft.step" @quick-setup="openStep"/>
+            <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
         </div>
 
         <div v-else class="travel-route-body">

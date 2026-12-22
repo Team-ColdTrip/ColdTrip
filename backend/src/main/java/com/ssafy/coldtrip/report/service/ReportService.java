@@ -216,7 +216,7 @@ public class ReportService {
                               SimulationResponse report, ReportDto.Metrics metrics) {
         int safeQuantity = Math.max(1, Math.min(99, quantity));
         String cityCode = plan.cityCode().name();
-        String gearName = gears.find(cooler).map(GearCatalog.Gear::shortName).orElse(cooler);
+        String gearName = gearName(cooler);
         return new ReportFacts(cityCode, CITY_NAMES.getOrDefault(cityCode, cityCode), plan.mode().name(), medicine,
                 MEDICINE_NAMES.getOrDefault(medicine, MEDICINE_NAMES.get("other")), opened, safeQuantity, cooler,
                 gearName, report.verdict().name(), report.minTempC(), report.maxTempC(), report.airportMarginMin(),
@@ -224,12 +224,17 @@ public class ReportService {
                 report.degradedMode(), metrics.totalMinutes(), metrics.above8Minutes(), metrics.freezeMinutes());
     }
 
+    private String gearName(String cooler) {
+        return "custom".equals(cooler) ? "직접 설정한 냉매"
+                : gears.find(cooler).map(GearCatalog.Gear::shortName).orElse(cooler);
+    }
+
     private ReportDto.GearAdvice gearAdvice(String cooler, String recommendedId) {
         List<ReportDto.GearOption> options = gears.all().stream()
                 .map(gear -> new ReportDto.GearOption(gear.id(), gear.name(), gear.shortName(), gear.description(),
                         gear.badge(), gear.securityRule(), gear.prosCons(), gear.id().equals(recommendedId)))
                 .toList();
-        String current = gears.find(cooler).map(GearCatalog.Gear::shortName).orElse(cooler);
+        String current = gearName(cooler);
         String target = gears.find(recommendedId).map(GearCatalog.Gear::shortName).orElse(recommendedId);
         String reason = gears.find(recommendedId).map(GearCatalog.Gear::prosCons).orElse("");
         String summary = cooler.equals(recommendedId)
@@ -415,7 +420,7 @@ public class ReportService {
     }
 
     private static String coolerId(String value) {
-        return value != null && Set.of("none", "ice", "medical", "tumbler").contains(value) ? value : "ice";
+        return value != null && Set.of("none", "ice", "medical", "tumbler", "custom").contains(value) ? value : "ice";
     }
 
     private static String format1(double value) {
