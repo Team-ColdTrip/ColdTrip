@@ -7,6 +7,12 @@ import { useAuthStore } from '../stores/auth.js'
 import HotplaceMapPicker from '../components/HotplaceMapPicker.vue'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import { cities } from '../explore/travelCities.js'
+import {
+    emptyHotplaceFields,
+    fieldsFromHotplaceQuery,
+    hotplaceCategories,
+    hotplaceQueryWithoutPrefill,
+} from '../reviews/hotplaceEntry.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,8 +31,9 @@ let operationSequence = 0
 const city = computed(() => route.query.city || '')
 const category = computed(() => route.query.category || '')
 const query = computed({ get: () => route.query.q || '', set: value => filter('q', value) })
-const categories = { MEDICAL: '병원·약국', STAY: '숙소', AIRPORT: '공항', ATTRACTION: '관광지', SHOPPING: '쇼핑', FOOD: '음식점' }
-const fields = ref(emptyFields())
+const categories = hotplaceCategories
+const fields = ref(emptyHotplaceFields())
+const signedIn = computed(() => Boolean(account.accessToken || account.profile))
 const mine = computed(() => account.profile && selected.value && String(account.profile.id) === String(selected.value.memberId))
 const results = computed(() => {
     const word = query.value.trim().toLocaleLowerCase()
@@ -35,9 +42,6 @@ const results = computed(() => {
         && (!word || `${item.title} ${item.description ?? ''}`.toLocaleLowerCase().includes(word)))
 })
 
-function emptyFields() {
-    return { cityCode: 'BUSAN', title: '', description: '', category: 'ATTRACTION', lat: 35.1796, lng: 129.0756, imageUrl: '' }
-}
 function filter(key, value) { router.replace({ query: { ...route.query, [key]: value || undefined } }) }
 
 async function load() {
@@ -64,8 +68,32 @@ function startForm(edit = false) {
         cityCode: selected.value.cityCode, title: selected.value.title, description: selected.value.description ?? '',
         category: selected.value.category, lat: selected.value.lat, lng: selected.value.lng,
         imageUrl: selected.value.imageUrl ?? '',
-    } : emptyFields()
+    } : emptyHotplaceFields()
     form.value = edit ? 'edit' : 'create'
+}
+
+/** 장소 상세 등에서 넘어온 프리필 쿼리로 같은 등록 폼을 연다. */
+function openPrefill() {
+    error.value = ''
+    success.value = ''
+    fields.value = fieldsFromHotplaceQuery(route.query)
+    form.value = 'create'
+}
+
+function closeForm() {
+    form.value = null
+    if (route.query.new) {
+        router.replace({ path: '/hotplaces', query: hotplaceQueryWithoutPrefill(route.query) })
+    }
+}
+
+/** 로그인 상태면 바로 등록 폼, 아니면 로그인 후 같은 폼으로 돌아오도록 `new=1`을 남긴다. */
+function startCreate() {
+    if (!signedIn.value) {
+        router.push({ path: '/hotplaces', query: { ...route.query, new: '1' } })
+        return
+    }
+    startForm()
 }
 
 async function save() {
@@ -111,7 +139,17 @@ async function remove() {
     }
 }
 
-watch(() => [route.query.id, route.query.city, route.query.category], load, { immediate: true })
+watch(() => [route.query.id, route.query.city, route.query.category, route.query.new], async () => {
+    if (route.query.new && !route.query.id) {
+        if (!signedIn.value) {
+            await router.replace({ name: 'login' })
+            return
+        }
+        openPrefill()
+        return
+    }
+    await load()
+}, { immediate: true })
 onMounted(() => { account.refresh().catch(() => {}) })
 onUnmounted(() => { sequence++; operationSequence++ })
 </script>
@@ -120,14 +158,13 @@ onUnmounted(() => { sequence++; operationSequence++ })
     <main class="reviews-page">
         <div class="reviews-heading">
             <div><h1>핫플레이스</h1><p>여행자들이 직접 찾은 약국·숙소·공항 주변 보냉 장소를 공유해 보세요.</p></div>
-            <button v-if="!selected && !form && account.profile" class="reviews-primary" @click="startForm()">핫플레이스 등록</button>
-            <RouterLink v-else-if="!selected && !form" class="reviews-primary" to="/login">로그인하고 등록하기</RouterLink>
+            <button v-if="!selected && !form" class="reviews-primary" @click="startCreate">핫플레이스 등록</button>
         </div>
         <div v-if="error" class="reviews-notice" role="alert">{{ error }} <button v-if="!form" @click="load">다시 시도</button></div>
         <p v-if="success" class="review-success" role="status">{{ success }}</p>
         <p v-if="loading" class="reviews-loading" role="status">핫플레이스를 불러오고 있어요…</p>
         <template v-else-if="form">
-            <button class="notice-back" @click="form = null">← {{ selected ? '상세로 돌아가기' : '목록으로 돌아가기' }}</button>
+            <button class="notice-back" @click="closeForm">← {{ selected ? '상세로 돌아가기' : '목록으로 돌아가기' }}</button>
             <section class="review-detail-section">
                 <h2>{{ form === 'edit' ? '핫플레이스 수정' : '핫플레이스 등록' }}</h2>
                 <form class="hotplace-form" @submit.prevent="save">
@@ -152,7 +189,7 @@ onUnmounted(() => { sequence++; operationSequence++ })
                     <label for="hotplace-image">이미지 URL (선택)</label>
                     <input id="hotplace-image" v-model="fields.imageUrl" maxlength="2048" placeholder="https://...">
                     <div class="review-form-footer">
-                        <button type="button" class="notice-secondary" :disabled="saving" @click="form = null">취소</button>
+                        <button type="button" class="notice-secondary" :disabled="saving" @click="closeForm">취소</button>
                         <button class="reviews-primary" :disabled="saving || !fields.title.trim()">{{ saving ? '저장 중…' : '저장하기' }}</button>
                     </div>
                 </form>
