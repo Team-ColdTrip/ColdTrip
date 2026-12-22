@@ -3,6 +3,7 @@ import osaka from '../assets/cities/osaka.jpg'
 import bangkok from '../assets/cities/bangkok.jpg'
 import paris from '../assets/cities/paris.jpg'
 import busan from '../assets/cities/busan.jpg'
+import fukuoka from '../assets/cities/fukuoka.jpg'
 import airportPhoto from '../assets/places/airport.jpg'
 import clinicPhoto from '../assets/places/clinic.jpg'
 import hotelPhoto from '../assets/places/hotel.jpg'
@@ -15,7 +16,7 @@ export const cityCards = {
     BANGKOK: { country: '태국', image: bangkok },
     PARIS: { country: '프랑스', image: paris },
     BUSAN: { country: '대한민국', image: busan },
-    FUKUOKA: { country: '일본' },
+    FUKUOKA: { country: '일본', image: fukuoka },
 }
 
 export const medicines = [

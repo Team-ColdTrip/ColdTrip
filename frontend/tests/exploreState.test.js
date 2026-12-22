@@ -201,8 +201,8 @@ test('뉴스는 기본 전체 조회이며 여행 도시와 독립적으로 지�
     assert.deepEqual(get.mock.calls.at(-1).arguments[1].params, { limit: 5 })
     const html = await renderToString(createSSRApp(NewsList))
     assert.match(html, /소식 지역/)
-    assert.match(html, /<option value="" selected>전체<\/option>/)
-    assert.match(html, /<option value="PARIS">파리<\/option>/)
+    assert.match(html, /<option value=""[^>]*selected>전체<\/option>/)
+    assert.match(html, /<option value="PARIS"[^>]*>파리<\/option>/)
 })
 
 test('수령지를 삭제하면 다른 경유지를 자동 지정하지 않는다', t => {

@@ -64,8 +64,8 @@ onMounted(async () => {
 </script>
 
 <template>
-    <main class="min-h-screen bg-linear-to-b from-teal-50 to-white text-slate-900">
-        <div class="mx-auto max-w-6xl px-5 py-10">
+    <main class="min-h-screen bg-[#F8FAFC] text-slate-900">
+        <div class="mx-auto max-w-6xl px-4 py-10 lg:px-8">
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <RouterLink class="font-bold text-teal-800" to="/">← ColdTrip</RouterLink>
                 <RouterLink class="rounded-lg border border-teal-800 px-4 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50" to="/simulator">새 일정 비교하기</RouterLink>
