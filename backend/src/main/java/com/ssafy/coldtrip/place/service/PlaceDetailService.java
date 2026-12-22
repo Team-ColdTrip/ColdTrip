@@ -1,12 +1,12 @@
 package com.ssafy.coldtrip.place.service;
 
 import java.net.URI;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 import com.ssafy.coldtrip.community.dto.ReviewDto;
 import com.ssafy.coldtrip.community.mapper.ReviewMapper;
+import com.ssafy.coldtrip.place.dto.PlaceAssessment;
 import com.ssafy.coldtrip.place.dto.PlaceDetail;
 import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceResolveRequest;
@@ -34,10 +34,19 @@ public class PlaceDetailService {
     }
 
     public PlaceDetail detail(String placeId) {
+        return detail(findPlace(placeId));
+    }
+
+    public PlaceAssessment assessment(String placeId) {
+        PlaceMapper.PlaceRow row = findPlace(placeId);
+        return assessments.assess(row, reviewStats(row.id()), reviews.recentContents(row.id(), RECENT_REVIEW_LIMIT));
+    }
+
+    private PlaceMapper.PlaceRow findPlace(String placeId) {
         if (placeId == null || placeId.isBlank() || placeId.length() > 180) throw missing();
         PlaceMapper.PlaceRow row = places.findByPlaceKey(placeId.strip());
         if (row == null) throw missing();
-        return detail(row);
+        return row;
     }
 
     @Transactional
@@ -75,18 +84,21 @@ public class PlaceDetailService {
     }
 
     private PlaceDetail detail(PlaceMapper.PlaceRow row) {
-        ReviewDto.Stats stats = reviews.stats(row.id());
-        PlaceDetail.ReviewStats reviewStats = stats == null
-                ? new PlaceDetail.ReviewStats(0, 0, null)
-                : new PlaceDetail.ReviewStats(stats.count(), stats.warningCount(), stats.averageRating());
-        List<String> recentReviews = reviews.recentContents(row.id(), RECENT_REVIEW_LIMIT);
+        PlaceDetail.ReviewStats reviewStats = reviewStats(row.id());
         PlacePhoto photo = row.imageUrl() == null || row.imageUrl().isBlank()
                 ? null
                 : new PlacePhoto(row.imageUrl(), "STORED", null, null, null, null);
         return new PlaceDetail(placeKey(row.source(), row.sourceId()), row.id(), row.title(), row.cityCode(),
                 row.placeType(), row.category(), row.address(), row.lat(), row.lng(), row.source(),
-                row.sourceId(), row.imageUrl(), photo, assessments.assess(row, reviewStats, recentReviews),
+                row.sourceId(), row.imageUrl(), photo, PlaceAssessmentService.ruleBased(row, reviewStats),
                 reviewStats);
+    }
+
+    private PlaceDetail.ReviewStats reviewStats(long spotId) {
+        ReviewDto.Stats stats = reviews.stats(spotId);
+        return stats == null
+                ? new PlaceDetail.ReviewStats(0, 0, null)
+                : new PlaceDetail.ReviewStats(stats.count(), stats.warningCount(), stats.averageRating());
     }
 
     private static String normalizedSource(String value) {

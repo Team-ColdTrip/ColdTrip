@@ -15,6 +15,7 @@ public final class ReviewDto {
     public record ReviewRow(long id, String placeId, long memberId, String nickname, String content,
                             String tags, boolean warning, String classificationSource,
                             LocalDateTime createdAt, LocalDateTime updatedAt) { }
+    public record Page(List<Review> items, long total, int page, int size) { }
     public record Summary(String placeId, long count, String latestContent) { }
     public record Stats(long count, long warningCount, Double averageRating) { }
 }

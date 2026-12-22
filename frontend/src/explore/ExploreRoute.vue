@@ -123,7 +123,11 @@ async function openDetail(place) {
     detailBusy.value = placeKey(place)
     try {
         const detail = await resolvePlace({ ...place, cityCode: draft.plan.cityCode })
-        await router.push({ name: 'place-detail', params: { placeId: detail.placeId } })
+        await router.push({
+            name: 'place-detail',
+            params: { placeId: detail.placeId },
+            state: { placePreview: detail },
+        })
     } catch (failure) {
         invalidated.value = failure.message
     } finally {

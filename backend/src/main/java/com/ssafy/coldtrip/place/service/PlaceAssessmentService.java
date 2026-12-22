@@ -54,7 +54,7 @@ public class PlaceAssessmentService {
         return text.substring(0, text.offsetByCodePoints(0, MAX_REVIEW_LENGTH));
     }
 
-    private static PlaceAssessment ruleBased(PlaceMapper.PlaceRow place, PlaceDetail.ReviewStats stats) {
+    static PlaceAssessment ruleBased(PlaceMapper.PlaceRow place, PlaceDetail.ReviewStats stats) {
         String level;
         String headline;
         String summary;

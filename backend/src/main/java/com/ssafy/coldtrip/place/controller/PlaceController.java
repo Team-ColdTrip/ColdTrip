@@ -6,6 +6,7 @@ import java.util.Map;
 
 import com.ssafy.coldtrip.global.exception.ErrorResponse;
 import com.ssafy.coldtrip.global.response.ApiResponse;
+import com.ssafy.coldtrip.place.dto.PlaceAssessment;
 import com.ssafy.coldtrip.place.dto.PlaceDetail;
 import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceResolveRequest;
@@ -65,6 +66,11 @@ public class PlaceController {
     @GetMapping("/{placeId}")
     public ApiResponse<PlaceDetail> detail(@PathVariable String placeId) {
         return new ApiResponse<>(details.detail(placeId));
+    }
+
+    @GetMapping("/{placeId}/assessment")
+    public ApiResponse<PlaceAssessment> assessment(@PathVariable String placeId) {
+        return new ApiResponse<>(details.assessment(placeId));
     }
 
     @PostMapping("/resolve")

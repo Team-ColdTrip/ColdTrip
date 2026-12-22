@@ -35,6 +35,16 @@
         )
         ORDER BY r.created_at DESC, r.id DESC
     </select>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM place_review WHERE spot_id = #{spotId}
+    </select>
+    <select id="page" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$ReviewRow">
+        SELECT <include refid="columns"/> FROM place_review r
+        JOIN spot s ON s.id = r.spot_id JOIN member m ON m.id = r.member_id
+        WHERE r.spot_id = #{spotId}
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
     <select id="summaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Summary">
         SELECT <include refid="placeKey"/> AS placeId, COUNT(*) AS count,
             (SELECT recent.content FROM place_review recent WHERE recent.spot_id = s.id

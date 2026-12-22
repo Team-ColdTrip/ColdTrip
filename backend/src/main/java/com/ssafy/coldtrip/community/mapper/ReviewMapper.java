@@ -9,6 +9,9 @@ import org.apache.ibatis.annotations.Param;
 public interface ReviewMapper {
     Long spotId(@Param("placeId") String placeId);
     List<ReviewDto.ReviewRow> list(@Param("placeId") String placeId);
+    long count(@Param("spotId") long spotId);
+    List<ReviewDto.ReviewRow> page(@Param("spotId") long spotId, @Param("limit") int limit,
+                                   @Param("offset") long offset);
     List<ReviewDto.Summary> summaries();
     void insert(@Param("spotId") long spotId, @Param("memberId") long memberId,
                 @Param("content") String content, @Param("tags") String tags,

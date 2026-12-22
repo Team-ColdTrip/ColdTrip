@@ -1,18 +1,23 @@
 <script setup>
 import '../reviews/reviews.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { assessment as presetAssessment, places as presetPlaces, types } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import PlaceLocationMap from '../components/PlaceLocationMap.vue'
-import { placeDetail } from '../api/places.js'
+import { loadPlaceAssessment, placeDetail } from '../api/places.js'
 import { reviewsApi } from '../api/reviews.js'
 import { useAuthStore } from '../stores/auth.js'
 
 const route = useRoute()
+const router = useRouter()
 const account = useAuthStore()
 const detail = ref(null)
+const preview = ref(null)
 const reviews = ref([])
+const reviewPage = ref(null)
+const assessmentResult = ref(null)
+const loadingAssessment = ref(false)
 const loadingPlace = ref(false)
 const loadingReviews = ref(false)
 const saving = ref(false)
@@ -24,12 +29,13 @@ const content = ref('')
 const editing = ref(null)
 const deleting = ref(null)
 const editContent = ref('')
+let assessmentRequest
 let placeSequence = 0
 let loadSequence = 0
 let writeSequence = 0
 
 const preset = computed(() => presetPlaces.find(item => item.id === route.params.placeId))
-const place = computed(() => detail.value)
+const place = computed(() => detail.value ?? preview.value)
 const typeKey = computed(() => {
     const type = place.value?.placeType?.toUpperCase()
     if (type === 'AIRPORT') return 'airport'
@@ -41,20 +47,16 @@ const typeLabel = computed(() => types[typeKey.value] ?? '여행 장소')
 const fallbackImage = computed(() => `/images/reviews/${typeKey.value}.jpg`)
 const heroImage = computed(() => place.value?.photo?.url || place.value?.imageUrl || fallbackImage.value)
 const hasLocation = computed(() => Number.isFinite(place.value?.lat) && Number.isFinite(place.value?.lng))
-const assessment = computed(() => place.value?.assessment ?? (preset.value ? {
-    level: 'UNKNOWN',
-    headline: presetAssessment(preset.value)[0],
-    summary: presetAssessment(preset.value)[1],
-    evidence: [],
-    source: 'RULE',
-} : null))
-const currentCount = computed(() => reviews.value.length || place.value?.reviewStats?.count || 0)
+const assessment = computed(() => assessmentResult.value ?? place.value?.assessment)
+const currentCount = computed(() => reviewPage.value?.total ?? place.value?.reviewStats?.count)
+const pageCount = computed(() => Math.max(1, Math.ceil((currentCount.value ?? 0) / (reviewPage.value?.size ?? 10))))
 const mine = review => account.profile && String(account.profile.id) === String(review.memberId)
 
-function fallbackDetail(item) {
+function presetPreview(item) {
     return {
         placeId: item.id,
         title: item.name,
+        cityCode: item.city,
         address: item.address,
         placeType: { airport: 'AIRPORT', clinic: 'MEDICAL', hotel: 'STAY', outdoor: 'ATTRACTION' }[item.type],
         imageUrl: `/images/reviews/${item.type}.jpg`,
@@ -66,7 +68,6 @@ function fallbackDetail(item) {
             evidence: ['프로토타입 장소 프리셋'],
             source: 'RULE',
         },
-        reviewStats: { count: 0, warningCount: 0, averageRating: null },
     }
 }
 
@@ -76,25 +77,42 @@ async function loadPlace() {
     placeError.value = ''
     try {
         const result = await placeDetail(route.params.placeId)
-        if (sequence === placeSequence) detail.value = result
+        if (sequence !== placeSequence) return
+        detail.value = result
     } catch (failure) {
         if (sequence !== placeSequence) return
-        if (preset.value) detail.value = fallbackDetail(preset.value)
-        else placeError.value = failure.message
+        placeError.value = failure.message
     } finally {
         if (sequence === placeSequence) loadingPlace.value = false
     }
 }
 
-async function loadReviews() {
-    if (!place.value?.placeId) return
+async function refreshAssessment(placeId) {
+    assessmentRequest?.abort()
+    const controller = new AbortController()
+    assessmentRequest = controller
+    loadingAssessment.value = true
+    try {
+        const result = await loadPlaceAssessment(placeId, controller.signal)
+        if (assessmentRequest === controller) assessmentResult.value = result
+    } catch {
+        if (assessmentRequest === controller) assessmentResult.value = null
+    } finally {
+        if (assessmentRequest === controller) loadingAssessment.value = false
+    }
+}
+
+async function loadReviews(page = reviewPage.value?.page ?? 1) {
+    const placeId = route.params.placeId
+    if (!placeId) return
     const sequence = ++loadSequence
-    const placeId = place.value.placeId
     loadingReviews.value = true
     loadError.value = ''
     try {
-        const result = await reviewsApi.list(placeId)
-        if (sequence === loadSequence && place.value?.placeId === placeId) reviews.value = result
+        const result = await reviewsApi.page(placeId, page)
+        if (sequence !== loadSequence) return
+        reviewPage.value = result
+        reviews.value = result.items
     } catch (failure) {
         if (sequence === loadSequence) loadError.value = failure.message
     } finally {
@@ -102,7 +120,7 @@ async function loadReviews() {
     }
 }
 
-async function write(action, message = '후기가 저장되었습니다.') {
+async function write(action, message = '후기가 저장되었습니다.', page = reviewPage.value?.page ?? 1) {
     if (saving.value) return
     const placeId = place.value?.placeId
     const { token, isCurrent } = account.currentSession()
@@ -116,6 +134,8 @@ async function write(action, message = '후기가 저장되었습니다.') {
         if (operation !== writeSequence || !isCurrent() || place.value?.placeId !== placeId) return
         result()
         success.value = message
+        void loadReviews(page)
+        if (place.value.spotId != null) void refreshAssessment(placeId)
     } catch (failure) {
         if (operation !== writeSequence || !isCurrent() || place.value?.placeId !== placeId) return
         if (failure.status === 401) account.clearSession()
@@ -128,32 +148,43 @@ async function write(action, message = '후기가 저장되었습니다.') {
 function create() {
     if (!content.value.trim() || !place.value) return
     write(async token => {
-        const review = await reviewsApi.create(token, { placeId: place.value.placeId, content: content.value })
-        return () => { reviews.value.unshift(review); content.value = '' }
-    })
+        await reviewsApi.create(token, { placeId: place.value.placeId, content: content.value })
+        return () => { content.value = '' }
+    }, '후기가 저장되었습니다.', 1)
 }
 
 function update(review) {
     if (!editContent.value.trim()) return
     write(async token => {
-        const result = await reviewsApi.update(token, review.id, { content: editContent.value })
-        return () => { reviews.value = reviews.value.map(item => item.id === review.id ? result : item); editing.value = null }
+        await reviewsApi.update(token, review.id, { content: editContent.value })
+        return () => { editing.value = null }
     })
 }
 
 function remove(review) {
     write(async token => {
         await reviewsApi.remove(token, review.id)
-        return () => { reviews.value = reviews.value.filter(item => item.id !== review.id); deleting.value = null }
+        return () => { deleting.value = null }
     }, '후기가 삭제되었습니다.')
 }
 
-watch(() => route.params.placeId, () => {
+watch(() => route.params.placeId, (placeId) => {
     placeSequence++
     loadSequence++
     writeSequence++
+    assessmentRequest?.abort()
+    assessmentRequest = undefined
+    assessmentResult.value = null
+    loadingAssessment.value = false
+    loadingReviews.value = false
+    saving.value = false
     detail.value = null
+    const savedPlace = router.options.history.state.placePreview
+    preview.value = savedPlace?.placeId === placeId
+        ? savedPlace
+        : preset.value && presetPreview(preset.value)
     reviews.value = []
+    reviewPage.value = null
     content.value = ''
     editing.value = null
     deleting.value = null
@@ -161,10 +192,13 @@ watch(() => route.params.placeId, () => {
     success.value = ''
     placeError.value = ''
     loadError.value = ''
-    loadPlace().then(loadReviews)
+    if (!placeId) return
+    void loadPlace()
+    void loadReviews(1)
+    void refreshAssessment(placeId)
 }, { immediate: true })
 onMounted(() => { account.refresh().catch(failure => { error.value = failure.message }) })
-onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++ })
+onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessmentRequest?.abort(); assessmentRequest = undefined })
 </script>
 
 <template>
@@ -173,42 +207,47 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++ })
             <RouterLink :to="{ path: '/reviews', query: route.query }">← 장소 찾기 목록으로</RouterLink>
             <RouterLink to="/explore" class="reviews-primary">내 여행 안전 체크하기</RouterLink>
         </div>
-        <p v-if="loadingPlace" class="reviews-loading" role="status">장소 정보를 불러오고 있어요…</p>
-        <section v-else-if="placeError" class="reviews-empty" role="alert">
+        <section v-if="placeError && !place" class="reviews-empty" role="alert">
             <h1>장소를 불러올 수 없어요</h1>
             <p>{{ placeError }}</p>
             <RouterLink to="/reviews" class="reviews-primary">장소 목록으로</RouterLink>
         </section>
-        <template v-else-if="place">
-            <section class="review-detail-hero">
+        <template v-else>
+            <section v-if="place" class="review-detail-hero">
                 <img :src="heroImage" :alt="`${place.title} 장소 사진`" @error="$event.target.src = fallbackImage">
                 <div>
                     <span class="review-detail-type">{{ place.cityCode || '여행지' }} · {{ typeLabel }}</span>
                     <h1>{{ place.title }}</h1>
                     <p><ReviewIcon/> {{ place.address || '주소 정보 없음' }}</p>
-                    <p>{{ assessment?.summary }}</p>
                 </div>
             </section>
-            <section v-if="hasLocation" class="review-detail-section">
+            <p v-else-if="loadingPlace" class="reviews-loading" role="status">장소 이름과 주소를 불러오고 있어요…</p>
+            <p v-if="placeError" class="reviews-notice" role="status">최신 장소 정보를 불러오지 못했어요.</p>
+            <section v-if="hasLocation || loadingPlace" class="review-detail-section">
                 <h2>위치</h2>
-                <PlaceLocationMap :lat="place.lat" :lng="place.lng" :title="place.title" :address="place.address || ''"/>
+                <PlaceLocationMap v-if="hasLocation" :lat="place.lat" :lng="place.lng" :title="place.title" :address="place.address || ''"/>
+                <p v-else role="status">위치를 불러오고 있어요…</p>
             </section>
             <section class="review-detail-section">
                 <h2><ReviewIcon name="spark"/> ColdTrip AI 장소 종합 평가</h2>
-                <div class="review-assessment">
-                    <strong>{{ assessment?.headline }}</strong>
-                    <p>{{ assessment?.summary }}</p>
-                </div>
-                <p v-if="assessment?.source === 'AI'" class="example-label">AI 설명 · Java 근거 기반</p>
-                <p v-else class="example-label">규칙 기반 대체 평가</p>
-                <ul v-if="assessment?.evidence?.length" class="review-evidence">
-                    <li v-for="item in assessment.evidence" :key="item">{{ item }}</li>
-                </ul>
+                <template v-if="assessment">
+                    <div class="review-assessment">
+                        <strong>{{ assessment?.headline }}</strong>
+                        <p>{{ assessment?.summary }}</p>
+                    </div>
+                    <p v-if="assessment?.source === 'AI'" class="example-label">AI 설명 · Java 근거 기반</p>
+                    <p v-else class="example-label">규칙 기반 대체 평가</p>
+                    <ul v-if="assessment?.evidence?.length" class="review-evidence">
+                        <li v-for="item in assessment.evidence" :key="item">{{ item }}</li>
+                    </ul>
+                </template>
+                <p v-if="loadingAssessment" role="status">AI가 장소 평가를 작성하고 있어요…</p>
+                <p v-else-if="!assessment">장소 평가를 불러오지 못했어요.</p>
                 <p>실제 이용 조건은 방문 전 해당 시설에 확인해 주세요.</p>
             </section>
             <section class="review-detail-section" :aria-busy="loadingReviews">
-                <h2>여행자 실제 후기 ({{ currentCount }}건)</h2>
-                <div v-if="loadError" class="reviews-notice" role="alert">{{ loadError }} <button :disabled="loadingReviews" @click="loadReviews">다시 시도</button></div>
+                <h2>여행자 실제 후기<span v-if="currentCount != null"> ({{ currentCount }}건)</span></h2>
+                <div v-if="loadError" class="reviews-notice" role="alert">{{ loadError }} <button :disabled="loadingReviews" @click="loadReviews()">다시 시도</button></div>
                 <p v-if="loadingReviews" role="status">후기를 불러오고 있어요…</p>
                 <article v-for="review in reviews" :key="review.id" class="review-entry">
                     <header>
@@ -240,9 +279,14 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++ })
                         </template>
                     </div>
                 </article>
-                <p v-if="!currentCount && !loadingReviews && !loadError">아직 등록된 후기가 없어요. 첫 번째 경험을 나눠 주세요.</p>
+                <nav v-if="reviewPage && pageCount > 1" class="review-actions" aria-label="후기 페이지">
+                    <button type="button" :disabled="loadingReviews || saving || editing !== null || deleting !== null || reviewPage.page === 1" @click="loadReviews(reviewPage.page - 1)">이전</button>
+                    <span>{{ reviewPage.page }} / {{ pageCount }}</span>
+                    <button type="button" :disabled="loadingReviews || saving || editing !== null || deleting !== null || reviewPage.page === pageCount" @click="loadReviews(reviewPage.page + 1)">다음</button>
+                </nav>
+                <p v-if="currentCount === 0 && !loadingReviews && !loadError">아직 등록된 후기가 없어요. 첫 번째 경험을 나눠 주세요.</p>
             </section>
-            <section class="review-detail-section">
+            <section v-if="place" class="review-detail-section">
                 <h2>이 장소 후기 작성하기</h2>
                 <p>직접 경험한 내용을 다른 여행자에게 들려주세요.</p>
                 <p v-if="error" class="review-error" role="alert">{{ error }}</p>
@@ -258,10 +302,5 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++ })
                 <RouterLink v-else to="/login" class="reviews-primary">로그인하고 후기 작성하기</RouterLink>
             </section>
         </template>
-        <section v-else class="reviews-empty">
-            <h1>장소를 찾을 수 없어요</h1>
-            <p>목록에서 장소를 다시 선택해 주세요.</p>
-            <RouterLink to="/reviews" class="reviews-primary">장소 목록으로</RouterLink>
-        </section>
     </main>
 </template>
