@@ -15,7 +15,7 @@ const statusInfo = {
     CURRENT: {
         label: '최신 조건과 일치', badge: 'bg-emerald-100 text-emerald-800',
         panel: 'border-emerald-200 bg-emerald-50', title: '지금 다시 계산해도 같은 조건이에요',
-        description: '저장한 뒤 날씨·환율 등 확인 조건이 달라지지 않았어요.',
+        description: '저장한 뒤 날씨 등 확인 조건이 달라지지 않았어요.',
     },
     STALE: {
         label: '재확인 필요', badge: 'bg-amber-100 text-amber-900',

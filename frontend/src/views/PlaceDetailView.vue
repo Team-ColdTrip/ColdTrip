@@ -35,6 +35,8 @@ let placeSequence = 0
 let loadSequence = 0
 let writeSequence = 0
 
+const cityNames = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리', ETC: '기타 지역' }
+const displayCity = computed(() => cityNames[place.value?.cityCode] ?? place.value?.cityCode ?? '여행지')
 const preset = computed(() => presetPlaces.find(item => item.id === route.params.placeId))
 const place = computed(() => detail.value ?? preview.value)
 const typeKey = computed(() => {
@@ -221,7 +223,7 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
             <section v-if="place" class="review-detail-hero">
                 <img :src="heroImage" :alt="`${place.title} 장소 사진`" @error="$event.target.src = fallbackImage">
                 <div>
-                    <span class="review-detail-type">{{ place.cityCode || '여행지' }} · {{ typeLabel }}</span>
+                    <span class="review-detail-type">{{ displayCity }} · {{ typeLabel }}</span>
                     <h1>{{ place.title }}</h1>
                     <p><ReviewIcon/> {{ place.address || '주소 정보 없음' }}</p>
                 </div>
@@ -240,8 +242,8 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
                         <strong>{{ assessment?.headline }}</strong>
                         <p>{{ assessment?.summary }}</p>
                     </div>
-                    <p v-if="assessment?.source === 'AI'" class="example-label">AI 설명 · Java 근거 기반</p>
-                    <p v-else class="example-label">규칙 기반 대체 평가</p>
+                    <p v-if="assessment?.source === 'AI'" class="example-label">AI 장소 종합 평가</p>
+                    <p v-else class="example-label">기본 안내 평가</p>
                     <ul v-if="assessment?.evidence?.length" class="review-evidence">
                         <li v-for="item in assessment.evidence" :key="item">{{ item }}</li>
                     </ul>

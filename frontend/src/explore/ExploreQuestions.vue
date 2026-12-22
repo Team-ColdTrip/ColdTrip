@@ -5,10 +5,11 @@ import { customCooler } from './coolers.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
+import { displayPlaceAddress, displayPlaceTitle } from './routeCandidates.js'
 import QuickSetup from './QuickSetup.vue'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 
-const props = defineProps({ step: { type: Number, required: true } })
+const props = defineProps({ step: { type: Number, required: true }, highlightMissing: Boolean })
 const emit = defineEmits(['quick-setup', 'reviewing', 'manual'])
 const reviewing = ref(false)
 const manual = ref(false)
@@ -164,19 +165,24 @@ function selectEndpoint(place) {
                 <div class="travel-endpoint-grid">
                     <div v-for="endpoint in endpointOptions" :key="endpoint.key" class="endpoint-row">
                     <button type="button"
-                            class="travel-card travel-endpoint-choice" :class="{ selected: draft.plan[endpoint.key] }"
-                            :aria-label="endpoint.label + (draft.plan[endpoint.key] ? ' 변경: ' + draft.plan[endpoint.key].title : ' 선택')"
+                            class="travel-card travel-endpoint-choice"
+                            :class="{ selected: draft.plan[endpoint.key], missing: props.highlightMissing && !draft.plan[endpoint.key] }"
+                            :aria-label="endpoint.label + (draft.plan[endpoint.key] ? ' 변경: ' + displayPlaceTitle(draft.plan[endpoint.key].title) : ' 선택')"
                             @click="openEndpoint(endpoint.key)">
                         <span class="travel-endpoint-label">{{ endpoint.label }}</span>
                         <span v-if="draft.plan[endpoint.key]" class="travel-choice-check travel-choice-check-inline" aria-hidden="true">✓</span>
-                        <strong>{{ draft.plan[endpoint.key]?.title ?? endpoint.emptyTitle }}</strong>
-                        <small>{{ draft.plan[endpoint.key]?.address ?? endpoint.detail }}</small>
+                        <strong>{{ draft.plan[endpoint.key] ? displayPlaceTitle(draft.plan[endpoint.key].title) : endpoint.emptyTitle }}</strong>
+                        <small>{{ draft.plan[endpoint.key]?.address ? displayPlaceAddress(draft.plan[endpoint.key].address) : endpoint.detail }}</small>
                         <span class="travel-endpoint-action">{{ draft.plan[endpoint.key] ? '변경' : '검색' }}</span>
                     </button>
-                    <button type="button" class="pin-action" :aria-label="endpoint.label + ' 지도에서 지정'" @click="openEndpoint(endpoint.key, true)">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                        지도
-                    </button>
+                    <div class="endpoint-actions">
+                        <button type="button" class="pin-action" :aria-label="endpoint.label + ' 지도에서 지정'" @click="openEndpoint(endpoint.key, true)">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            지도
+                        </button>
+                        <button v-if="draft.plan[endpoint.key]" type="button" class="endpoint-clear"
+                                :aria-label="endpoint.label + ' 지우기'" @click="draft.plan[endpoint.key] = null">지우기</button>
+                    </div>
                     </div>
                 </div>
             </section>

@@ -26,7 +26,7 @@ const { question, briefing, busy, error, ask, apply, cancel } = useRouteCoach({
 })
 
 const recommended = computed(() => briefing.value?.candidates?.[0] ?? null)
-const cityLabels = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카' }
+const cityLabels = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리' }
 const cityLabel = computed(() => cityLabels[props.city] ?? props.city)
 const planBadge = computed(() => {
     if (briefing.value?.inputType === 'PLAN' || props.savedPlan) {
@@ -68,7 +68,7 @@ function temperature(report) {
             </button>
         </form>
 
-        <p v-if="busy" class="mt-4 text-sm text-teal-800" role="status">후보 장소를 찾고 Java로 다시 계산하고 있어요.</p>
+        <p v-if="busy" class="mt-4 text-sm text-teal-800" role="status">후보 장소를 찾고 다시 계산하고 있어요.</p>
         <p v-if="error" class="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{{ error }}</p>
 
         <article v-if="briefing" class="mt-5 border-y border-slate-200 py-5" aria-live="polite">
@@ -87,7 +87,7 @@ function temperature(report) {
             <div v-if="recommended" class="mt-4 overflow-x-auto">
                 <table class="w-full min-w-[32rem] text-left text-sm tabular-nums">
                     <thead class="text-slate-500">
-                        <tr><th class="py-2">Java 재평가</th><th>기존 동선</th><th>실내 대안</th></tr>
+                        <tr><th class="py-2">비교 항목</th><th>기존 동선</th><th>실내 대안</th></tr>
                     </thead>
                     <tbody>
                         <tr class="border-t border-slate-200"><th class="py-2 font-semibold">종합 판정</th><td>{{ verdict(briefing.comparison.before?.verdict) }}</td><td class="font-bold">{{ verdict(briefing.comparison.verdict) }}</td></tr>

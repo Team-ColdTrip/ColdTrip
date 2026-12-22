@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { rankPlaces, findRoutePlaces, verifiedPlaces } from '../src/explore/routeCandidates.js'
+import { displayPlaceAddress, displayPlaceTitle, rankPlaces, findRoutePlaces, verifiedPlaces } from '../src/explore/routeCandidates.js'
 
 const station = { title: '하카타 역', lat: 33.59, lng: 130.42 }
 
@@ -50,4 +50,13 @@ test('도시를 붙인 역 이름은 도시 범위를 유지하며 짧은 이름
     }
     await findRoutePlaces(rows, 'OSAKA', [], search, { aborted: false })
     assert.equal(rows[0].place.title, '난바역')
+})
+
+test('표시 제목과 주소에서 OSM 중복 세미콜론 표기를 정리한다', () => {
+    assert.equal(displayPlaceTitle('오사카성;오사카 성'), '오사카성')
+    assert.equal(displayPlaceTitle('난바역；Namba'), '난바역')
+    assert.equal(displayPlaceTitle('MIL CLINIC OSAKA'), 'MIL CLINIC OSAKA')
+    assert.equal(displayPlaceTitle(''), '')
+    assert.equal(displayPlaceAddress('오사카성;오사카 성, 1, 中央区, 오사카시, 大阪城 540-0002, 일본'), '오사카성, 1, 中央区, 오사카시, 大阪城 540-0002, 일본')
+    assert.equal(displayPlaceAddress(''), '')
 })

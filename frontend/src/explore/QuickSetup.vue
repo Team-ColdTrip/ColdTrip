@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { searchPlaces } from '../api/places.js'
-import { findRoutePlaces, placeHint } from './routeCandidates.js'
+import { displayPlaceAddress, displayPlaceTitle, findRoutePlaces, placeHint } from './routeCandidates.js'
 import { apiClient } from '../api/client.js'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 import { cities, hasCoordinates, maxStops } from './plan.js'
@@ -26,7 +26,7 @@ const status = ref('')
 const reasons = {
     PROVIDER_LIMIT: 'AI 서비스의 사용 한도에 도달했어요.',
     PROVIDER_AUTH: 'AI 서비스 인증에 실패했어요.',
-    DISABLED: '이 서버에서는 AI가 꺼져 있어요.',
+    DISABLED: '지금은 AI 자동 분석을 사용할 수 없어요.',
     BUSY: '분석 요청이 많아요. 잠시 후 다시 시도해 주세요.',
     EMPTY: 'AI가 분석 결과를 보내지 않았어요.',
     TIMEOUT: 'AI 응답 시간이 초과됐어요.',
@@ -45,7 +45,7 @@ const summary = computed(() => {
     if (!preview.value) return ''
     const plan = { ...preview.value, stops: [] }
     for (const row of places.value) {
-        const name = row.place?.title || row.name
+        const name = displayPlaceTitle(row.place?.title || row.name)
         if (row.key === 'stop') {
             plan.stops.push(name)
             if (preview.value.pickup === row.name) plan.pickup = name
@@ -219,7 +219,10 @@ function apply(partial = false, editRoute = false) {
         <form @submit.prevent="analyze">
             <div class="travel-quick-head">
                 <strong>{{ preview ? '함께 정리한 여행 계획' : 'AI와 한 번에 설정하기' }}</strong>
-                <button v-if="preview" type="button" class="restart" :disabled="busy" @click="apply(true)">확인한 조건으로 직접 설정하기</button>
+                <div v-if="preview" class="flex flex-wrap items-center gap-3">
+                    <button type="button" class="restart" :disabled="busy" @click="reset">처음부터 다시</button>
+                    <button type="button" class="restart" :disabled="busy" @click="apply(true)">확인한 조건으로 직접 설정하기</button>
+                </div>
             </div>
             <div v-if="preview" class="conversation" aria-live="polite">
                 <p v-if="status" class="travel-caption">{{ status }}</p>
@@ -239,7 +242,7 @@ function apply(partial = false, editRoute = false) {
                 <textarea ref="input" v-model="sentence" rows="2" maxlength="300" :aria-label="question || '여행 조건 입력'" :disabled="busy"
                           :placeholder="preview ? '답을 적거나 앞서 말한 내용을 수정하세요.' : '예: 후쿠오카 하카타역에서 오전 9시에 출발해 캐널시티 하카타를 거쳐 오호리 공원까지 가요.'"
                           @keydown.enter.exact="!$event.isComposing && ($event.preventDefault(), analyze())"></textarea>
-                <button type="submit" class="travel-primary" :disabled="busy || !sentence.trim()">{{ busy ? '읽는 중…' : preview ? '보내기' : '한 번에 설정' }}</button>
+                <button type="submit" class="travel-primary" :disabled="busy || !sentence.trim()">{{ busy ? '조건 정리 중…' : preview ? '보내기' : '한 번에 설정' }}</button>
             </div>
             <p class="travel-caption">질문과 답변은 외부 AI에, 장소명은 검색 서비스에 보내요. 집 주소 대신 가까운 역을 적어 주세요.</p>
         </form>
@@ -248,16 +251,16 @@ function apply(partial = false, editRoute = false) {
             <div v-for="(row, index) in places" :key="index" class="location" :class="{ pending: !row.place }">
                 <span>{{ row.label }}<br>{{ row.place ? '✓ 선택 완료' : row.loading ? '검색 중' : '선택 필요' }}</span>
                 <div class="place-copy">
-                    <strong>{{ row.place?.title || row.name }}</strong>
-                    <small v-if="row.place">{{ row.place.address || [row.place.lat, row.place.lng].join(', ') }}</small>
+                    <strong>{{ displayPlaceTitle(row.place?.title || row.name) }}</strong>
+                    <small v-if="row.place">{{ row.place.address ? displayPlaceAddress(row.place.address) : [row.place.lat, row.place.lng].join(', ') }}</small>
                     <small v-else-if="placeHint(row.name)">{{ placeHint(row.name) }}</small>
                     <small v-else-if="row.loading" role="status">주소를 찾고 있어요…</small>
                     <small v-else-if="!row.candidates?.length">검색 결과가 없어요. 이름이나 지도에서 위치를 확인해 주세요.</small>
                     <template v-else>
                         <button v-for="(item, n) in row.candidates" :key="n" type="button" class="candidate"
-                                @click="row.place = { ...item.place, cityCode: preview.city }">
-                            이 위치 선택 · {{ item.place.title }}
-                            <small>{{ item.place.address || [item.place.lat, item.place.lng].join(', ') }}</small>
+                                @click="row.place = { ...item.place, title: displayPlaceTitle(item.place.title), address: displayPlaceAddress(item.place.address), cityCode: preview.city }">
+                            이 위치 선택 · {{ displayPlaceTitle(item.place.title) }}
+                            <small>{{ item.place.address ? displayPlaceAddress(item.place.address) : [item.place.lat, item.place.lng].join(', ') }}</small>
                         </button>
                     </template>
                 </div>
@@ -270,7 +273,11 @@ function apply(partial = false, editRoute = false) {
             </p>
             <p v-if="replacing" class="warning">여행 도시를 바꾸면 기존 동선이 초기화돼요.</p>
             <p v-else-if="draft.plan.waypoints.some(stop => stop.place) && places.some(row => row.key === 'stop')" class="warning">선택한 경유지로 기존 경유지 목록을 교체해요.</p>
-            <p v-if="sentence.trim()" class="warning" role="status">작성 중인 내용을 보내거나 지우면 적용할 수 있어요.</p>
+            <p v-if="sentence.trim()" class="warning draft-input-warning" role="status">
+                <span>작성 중인 내용을 보내거나 지우면 적용할 수 있어요.</span>
+                <button type="button" class="clear-draft-btn" @click="sentence = ''">입력 지우기</button>
+            </p>
+            <p v-else-if="places.filter(row => row.key === 'stop').length > maxStops" role="status" class="warning">경유지는 최대 {{ maxStops }}곳까지 넣을 수 있어요. 제외 버튼을 눌러 줄여 주세요.</p>
             <p v-else-if="unresolved && !searching" role="status" class="warning">{{ places.filter(row => !row.place).map(row => row.label + ' ‘' + row.name + '’').join(', ') }} 위치를 선택해 주세요.</p>
             <div class="actions">
                 <button type="button" class="restart" :disabled="unresolved || !!sentence.trim()" @click="apply(false, true)">지도에서 시간·항공편 조정</button>
@@ -308,6 +315,9 @@ textarea:focus-visible { outline: 2px solid #1965be; outline-offset: 2px; }
 .candidate:hover { background: white; }
 .location button { padding-block: 9px; color: #0f4c81; text-decoration: underline; }
 .warning { color: #92400e; }
+.draft-input-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clear-draft-btn { padding: 3px 9px; border: 1px solid #d97706; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 700; }
+.clear-draft-btn:hover { background: #fef3c7; }
 .actions { justify-content: flex-end; }
 @media (max-width: 640px) { textarea { flex-basis: 100%; } .travel-input-row { flex-wrap: wrap; } }
 </style>

@@ -10,7 +10,7 @@ import { createTokyoRequest } from '../simulator/tokyoExample.js'
 import { useSimulator } from '../simulator/useSimulator.js'
 
 const { stay, report, comparedRequest, error, scenario,
-    loadingPlan, savedPlan, coachIndex, canSave, personalization, recalculateCurrent,
+    loadingPlan, savedPlan, dirty, coachIndex, canSave, personalization, recalculateCurrent,
     loadSavedPlan, loadCurrentReport, applyAlternative } = useSimulator()
 const route = useRoute()
 const router = useRouter()
@@ -133,13 +133,30 @@ function restart() {
     return router.push({ path: '/explore', query: { city: scenario.value } })
 }
 
+function handleSaved(saved) {
+    if (!saved?.id) return
+    savedPlan.value = {
+        id: saved.id,
+        title: saved.title,
+        version: saved.version,
+        request: structuredClone(toRaw(comparedRequest.value ?? activeRequest.value)),
+    }
+    dirty.value = false
+    if (String(route.query.planId) !== String(saved.id)) {
+        void router.replace({ path: '/simulator', query: { planId: String(saved.id) } })
+    }
+}
+
 watch(() => [route.query.planId, route.query.current], ([planIdValue, current]) => {
     if (current === '1') {
         loadCurrentReport()
         return
     }
     const planId = Number(planIdValue)
-    if (Number.isInteger(planId) && planId > 0) loadSavedPlan(planId)
+    if (Number.isInteger(planId) && planId > 0) {
+        if (savedPlan.value?.id === planId && report.value && !dirty.value) return
+        loadSavedPlan(planId)
+    }
 }, { immediate: true })
 </script>
 
@@ -150,14 +167,14 @@ watch(() => [route.query.planId, route.query.current], ([planIdValue, current]) 
                 <RouterLink to="/">← ColdTrip</RouterLink>
                 <RouterLink to="/my-trips">내 콜드트립 일정 →</RouterLink>
             </nav>
-            <p v-if="error" role="alert">{{ error }}</p>
+            <p v-if="error" class="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" role="alert">{{ error }}</p>
             <p v-if="loadingPlan" class="rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0F4C81]" role="status">저장한 계획과 동선을 불러오는 중…</p>
 
             <ReportPanel v-if="report" :report="report" :context="reportContext" :stops="reportStops" :editable="true"
                 :show-save="canSave" :save-request="comparedRequest" :saved-plan="savedPlan"
                 @change-cooler="changeCooler" @trim-outdoor="trimOutdoor" @move-stop="moveStop"
                 @remove-stop="removeStop" @change-stay="changeStay" @add-place="addPlace"
-                @scenario-change="changeScenario" @restart="restart" />
+                @scenario-change="changeScenario" @restart="restart" @saved="handleSaved" />
             <RouteCoach v-if="coachIndex >= 0 && !loadingPlan"
                 :key="coachPlanId + '-' + coachPlanVersion"
                 :city="scenario"

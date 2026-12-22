@@ -12,7 +12,7 @@ import busanImage from '../assets/cities/busan.jpg'
 import fukuokaImage from '../assets/cities/fukuoka.jpg'
 
 const account = useAuthStore()
-const signedIn = computed(() => Boolean(account.profile))
+const signedIn = computed(() => Boolean(account.profile || account.accessToken))
 
 const CITY_IMAGES = {
     TOKYO: tokyoImage,

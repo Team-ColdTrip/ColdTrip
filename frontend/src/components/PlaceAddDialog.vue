@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { verifiedPlaces, inCity, placeHint } from '../explore/routeCandidates.js'
+import { displayPlaceAddress, displayPlaceTitle, verifiedPlaces, inCity, placeHint } from '../explore/routeCandidates.js'
+import { catalogFor } from '../explore/prototypeOptions.js'
 import { cities } from '../explore/plan.js'
 import { hasCoordinates as validPoint } from '../explore/plan.js'
 import markerUrl from 'leaflet/dist/images/marker-icon.png'
@@ -103,15 +104,26 @@ function close() {
 
 function appendResults(items) {
     const merged = [...results.value, ...items]
-    const seen = new Set()
-    results.value = merged.filter(place => {
-        if (!validPoint(place)) return false
+    const deduped = []
+    for (const place of merged) {
+        if (!validPoint(place)) continue
         const key = place.externalId ? `${place.source}:${place.externalId}`
             : `${place.title}:${place.lat?.toFixed(5)}:${place.lng?.toFixed(5)}`
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-    })
+        const normTitle = displayPlaceTitle(place.title).toLowerCase().replace(/\s+/g, '')
+        const existingIndex = deduped.findIndex(other => {
+            const otherKey = other.externalId ? `${other.source}:${other.externalId}`
+                : `${other.title}:${other.lat?.toFixed(5)}:${other.lng?.toFixed(5)}`
+            if (otherKey === key) return true
+            const sameTitle = displayPlaceTitle(other.title).toLowerCase().replace(/\s+/g, '') === normTitle
+            return sameTitle && Math.abs(other.lat - place.lat) < 0.003 && Math.abs(other.lng - place.lng) < 0.003
+        })
+        if (existingIndex < 0) {
+            deduped.push(place)
+        } else if ((place.address?.length ?? 0) > (deduped[existingIndex].address?.length ?? 0)) {
+            deduped[existingIndex] = place
+        }
+    }
+    results.value = deduped
 }
 
 async function search() {
@@ -127,12 +139,32 @@ async function search() {
     error.value = ''
     results.value = []
     try {
-        appendResults(verifiedPlaces(query.value, everywhere.value ? '' : props.cityCode || selectedCity.value))
-        const result = await searchPlaces(query.value, request.signal, items => {
+        const scopeCity = everywhere.value ? '' : props.cityCode || selectedCity.value
+        appendResults(verifiedPlaces(query.value, scopeCity))
+        if (scopeCity) {
+            const word = query.value.trim().toLowerCase()
+            const shortWord = word.startsWith((cities[scopeCity] || '').toLowerCase() + ' ')
+                ? word.slice((cities[scopeCity] || '').length + 1).trim() : word
+            const curatedMatches = catalogFor(scopeCity).filter(({ title, address }) => {
+                const hay = (title + ' ' + (address ?? '')).toLowerCase()
+                return hay.includes(word) || (shortWord.length >= 2 && hay.includes(shortWord))
+            })
+            appendResults(curatedMatches)
+        }
+        const scopeCenter = everywhere.value ? null : initialPoint()
+        const collect = items => {
             if (!request.signal.aborted) appendResults(props.routeEntry && !everywhere.value
                 ? items.filter(item => inCity(item, props.cityCode)) : items)
-        }, null,
-            everywhere.value ? null : initialPoint())
+        }
+        let result = await searchPlaces(query.value, request.signal, collect, null, scopeCenter)
+        const prefix = (cities[props.cityCode] || '') + ' '
+        if (!request.signal.aborted && !results.value.length && props.routeEntry && !everywhere.value && prefix.trim() && query.value.trim().startsWith(prefix)) {
+            const short = query.value.trim().slice(prefix.length).trim()
+            if (short.length >= 2 && !placeHint(short)) {
+                const retry = await searchPlaces(short, request.signal, collect, null, scopeCenter)
+                result = { incomplete: result.incomplete || retry.incomplete }
+            }
+        }
         if (request.signal.aborted) return
         if (!results.value.length && !result.incomplete) error.value = '위치가 확인된 장소가 없어요. 지도에서 직접 지정해 주세요.'
         if (result.incomplete && !results.value.length) error.value = '일부 장소를 찾지 못했어요. 도착한 결과에서 선택하거나 다시 검색해 주세요.'
@@ -170,9 +202,11 @@ async function loadNearby() {
 
 function selectPlace(place) {
     if (!validPoint(place)) return
+    const cleanTitle = displayPlaceTitle(place.title)
+    place = { ...place, title: cleanTitle, address: displayPlaceAddress(place.address) }
     if (addressMode.value && mode.value === 'search') {
         place = { ...place, source: 'CUSTOM', externalId: crypto.randomUUID(),
-            title: manualName.value.trim() || place.title, address: query.value.trim(), category: manualCategory.value, kind: manualCategory.value }
+            title: manualName.value.trim() || cleanTitle, address: query.value.trim(), category: manualCategory.value, kind: manualCategory.value }
     }
     emit('add', { ...place, cityCode: props.routeEntry && !inCity(place, props.cityCode) ? 'ETC' : props.cityCode || selectedCity.value || 'ETC' })
     close()
@@ -232,7 +266,7 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
         <div v-if="open" class="place-dialog-backdrop" @keydown.esc="close" @click.self="close">
             <section class="place-dialog" role="dialog" aria-modal="true" aria-labelledby="place-dialog-title">
                 <header class="place-dialog-head">
-                    <h3 id="place-dialog-title">{{ title || (cityCode ? `${cityCode} 여행 장소 추가` : '후기를 남길 장소 추가') }}</h3>
+                    <h3 id="place-dialog-title">{{ title || (cityCode ? `${cities[cityCode] || cityCode} 여행 장소 추가` : '후기를 남길 장소 추가') }}</h3>
                     <button type="button" aria-label="장소 추가 닫기" @click="close">닫기</button>
                 </header>
                 <label v-if="allowCitySelect" class="place-dialog-city">지역
@@ -282,7 +316,7 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
                 <p v-if="mode !== 'manual' && !loading && !results.length && !error" class="place-search-hint" role="status">{{ routeEntry ? '집이나 숙소의 정확한 주소가 없어도 돼요. 근처 역을 검색하거나 지도에서 위치를 찍어 주세요.' : '검색 결과에서 필요한 장소를 선택해 주세요.' }}</p>
                 <ul v-if="results.length">
                     <li v-for="place in results" :key="place.source + ':' + (place.externalId ?? place.title)">
-                        <div><strong>{{ place.title }}</strong><small>{{ place.address }}</small></div>
+                        <div><strong>{{ displayPlaceTitle(place.title) }}</strong><small>{{ displayPlaceAddress(place.address) }}</small></div>
                         <button type="button" @click="selectPlace(place)">선택</button>
                     </li>
                 </ul>
@@ -319,6 +353,6 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
 .place-manual-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .place-manual-form input, .place-manual-fields select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; }
 .place-manual-form .place-manual-coordinates { margin: 0; font-variant-numeric: tabular-nums; }
-.place-manual-form > button:disabled { opacity: .5; }
+.place-dialog-head button:disabled, .place-dialog-search button:disabled, .place-manual-form > button:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 600px) { .place-dialog-search { flex-wrap: wrap; } .place-dialog-search button { width: 100%; } .place-manual-fields { grid-template-columns: 1fr; } .place-manual-map { height: 240px; } }
 </style>

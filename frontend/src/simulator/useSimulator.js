@@ -311,7 +311,7 @@ export function useSimulator() {
     }
 
     return {
-        stay, report, comparedRequest, busy, error, example, scenario, fixturePlan, savedPlan, loadingPlan,
+        stay, report, comparedRequest, busy, error, example, scenario, fixturePlan, savedPlan, loadingPlan, dirty,
         beforeMinutes, afterMinutes, coachIndex, canSave, personalization, clearReport, compare, recalculateCurrent,
         loadTokyoExample, loadBusanExample, loadSavedPlan, loadCurrentReport, applyAlternative,
     }

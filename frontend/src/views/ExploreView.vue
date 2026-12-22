@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NewsList from '../news/NewsList.vue'
 import { travelCity } from '../explore/travelCities.js'
@@ -27,7 +27,24 @@ const draft = useExplorePlan()
 const auth = useAuthStore()
 const shownStep = computed(() => steps[draft.step - 1])
 const validation = ref('')
+const highlightMissing = ref(false)
+const highlightPickup = ref(false)
+const blockerBar = ref(null)
+const blockerPulse = ref(false)
 const routeEditor = ref(null)
+let pulseTimer
+
+function pulseBlockers() {
+    blockerPulse.value = false
+    clearTimeout(pulseTimer)
+    void nextTick(() => {
+        blockerPulse.value = true
+        blockerBar.value?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+        pulseTimer = setTimeout(() => { blockerPulse.value = false }, 1200)
+    })
+}
+
+onBeforeUnmount(() => clearTimeout(pulseTimer))
 const calculation = useExploreReport(() => draft.plan)
 const { report, failed, needsLogin } = calculation
 const busy = computed(() => saving.value || calculation.busy.value)
@@ -68,7 +85,26 @@ watch(() => draft.plan.cityCode, city => {
 
 watch(() => draft.plan, () => {
     validation.value = ''
+    if (draft.plan.origin && draft.plan.destination) highlightMissing.value = false
+    if (draft.plan.pickupId) highlightPickup.value = false
 }, { deep: true })
+
+const step5Blockers = computed(() => {
+    const items = []
+    if (!draft.plan.origin) items.push({ key: 'origin', label: '출발지 선택', fix: () => routeEditor.value?.openCatalog('origin') })
+    if (!draft.plan.destination) items.push({ key: 'destination', label: '도착지 선택', fix: () => routeEditor.value?.openCatalog('destination') })
+    const filledStops = draft.plan.waypoints.filter(stop => stop.place)
+    if (draft.plan.mode === 'PICKUP_RETURN' && !filledStops.length) {
+        items.push({ key: 'pickup-add', label: '약 수령 경유지 추가', fix: () => routeEditor.value?.addPickupSlot() })
+    } else if (draft.plan.mode === 'PICKUP_RETURN' && !filledStops.some(stop => stop.id === draft.plan.pickupId)) {
+        items.push({ key: 'pickup-select', label: '수령지 지정', fix: () => { highlightPickup.value = true; routeEditor.value?.openRouteTab() } })
+    }
+    const missing = missingCoordinates(draft.plan)
+    if (missing.length) items.push({ key: 'coords', label: '좌표 확인 (' + missing.join(', ') + ')', fix: () => routeEditor.value?.openRouteTab() })
+    const step4Error = validateStep(4, draft.plan)
+    if (step4Error) items.push({ key: 'schedule', label: '출발·항공·보냉 조건 확인', fix: () => { showSchedule.value = true; validation.value = step4Error } })
+    return items
+})
 
 const quickSteps = ref(null)
 const reviewing = ref(false)
@@ -82,9 +118,16 @@ async function applyQuickSetup(steps) {
 
 function advance() {
     if (draft.step === 1 && (!draft.plan.origin || !draft.plan.destination)) {
-        validation.value = '약을 들고 이동할 출발지와 도착지를 모두 지정해 주세요.'
+        highlightMissing.value = true
+        const missingNames = [!draft.plan.origin && '출발지', !draft.plan.destination && '도착지'].filter(Boolean).join('와 ')
+        validation.value = missingNames + '를 먼저 선택해 주세요. 아래 검색이나 지도 버튼으로 지정할 수 있어요.'
         return
     }
+    if (draft.step === 1 && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(draft.plan.departureAt ?? '')) {
+        validation.value = '출발 날짜와 시각을 모두 입력해 주세요.'
+        return
+    }
+    highlightMissing.value = false
     const target = draft.step + 1
     openStep(target)
 }
@@ -98,6 +141,7 @@ async function openStep(target) {
     validation.value = ''
     calculation.invalidate()
     await nextTick()
+    document.querySelector('.travel-progress-top button[aria-current="step"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
     document.getElementById('travel-step-heading')?.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })
 }
@@ -121,10 +165,13 @@ async function goToLoginForReport() {
 async function calculate() {
     if (busy.value) return
     // 비어 있는 선택 칸은 실제 방문지가 아니다.
-    draft.plan.waypoints = draft.plan.waypoints.filter(stop => stop.place)
+    const filled = draft.plan.waypoints.filter(stop => stop.place)
+    const pruned = filled.length !== draft.plan.waypoints.length
+    if (pruned) draft.plan.waypoints = filled
     const coolingError = validateCoolingConditions(draft.plan)
     if (draft.plan.cooler === 'custom' && coolingError) {
         await openStep(4)
+        await nextTick()
         validation.value = coolingError
         return
     }
@@ -134,15 +181,30 @@ async function calculate() {
             if (index === 1) await openStep(1)
             if (index === 2 && (!draft.plan.origin || !draft.plan.destination)) {
                 await routeEditor.value?.openCatalog(draft.plan.origin ? 'destination' : 'origin')
+            } else if (index === 2 && draft.plan.mode === 'PICKUP_RETURN' && !draft.plan.waypoints.length) {
+                routeEditor.value?.addPickupSlot()
+            }
+            if (index === 3) {
+                if (draft.plan.mode === 'PICKUP_RETURN' && !draft.plan.waypoints.some(({ id }) => id === draft.plan.pickupId)) {
+                    highlightPickup.value = true
+                    routeEditor.value?.openRouteTab()
+                } else if (draft.plan.mode === 'BRING_RETURN' && (!Number.isInteger(draft.plan.carriedMinutes) || draft.plan.carriedMinutes < 0)) {
+                    showSchedule.value = true
+                } else {
+                    routeEditor.value?.openRouteTab()
+                }
             }
             if (index === 4) showSchedule.value = true
+            await nextTick()
             validation.value = priors
+            if (index >= 2) pulseBlockers()
             return
         }
     }
     const missing = missingCoordinates(draft.plan)
     if (missing.length) {
         validation.value = '이동 시간을 계산하려면 좌표가 필요해요. 장소 검색에서 좌표가 있는 후보를 선택해 주세요. · ' + missing.join(', ')
+        pulseBlockers()
         return
     }
 
@@ -224,12 +286,12 @@ onMounted(async () => {
             <p v-if="quickSteps" class="travel-question travel-panel mb-4" role="status">
                 조건을 적용했어요. {{ draft.step === 1 ? '여행지와 출발 시각, 출발지와 도착지를 확인해 주세요.' : '다음 항목을 확인해 주세요. ' + shownStep.label }}
             </p>
-            <ExploreQuestions :step="draft.step" @manual="manualEntry = $event; validation = ''; quickSteps = null" @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
+            <ExploreQuestions :step="draft.step" :highlight-missing="highlightMissing" @manual="manualEntry = $event; validation = ''; quickSteps = null; highlightMissing = false" @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
         </div>
 
         <div v-else class="travel-route-body" :inert="saving">
-            <ExploreRoute ref="routeEditor" @toggle-schedule="showSchedule = !showSchedule"/>
+            <ExploreRoute ref="routeEditor" :highlight-pickup="highlightPickup" @toggle-schedule="showSchedule = !showSchedule"/>
             <section v-if="showSchedule" class="travel-route-settings" aria-label="항공편 · 세부 설정">
                 <h2 class="font-semibold">항공편 · 세부 설정</h2>
                 <ExploreSchedule v-model="draft.plan"/>
@@ -238,9 +300,18 @@ onMounted(async () => {
                     <input v-model.number="draft.plan.carriedMinutes" type="number" min="0" step="1">
                 </label>
             </section>
-            <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
+            <p v-if="validation && !step5Blockers.length" role="alert" class="travel-alert">{{ validation }}</p>
             <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
         </div>
+
+        <div v-if="draft.step === 5 && step5Blockers.length" ref="blockerBar"
+             class="travel-blocker-bar" :class="{ 'is-pulsing': blockerPulse }" role="alert" aria-live="assertive">
+            <span>리포트를 열려면 다음 항목이 필요해요:</span>
+            <button v-for="item in step5Blockers" :key="item.key" type="button" @click="item.fix">{{ item.label }}</button>
+        </div>
+        <p v-else-if="draft.step === 5 && !auth.accessToken" class="travel-login-hint">
+            로그인 후 이 일정이 계정에 저장되고 안전 리포트가 바로 열려요.
+        </p>
 
         <div v-if="draft.step !== 1 || manualEntry" class="travel-navigation">
             <div>
@@ -253,6 +324,6 @@ onMounted(async () => {
             </div>
         </div>
 
-        <NewsList/>
+        <NewsList :city-code="draft.plan.cityCode"/>
     </main>
 </template>

@@ -73,7 +73,7 @@ async function load() {
     unavailable.value = false
     try {
         const rows = await reviewsApi.places()
-        placeRows.value = rows.map(row => ({
+        placeRows.value = rows.filter(row => !row.name?.includes('샘플 수령지')).map(row => ({
             id: row.placeId,
             spotId: row.spotId,
             name: row.name,

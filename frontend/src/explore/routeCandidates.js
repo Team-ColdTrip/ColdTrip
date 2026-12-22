@@ -2,6 +2,15 @@ import { cities, hasCoordinates } from './plan.js'
 import { cityCenter } from './travelCities.js'
 
 const normalize = text => (text ?? '').normalize('NFKC').toLowerCase().replace(/[\s·-]/g, '')
+export function displayPlaceTitle(title) {
+    const text = String(title ?? '').trim()
+    return text ? text.split(/[;；]/)[0].trim() : ''
+}
+export function displayPlaceAddress(address) {
+    const text = String(address ?? '').trim()
+    if (!text) return ''
+    return text.split(',').map(part => part.split(/[;；]/)[0].trim()).filter(Boolean).join(', ')
+}
 // 공식 약도 https://mil-clinic.com/clinic/access
 const mil = { title: 'MIL CLINIC OSAKA', address: '大阪府大阪市中央区西心斎橋1-5-27 福太郎心斎橋ビル 7F',
     lat: 34.672491, lng: 135.499895, source: 'PRESET', externalId: 'mil-clinic-osaka',

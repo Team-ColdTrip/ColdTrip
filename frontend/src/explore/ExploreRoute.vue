@@ -7,10 +7,11 @@ import RouteMap from './RouteMap.vue'
 import { cities, hasCoordinates, maxStops, maxTripMinutes } from './plan.js'
 import { catalogFor, defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
 import { cityCenter } from './travelCities.js'
-import { verifiedPlaces, inCity, placeHint } from './routeCandidates.js'
+import { displayPlaceAddress, displayPlaceTitle, verifiedPlaces, inCity, placeHint } from './routeCandidates.js'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 import { useExplorePlan } from './useExplorePlan.js'
 
+const props = defineProps({ highlightPickup: Boolean })
 const emit = defineEmits(['toggle-schedule'])
 const router = useRouter()
 const draft = useExplorePlan()
@@ -30,12 +31,18 @@ const targetWaypointId = ref(null)
 let pending
 let pendingPhotos
 
-const itinerary = computed(() => [
-    ...(draft.plan.origin ? [{ id: 'origin', place: draft.plan.origin, label: '출발지' }] : []),
-    ...draft.plan.waypoints.map((stop, index) => ({ ...stop, index, label: draft.plan.pickupId === stop.id
-        && draft.plan.mode === 'PICKUP_RETURN' ? '약 수령' : '경유지' })),
-    ...(draft.plan.destination ? [{ id: 'destination', place: draft.plan.destination, label: '도착지' }] : []),
-])
+const itinerary = computed(() => {
+    const raw = [
+        ...(draft.plan.origin ? [{ id: 'origin', place: draft.plan.origin, label: '출발지' }] : []),
+        ...draft.plan.waypoints.map((stop, index) => ({ ...stop, index, label: draft.plan.pickupId === stop.id
+            && draft.plan.mode === 'PICKUP_RETURN' ? '약 수령' : '경유지' })),
+        ...(draft.plan.destination ? [{ id: 'destination', place: draft.plan.destination, label: '도착지' }] : []),
+    ]
+    let order = 0
+    return raw.map(item => ({ ...item, order: item.place ? ++order : null }))
+})
+const needsPickup = computed(() => draft.plan.mode === 'PICKUP_RETURN'
+    && !draft.plan.waypoints.some(stop => stop.place && stop.id === draft.plan.pickupId))
 const routePlaces = computed(() => itinerary.value.map(({ place }) => place).filter(Boolean))
 const catalog = computed(() => catalogFor(draft.plan.cityCode))
 const term = computed(() => query.value.trim())
@@ -93,7 +100,24 @@ async function openCatalog(target = 'stop', waypointId = null) {
     searchInput.value?.focus({ preventScroll: true })
 }
 
-defineExpose({ openCatalog })
+function openRouteTab() {
+    tab.value = 'route'
+}
+
+function addPickupSlot() {
+    tab.value = 'route'
+    if (draft.plan.waypoints.length >= maxStops) return
+    const existing = draft.plan.waypoints.find(stop => !stop.place)
+    if (existing) {
+        void openCatalog('stop', existing.id)
+        return
+    }
+    const id = ++draft.nextWaypointId
+    draft.plan.waypoints.push({ id, place: null, stayMinutes: 30 })
+    void openCatalog('stop', id)
+}
+
+defineExpose({ openCatalog, openRouteTab, addPickupSlot })
 
 async function addPhotos(page) {
     const controller = new AbortController()
@@ -116,12 +140,22 @@ async function search() {
     activePlace.value = null
     pendingPhotos?.abort()
     const selectedContentType = contentType.value === 'all' ? null : Number(contentType.value)
-    const { incomplete } = await searchPlaces(term.value, controller.signal, (places, overseas) => {
+    const center = outsideCity.value ? null : cityCenter(draft.plan.cityCode)
+    const collect = (places, overseas) => {
         if (pending !== controller) return
         const page = places.filter(item => outsideCity.value || inCity(item, draft.plan.cityCode)).map(place => reactive({ ...place, photoPending: overseas && Boolean(place.externalId) }))
         results.value.push(...page)
         if (overseas && page.length) void addPhotos(page)
-    }, selectedContentType, outsideCity.value ? null : cityCenter(draft.plan.cityCode))
+    }
+    let { incomplete } = await searchPlaces(term.value, controller.signal, collect, selectedContentType, center)
+    const prefix = cities[draft.plan.cityCode] + ' '
+    if (pending === controller && !matches.value.length && !outsideCity.value && term.value.startsWith(prefix)) {
+        const short = term.value.slice(prefix.length).trim()
+        if (short.length >= 2 && !placeHint(short)) {
+            const retry = await searchPlaces(short, controller.signal, collect, selectedContentType, center)
+            incomplete = incomplete || retry.incomplete
+        }
+    }
     if (pending !== controller) return
     pending = undefined
     phase.value = incomplete ? 'incomplete' : 'ready'
@@ -146,6 +180,7 @@ async function openDetail(place) {
 
 function addPlace(place, target) {
     if (!hasCoordinates(place)) return
+    place = { ...place, title: displayPlaceTitle(place.title), address: displayPlaceAddress(place.address), photoPending: false }
     if (target === 'stop') {
         const index = targetWaypointId.value === null ? -1
             : draft.plan.waypoints.findIndex(stop => stop.id === targetWaypointId.value)
@@ -201,7 +236,7 @@ function showPlace(place) {
             <p>지도 핀이나 장소 이름을 눌러 위치를 확인하고, 동선에서 머무는 시간을 조정하세요.</p>
         </div>
         <div class="travel-route-estimate">
-            <span v-if="draft.plan.includeFlight === false">약 휴대 구간 <strong>도착지까지</strong></span>
+            <span v-if="draft.plan.includeFlight === false">약 휴대 구간 <strong>{{ draft.plan.mode === 'PICKUP_RETURN' ? '수령지 → 도착지' : '도착지까지' }}</strong></span>
             <span v-else>총 예상 소요 <strong>{{ plannedDuration }}</strong></span>
             <button type="button" class="travel-map-link" @click="emit('toggle-schedule')">항공편 · 세부 설정</button>
         </div>
@@ -215,16 +250,20 @@ function showPlace(place) {
             <div class="travel-route-scroll">
                 <p class="sr-only" role="status">{{ invalidated }}</p>
                 <div v-if="tab === 'route'" class="travel-route-cards">
+                    <p v-if="needsPickup" class="travel-pickup-guide" role="status">
+                        약 수령 모드예요. 약을 받을 경유지를 추가하고 <strong>수령지로 지정</strong> 버튼을 눌러 주세요.
+                    </p>
                     <article v-if="!draft.plan.origin" class="travel-stop-card travel-empty-stop">
                         <div><strong>출발지</strong><small>여행 동선의 시작 장소</small></div>
                         <button type="button" class="travel-endpoint-button" @click="openCatalog('origin')">＋ 출발지 선택</button>
                     </article>
-                    <article v-for="(item, index) in itinerary" :key="item.id" class="travel-stop-card" :class="{ 'travel-empty-stop': !item.place }">
+                    <article v-for="item in itinerary" :key="item.id" class="travel-stop-card"
+                             :class="{ 'travel-empty-stop': !item.place, 'travel-pickup-needed': props.highlightPickup && needsPickup && item.index !== undefined && item.place }">
                         <template v-if="item.place">
                             <div class="travel-stop-head">
-                                <span class="travel-stop-number">{{ index + 1 }}</span>
+                                <span class="travel-stop-number">{{ item.order }}</span>
                                 <div class="travel-stop-name">
-                                    <button type="button" @click="showPlace(item.place)">{{ item.place.title }}</button>
+                                    <button type="button" @click="showPlace(item.place)">{{ displayPlaceTitle(item.place.title) }}</button>
                                     <small>{{ item.label }}</small>
                                 </div>
                                 <div class="travel-stop-actions">
@@ -232,23 +271,24 @@ function showPlace(place) {
                                             class="travel-endpoint-button" :aria-label="slots[item.id] + ' 변경'"
                                             @click="openCatalog(item.id)">변경</button>
                                     <template v-if="item.index !== undefined">
-                                        <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 위로 이동'" :disabled="item.index === 0"
+                                        <button type="button" :aria-label="item.order + '번 ' + displayPlaceTitle(item.place.title) + ' 위로 이동'" :disabled="item.index === 0"
                                                 @click="moveStop(item.index, -1)">↑</button>
-                                        <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 아래로 이동'"
+                                        <button type="button" :aria-label="item.order + '번 ' + displayPlaceTitle(item.place.title) + ' 아래로 이동'"
                                                 :disabled="item.index === draft.plan.waypoints.length - 1" @click="moveStop(item.index, 1)">↓</button>
                                     </template>
-                                    <button type="button" class="travel-remove" :aria-label="(index + 1) + '번 ' + item.place.title + ' 삭제'" @click="removePlace(item)">×</button>
+                                    <button type="button" class="travel-remove" :aria-label="item.order + '번 ' + displayPlaceTitle(item.place.title) + ' 삭제'" @click="removePlace(item)">×</button>
                                 </div>
                             </div>
                             <div v-if="item.index !== undefined" class="travel-stop-duration">
                                 <span>머무는 시간</span>
-                                <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 줄이기'" @click="changeStay(item, -15)">−</button>
+                                <button type="button" :aria-label="item.order + '번 ' + displayPlaceTitle(item.place.title) + ' 15분 줄이기'" @click="changeStay(item, -15)">−</button>
                                 <label>
                                     <input v-model.number="draft.plan.waypoints[item.index].stayMinutes" type="number" min="0"
-                                           :max="maxTripMinutes" step="1" :aria-label="(index + 1) + '번 ' + item.place.title + ' 체류 시간'">분
+                                           :max="maxTripMinutes" step="1" :aria-label="item.order + '번 ' + displayPlaceTitle(item.place.title) + ' 체류 시간'">분
                                 </label>
-                                <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 늘리기'" @click="changeStay(item, 15)">+</button>
+                                <button type="button" :aria-label="item.order + '번 ' + displayPlaceTitle(item.place.title) + ' 15분 늘리기'" @click="changeStay(item, 15)">+</button>
                                 <button v-if="draft.plan.mode === 'PICKUP_RETURN'" type="button" class="travel-pickup-button"
+                                        :class="{ 'travel-pickup-needed-btn': props.highlightPickup && needsPickup }"
                                         :aria-pressed="draft.plan.pickupId === item.id" @click="draft.plan.pickupId = item.id">
                                     <span v-if="draft.plan.pickupId === item.id" class="travel-choice-check travel-choice-check-inline" aria-hidden="true">✓</span>
                                     {{ draft.plan.pickupId === item.id ? '수령지로 선택됨' : '수령지로 지정' }}
@@ -256,14 +296,14 @@ function showPlace(place) {
                             </div>
                         </template>
                         <div v-else class="travel-empty-waypoint">
-                            <div><strong>경유지</strong><small>들를 곳이 있을 때만 추가하세요.</small></div>
+                            <div><strong>{{ needsPickup ? '약 수령 경유지' : '경유지' }}</strong><small>{{ needsPickup ? '약을 받을 병원·약국을 선택해 주세요.' : '들를 곳이 있을 때만 추가하세요.' }}</small></div>
                             <button type="button" class="travel-endpoint-button" :aria-label="(item.index + 1) + '번 빈 경유지 선택'" @click="openCatalog('stop', item.id)">경유지 선택</button>
                             <button type="button" class="travel-endpoint-button" :aria-label="(item.index + 1) + '번 빈 경유지 삭제'" @click="removePlace(item)">빈 칸 삭제</button>
                         </div>
                     </article>
                     <article v-if="!draft.plan.destination" class="travel-stop-card travel-empty-stop">
-                        <div><strong>목적지</strong><small>여행 동선의 마지막 장소</small></div>
-                        <button type="button" class="travel-endpoint-button" @click="openCatalog('destination')">＋ 목적지 선택</button>
+                        <div><strong>도착지</strong><small>여행 동선의 마지막 장소</small></div>
+                        <button type="button" class="travel-endpoint-button" @click="openCatalog('destination')">＋ 도착지 선택</button>
                     </article>
                     <div class="travel-waypoint-add">
                         <button type="button" class="travel-endpoint-button" :disabled="draft.plan.waypoints.length >= maxStops" @click="addWaypointSlot">경유지 추가</button>
@@ -296,8 +336,8 @@ function showPlace(place) {
                                         :pending="place.photoPending"
                                         :fallback="defaultPhotoFor(place)"/>
                             <div class="travel-result-copy">
-                                <strong>{{ place.title }}</strong>
-                                <small v-if="place.address">{{ place.address }}</small>
+                                <strong>{{ displayPlaceTitle(place.title) }}</strong>
+                                <small v-if="place.address">{{ displayPlaceAddress(place.address) }}</small>
                             </div>
                             <span class="travel-kind">{{ placeKinds[kindOf(place)].label }}</span>
                         </div>
@@ -318,6 +358,6 @@ function showPlace(place) {
         </section>
         <PlaceAddDialog :open="showPin" route-entry start-on-map :initial-query="term" :city-code="draft.plan.cityCode"
                         :title="slots[role] + ' 위치 선택'" @add="addPlace($event, role)" @close="showPin = false" />
-        <RouteMap :places="routePlaces" :suggestions="suggestions" :active-place="activePlace" @select="showPlace"/>
+        <RouteMap :places="routePlaces" :suggestions="suggestions" :active-place="activePlace" :default-center="cityCenter(draft.plan.cityCode)" @select="showPlace"/>
     </div>
 </template>
