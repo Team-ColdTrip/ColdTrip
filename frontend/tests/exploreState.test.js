@@ -6,6 +6,8 @@ import { createSSRApp, effectScope } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createServer } from 'vite'
 import { useExploreReport } from '../src/explore/useExploreReport.js'
+import { validateStep } from '../src/explore/plan.js'
+import { removeWaypoint } from '../src/explore/waypointActions.js'
 import { useNews } from '../src/news/useNews.js'
 import { useAuthStore } from '../src/stores/auth.js'
 import { apiClient } from '../src/api/client.js'
@@ -201,4 +203,16 @@ test('뉴스는 기본 전체 조회이며 여행 도시와 독립적으로 지�
     assert.match(html, /소식 지역/)
     assert.match(html, /<option value="" selected>전체<\/option>/)
     assert.match(html, /<option value="PARIS">파리<\/option>/)
+})
+
+test('수령지를 삭제하면 다른 경유지를 자동 지정하지 않는다', t => {
+    const { draft } = setup(t)
+    draft.setMode('PICKUP_RETURN')
+    const pickupId = draft.plan.pickupId
+    const index = draft.plan.waypoints.findIndex(stop => stop.id === pickupId)
+
+    assert.ok(removeWaypoint(draft.plan, index))
+    assert.equal(draft.plan.pickupId, null)
+    assert.equal(draft.plan.waypoints.some(stop => stop.id === pickupId), false)
+    assert.match(validateStep(3, draft.plan), /받을 경유지/)
 })
