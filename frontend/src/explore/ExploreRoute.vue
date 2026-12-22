@@ -244,6 +244,7 @@ function showPlace(place) {
                                 <button type="button" :aria-label="(index + 1) + '번 ' + item.place.title + ' 15분 늘리기'" @click="changeStay(item, 15)">+</button>
                                 <button v-if="draft.plan.mode === 'PICKUP_RETURN'" type="button" class="travel-pickup-button"
                                         :aria-pressed="draft.plan.pickupId === item.id" @click="draft.plan.pickupId = item.id">
+                                    <span v-if="draft.plan.pickupId === item.id" class="travel-choice-check travel-choice-check-inline" aria-hidden="true">✓</span>
                                     {{ draft.plan.pickupId === item.id ? '수령지로 선택됨' : '수령지로 지정' }}
                                 </button>
                             </div>

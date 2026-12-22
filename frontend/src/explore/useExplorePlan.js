@@ -36,6 +36,8 @@ export const useExplorePlan = defineStore('explore-plan', {
             flightToHomeMinutes: 60,
             packMinutes: 240,
             packC: 0,
+            customPackMinutes: 240,
+            customPackC: 0,
             halfMinutes: 60,
             totalUsd: 0,
             additionalJpy: 0,
@@ -66,10 +68,14 @@ export const useExplorePlan = defineStore('explore-plan', {
             if (!option) return
             this.coolerTouched = true
             if (this.plan.cooler === id) return
+            if (this.plan.cooler === customCooler.id) {
+                this.plan.customPackMinutes = this.plan.packMinutes
+                this.plan.customPackC = this.plan.packC
+            }
             Object.assign(this.plan, {
                 cooler: id,
-                packMinutes: option.minutes ?? this.plan.packMinutes,
-                packC: option.temp ?? this.plan.packC,
+                packMinutes: id === customCooler.id ? (this.plan.customPackMinutes ?? 240) : option.minutes,
+                packC: id === customCooler.id ? (this.plan.customPackC ?? 0) : option.temp,
                 halfMinutes: option.half,
             })
         },
