@@ -103,7 +103,9 @@ async function logout() {
         </div>
         <p v-if="logoutError" class="header-error" role="alert">{{ logoutError }}</p>
     </header>
-    <RouterView :key="$route.name ?? $route.path"/>
+    <div class="app-content">
+        <RouterView :key="$route.name ?? $route.path"/>
+    </div>
     <footer class="site-footer">
         <div class="site-footer-inner">ColdTrip · 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 함께 확인하세요.</div>
     </footer>

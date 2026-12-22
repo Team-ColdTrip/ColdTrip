@@ -141,7 +141,6 @@
 .travel-navigation > div { width: min(100% - 48px, 1152px); min-height: 75px; margin-inline: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 11px; }
 .travel-report-button { background: #0F766E; }
 .travel-report-button:not(:disabled):hover { background: #0F766E; }
-.travel-footer { display: flex; justify-content: space-between; gap: 10px; padding: 16px max(24px, calc((100% - 1152px) / 2)); color: #475569; font-size: 11px; }
 @media (max-width: 800px) {
     .travel-route-grid { height: auto; grid-template-columns: minmax(0, 1fr); }
     .travel-route-panel { min-height: 270px; max-height: 410px; }
@@ -166,7 +165,6 @@
     .travel-quick-form .travel-primary { width: 100%; }
     .travel-route-grid > :last-child { height: 310px; }
     .travel-navigation .travel-primary, .travel-navigation .travel-secondary { font-size: 12px; padding-inline: 12px; }
-    .travel-footer { flex-direction: column; padding-inline: 14px; }
 }
 
 .travel-result-thumb { position: relative; flex: 0 0 56px; width: 56px; height: 56px; overflow: hidden; border: 1px solid #E2E8F0; border-radius: 9px; background: #F1F5F9; }
