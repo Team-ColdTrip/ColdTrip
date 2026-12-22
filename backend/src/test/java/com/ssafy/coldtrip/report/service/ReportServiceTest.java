@@ -246,7 +246,8 @@ class ReportServiceTest {
         double min = samples.stream().mapToDouble(TemperatureSample::temperatureC).min().orElse(0);
         double max = samples.stream().mapToDouble(TemperatureSample::temperatureC).max().orElse(0);
         var simulated = new SimulationResponse(SimulationVerdict.DANGER, LocalDateTime.of(2026, 12, 20, 12, 30),
-                30, AirportRisk.CAUTION, false, false, false, min, max, samples, true, true, false, null);
+                30, AirportRisk.CAUTION, false, false, false, min, max, samples, true, true, false,
+                new SimulationResponse.Weather(20.0, false), null);
         return service(request -> simulated)
                 .advice(new ReportDto.Request(request(conditions), "tirzepatide", false, 1, "medical"));
     }
@@ -262,13 +263,15 @@ class ReportServiceTest {
         var samples = List.of(new TemperatureSample(0, 5.0), new TemperatureSample(60, 7.4),
                 new TemperatureSample(120, 9.2), new TemperatureSample(180, 6.0));
         return new SimulationResponse(verdict, LocalDateTime.of(2026, 12, 20, 12, 30), margin, AirportRisk.CAUTION,
-                false, false, true, 5.0, 9.2, samples, true, true, false, null);
+                false, false, true, 5.0, 9.2, samples, true, true, false,
+                new SimulationResponse.Weather(20.0, false), null);
     }
 
     private static SimulationResponse longResponse() {
         var samples = List.of(new TemperatureSample(0, 5.0), new TemperatureSample(720, 5.0));
         return new SimulationResponse(SimulationVerdict.SAFE, LocalDateTime.of(2026, 12, 20, 20, 0), 90,
-                AirportRisk.SAFE, false, false, false, 5.0, 5.0, samples, true, true, false, null);
+                AirportRisk.SAFE, false, false, false, 5.0, 5.0, samples, true, true, false,
+                new SimulationResponse.Weather(20.0, false), null);
     }
 
     private static SimulationRequest request() {

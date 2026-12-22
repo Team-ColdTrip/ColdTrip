@@ -134,6 +134,7 @@ watch(cityName, loadReviewWarnings, { immediate: true })
            class="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950" role="status">
             일부 데이터에 대체값을 사용했습니다.
         </p>
+        <p v-if="report.weather" class="mt-2 text-sm text-slate-600">계산에 사용한 현지 최고기온 {{ report.weather.temperatureCelsius.toFixed(1) }}℃<span v-if="report.weather.degradedMode"> · 대체값</span></p>
 
         <section class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="report-ai-title">
             <div class="flex flex-wrap items-center justify-between gap-2">

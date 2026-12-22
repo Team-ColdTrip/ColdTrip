@@ -8,12 +8,16 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface ReviewMapper {
     Long spotId(@Param("placeId") String placeId);
-    List<ReviewDto.Review> list(@Param("placeId") String placeId);
+    List<ReviewDto.ReviewRow> list(@Param("placeId") String placeId);
     List<ReviewDto.Summary> summaries();
     void insert(@Param("spotId") long spotId, @Param("memberId") long memberId,
-                @Param("content") String content);
+                @Param("content") String content, @Param("tags") String tags,
+                @Param("warning") boolean warning, @Param("classificationSource") String classificationSource);
     long lastId();
-    ReviewDto.Review find(@Param("id") long id);
-    int update(@Param("id") long id, @Param("memberId") long memberId, @Param("content") String content);
+    ReviewDto.ReviewRow find(@Param("id") long id);
+    int update(@Param("id") long id, @Param("memberId") long memberId, @Param("content") String content,
+               @Param("tags") String tags, @Param("warning") boolean warning,
+               @Param("classificationSource") String classificationSource);
     int delete(@Param("id") long id, @Param("memberId") long memberId);
+    ReviewDto.Stats stats(@Param("spotId") long spotId);
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { apiClient } from '../src/api/client.js'
-import { loadPlacePhotos, searchPlaces } from '../src/api/places.js'
+import { loadCityWeather, loadPlacePhotos, searchPlaces } from '../src/api/places.js'
 
 function mockProviders(context) {
     const previousAdapter = apiClient.defaults.adapter
@@ -67,4 +67,19 @@ test('loads one photo batch per search results page and keeps failed lookups opt
     assert.deepEqual(await photos, {})
     assert.deepEqual(await loadPlacePhotos([{ title: 'No OSM association' }], signal), {})
     assert.equal(requests.size, 1)
+})
+
+test('sends contentType only to domestic search and loads city weather', async (context) => {
+    const requests = mockProviders(context)
+    const search = searchPlaces('해운대', undefined, () => {}, 12)
+    assert.deepEqual(requests.get('/places').config.params, { q: '해운대', contentType: 12 })
+    assert.deepEqual(requests.get('/places/autocomplete').config.params, { q: '해운대' })
+    requests.get('/places').resolve({ data: { data: [] } })
+    requests.get('/places/autocomplete').resolve({ data: { data: [] } })
+    assert.deepEqual(await search, { incomplete: false })
+
+    const weather = loadCityWeather('TOKYO', '2026-12-22', undefined)
+    assert.deepEqual(requests.get('/places/weather').config.params, { city: 'TOKYO', date: '2026-12-22' })
+    requests.get('/places/weather').resolve({ data: { data: { temperatureCelsius: 12.4, degradedMode: false } } })
+    assert.equal((await weather).temperatureCelsius, 12.4)
 })

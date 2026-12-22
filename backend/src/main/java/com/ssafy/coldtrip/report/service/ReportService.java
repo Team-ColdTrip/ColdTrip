@@ -273,8 +273,9 @@ public class ReportService {
     }
 
     private Explanation explain(ReportFacts facts, List<RegulationSource> sources, SimulationRequest plan) {
+        CompletableFuture<Optional<ReportNarration>> future = null;
         try {
-            CompletableFuture<Optional<ReportNarration>> future = CompletableFuture.supplyAsync(
+            future = CompletableFuture.supplyAsync(
                     () -> narrator.diagnose(new ReportNarrationContext(facts, sources)));
             Optional<ReportNarration> narration = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (narration.isPresent() && validDiagnosis(narration.get(), facts, sources, plan)) {
@@ -284,10 +285,12 @@ public class ReportService {
                 log.info("Report diagnosis rejected: {}", narration.get());
             }
         } catch (TimeoutException exception) {
-            // 시간 예산을 넘기면 결정론적 문구를 쓴다.
+            // 시간 예산을 넘기면 결정론적 문구를 쓰고 남은 모델 호출을 취소한다.
+            if (future != null) future.cancel(true);
         } catch (ExecutionException | RuntimeException exception) {
             // 모델 오류도 같은 폴백으로 처리한다.
         } catch (InterruptedException exception) {
+            if (future != null) future.cancel(true);
             Thread.currentThread().interrupt();
         }
         return new Explanation(ReportDto.Status.FALLBACK, deterministicDiagnosis(facts));
@@ -295,15 +298,18 @@ public class ReportService {
 
     private Optional<ReportAnswer> answerWithinDeadline(ReportFacts facts, String question,
                                                         List<RegulationSource> sources) {
+        CompletableFuture<Optional<ReportAnswer>> future = null;
         try {
-            CompletableFuture<Optional<ReportAnswer>> future = CompletableFuture.supplyAsync(
+            future = CompletableFuture.supplyAsync(
                     () -> narrator.answer(new ReportQuestionContext(facts, question, sources)));
             return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException exception) {
+            if (future != null) future.cancel(true);
             return Optional.empty();
         } catch (ExecutionException | RuntimeException exception) {
             return Optional.empty();
         } catch (InterruptedException exception) {
+            if (future != null) future.cancel(true);
             Thread.currentThread().interrupt();
             return Optional.empty();
         }

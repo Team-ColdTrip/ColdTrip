@@ -70,6 +70,7 @@ watch(() => route.query.planId, value => {
             <p v-if="error" role="alert">{{ error }}</p>
             <p v-if="loadingPlan" class="rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0F4C81]" role="status">저장한 계획과 동선을 불러오는 중…</p>
             <section v-if="report" aria-live="polite">
+                <p v-if="report.weather" class="mb-3 text-sm text-slate-600">계산에 사용한 현지 최고기온 {{ report.weather.temperatureCelsius.toFixed(1) }}℃<span v-if="report.weather.degradedMode"> · 대체값</span></p>
                 <p v-if="example" class="mb-3 font-semibold text-[#0F4C81]">화면 예시 · 실제 계산 전입니다.</p>
                 <SimulationComparison :report="report" :stay="afterMinutes"
                     :before-label="'기존 ' + beforeMinutes + '분'" :after-label="'변경 ' + afterMinutes + '분'" />
