@@ -5,6 +5,10 @@ spring:
     name: coldtrip
   config:
     import: optional:file:../.env[.properties]
+  batch:
+    job:
+      # 초기 적재·6시간 스케줄은 NewsBatchJobRunner가 같은 Job을 직렬 실행한다.
+      enabled: false
   ai:
     model:
       chat: none
@@ -93,6 +97,10 @@ spring:
       on-profile: ai-probe
   main:
     web-application-type: none
+  batch:
+    job:
+      # 초기 적재·6시간 스케줄은 NewsBatchJobRunner가 같은 Job을 직렬 실행한다.
+      enabled: false
   ai:
     model:
       chat: openai

@@ -16,14 +16,14 @@ import org.springframework.stereotype.Component;
 public class StoredNewsIndexStartup {
     private static final Logger log = LoggerFactory.getLogger(StoredNewsIndexStartup.class);
     private final StoredNewsIndexer indexer;
-    private final NewsCollector collector;
+    private final NewsBatchJobRunner batch;
     private final NewsMapper news;
     private final Executor executor;
 
-    public StoredNewsIndexStartup(StoredNewsIndexer indexer, NewsCollector collector, NewsMapper news,
+    public StoredNewsIndexStartup(StoredNewsIndexer indexer, NewsBatchJobRunner batch, NewsMapper news,
             @Qualifier("newsIndexRestoreExecutor") Executor executor) {
         this.indexer = indexer;
-        this.collector = collector;
+        this.batch = batch;
         this.news = news;
         this.executor = executor;
     }
@@ -39,11 +39,9 @@ public class StoredNewsIndexStartup {
 
     private void restoreStoredNews() {
         try {
-            if (news.count() == 0) {
-                log.info("Stored news is empty; collecting approved feeds for initial content.");
-                NewsCollector.CollectionSummary collected = collector.collect();
-                log.info("Initial travel news collection: stored={}, failedSources={}, indexFailed={}",
-                        collected.totalStored(), collected.failedSources().size(), collected.indexFailed());
+            if (news.count() == 0 || !news.findPendingSummary(1).isEmpty()) {
+                log.info("Running the travel news batch for initial content or Korean summaries.");
+                batch.run();
                 return;
             }
             StoredNewsIndexer.IndexSummary summary = indexer.indexStored();

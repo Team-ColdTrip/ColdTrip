@@ -222,6 +222,8 @@ Mock 클라이언트와 지연 작업으로 검증합니다.
 
 ## 여행·규정 뉴스 수집과 조회
 
+최신 구현은 Spring Batch Job으로 수집하고 GOV.UK 공개 본문을 사용해 한국어 제목·요약을 저장합니다. 실행 구조·migration 008·실패 시 원문 유지와 검증 결과는 [W37 문서](docs/w37-korean-news-batch.md)에 있습니다.
+
 `travel_news` 테이블에는 본문 열이 없으므로 제목, 매체, 원문 URL, 발행 시각, 수집 시각만 저장합니다. 제목만으로 규정 내용을 단정하지 않고 원문 링크를 함께 제공합니다.
 
 - 허용 출처는 GOV.UK Foreign Travel Advice Atom 피드 `https://www.gov.uk/foreign-travel-advice.atom` 하나이며 갱신 주기는 6시간, 기준 시간대는 UTC입니다. 사용자가 입력한 URL은 수집하지 않습니다.
