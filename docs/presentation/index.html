@@ -463,7 +463,7 @@
       flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr auto; gap: 14px;
     }
     .arch-main {
-      display: grid; grid-template-columns: 204px 36px 1fr 36px 218px 36px 214px;
+      display: grid; grid-template-columns: 204px 34px 1fr 34px 218px 34px 232px;
       align-items: stretch; min-height: 0;
     }
     .arch-zone {
@@ -500,7 +500,7 @@
     .arch-ico.amber { background: #B45309; border-color: #B45309; color: #fff; }
     .arch-ico.teal { background: var(--teal); border-color: var(--teal); color: #fff; }
     .arch-tile-txt { min-width: 0; }
-    .arch-tile-txt strong { display: block; font-size: 13.5px; color: var(--ink); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .arch-tile-txt strong { display: block; font-size: 14px; color: var(--ink); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .arch-tile-txt span { display: block; font-size: 12px; color: var(--ink-muted); line-height: 1.3; margin-top: 1px; }
     .arch-arrow-col {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -534,8 +534,8 @@
       border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; min-width: 0;
     }
     .arch-cicd-step img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
-    .arch-cicd-step strong { display: block; font-size: 13px; color: var(--ink); }
-    .arch-cicd-step span { display: block; font-size: 11.5px; color: var(--ink-muted); }
+    .arch-cicd-step strong { display: block; font-size: 13.5px; color: var(--ink); }
+    .arch-cicd-step span { display: block; font-size: 12px; color: var(--ink-muted); }
     .arch-cicd-arr { color: var(--ink-subtle); font-weight: 800; font-size: 15px; flex-shrink: 0; }
 
     /* Pattern header cards (Slide 11) */
@@ -554,7 +554,7 @@
       width: 38px; height: 38px; border-radius: 9px; background: rgba(255,255,255,0.16);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .pattern-head h3 { margin: 0; font-size: 17.5px; font-weight: 700; }
+    .pattern-head h3 { margin: 0; font-size: 18.5px; font-weight: 700; }
     .pattern-head small { display: block; font-size: 12.5px; color: rgba(255,255,255,0.88); margin-top: 2px; }
     .pattern-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
 
@@ -579,9 +579,9 @@
     }
     .pipe-node {
       flex: 1; min-width: 0; background: var(--canvas); border: 1px solid var(--border);
-      border-radius: 10px; padding: 11px 10px; text-align: center;
+      border-radius: 10px; padding: 13px 10px; text-align: center;
     }
-    .pipe-node strong { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; }
+    .pipe-node strong { display: block; font-size: 14px; color: var(--ink); margin-bottom: 3px; }
     .pipe-node span { display: block; font-size: 12.5px; color: var(--ink-subtle); }
     .pipe-node.primary { background: var(--cobalt-soft); border-color: var(--cobalt-line); }
     .pipe-node.primary strong { color: var(--cobalt); }
@@ -941,15 +941,15 @@
           </div>
 
           <div class="grid-2" style="flex:1;">
-            <div class="card" style="display:flex;gap:16px;align-items:flex-start;">
-              <div class="toc-num" style="width:46px;height:46px;font-size:16px;">01</div>
+            <div class="card" style="display:flex;gap:16px;align-items:center;padding:22px 24px;">
+              <div class="toc-num" style="width:48px;height:48px;font-size:17px;">01</div>
               <div style="flex:1;">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-                  <strong style="font-size:18.5px;color:var(--ink);">장지형</strong>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                  <strong style="font-size:20px;color:var(--ink);">장지형</strong>
                   <span class="pill pill-cobalt">Core Engine &amp; AI</span>
                   <span class="team-handle">@medAndro</span>
                 </div>
-                <ul class="bullet-list" style="margin-top:0;">
+                <ul class="bullet-list" style="margin-top:0;font-size:15px;gap:9px;">
                   <li>2~8℃ 온도 곡선 · 4중 판정 엔진 &amp; 만약에? 시나리오</li>
                   <li>불변 스냅샷 보관 · 변동 감지 · 동시 수정 충돌 방지</li>
                   <li>공식 규정 RAG · 실내 대안 추천 · 한 문장 AI 분석</li>
@@ -958,15 +958,15 @@
               </div>
             </div>
 
-            <div class="card" style="display:flex;gap:16px;align-items:flex-start;">
-              <div class="toc-num" style="width:46px;height:46px;font-size:16px;background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal);">02</div>
+            <div class="card" style="display:flex;gap:16px;align-items:center;padding:22px 24px;">
+              <div class="toc-num" style="width:48px;height:48px;font-size:17px;background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal);">02</div>
               <div style="flex:1;">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-                  <strong style="font-size:18.5px;color:var(--ink);">심수민</strong>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                  <strong style="font-size:20px;color:var(--ink);">심수민</strong>
                   <span class="pill pill-teal">Platform &amp; External</span>
                   <span class="team-handle">@SWWWin</span>
                 </div>
-                <ul class="bullet-list teal" style="margin-top:0;">
+                <ul class="bullet-list teal" style="margin-top:0;font-size:15px;gap:9px;">
                   <li>이메일 · 소셜 로그인 인증 및 비밀번호 변경 시 즉시 보호</li>
                   <li>관광·날씨·경로·환율 외부 API 연동 및 Redis 차등 캐시</li>
                   <li>5단계 여행 안전 체크 화면 · 지도 · 장소 검색/직접 지정</li>
@@ -994,43 +994,43 @@
           <h2 class="slide-title">시장 분석</h2>
           <p class="slide-subtitle">기존 여행 서비스·정적 가이드·범용 AI 챗봇 대비 ColdTrip의 차별성</p>
         </div>
-        <div class="slide-body" style="gap:20px;">
-          <table class="deck-table">
+        <div class="slide-body" style="gap:20px;justify-content:space-between;">
+          <table class="deck-table" style="font-size:14.5px;flex:1;">
             <thead>
               <tr>
-                <th style="width:24%;">비교 항목</th>
-                <th style="width:18%;">일반 여행 앱<br /><small style="font-weight:500;color:var(--ink-subtle);">일정 · 지도</small></th>
-                <th style="width:18%;">정적 안내 · 블로그<br /><small style="font-weight:500;color:var(--ink-subtle);">항공사 · 병원 FAQ</small></th>
-                <th style="width:18%;">범용 AI 챗봇<br /><small style="font-weight:500;color:var(--ink-subtle);">일반 질의응답</small></th>
-                <th class="highlight" style="width:22%;">ColdTrip<br /><small style="font-weight:500;color:#DBEAFE;">콜드체인 안전 플래너</small></th>
+                <th style="width:24%;padding:13px 16px;">비교 항목</th>
+                <th style="width:18%;padding:13px 16px;">일반 여행 앱<br /><small style="font-weight:500;color:var(--ink-subtle);">일정 · 지도</small></th>
+                <th style="width:18%;padding:13px 16px;">정적 안내 · 블로그<br /><small style="font-weight:500;color:var(--ink-subtle);">항공사 · 병원 FAQ</small></th>
+                <th style="width:18%;padding:13px 16px;">범용 AI 챗봇<br /><small style="font-weight:500;color:var(--ink-subtle);">일반 질의응답</small></th>
+                <th class="highlight" style="width:22%;padding:13px 16px;">ColdTrip<br /><small style="font-weight:500;color:#DBEAFE;">콜드체인 안전 플래너</small></th>
               </tr>
             </thead>
             <tbody>
-              <tr><td><strong>2~8℃ 온도 곡선 계산</strong></td><td class="check-no">미지원</td><td class="check-no">원칙 문구만 제공</td><td class="check-mid">수치 환각 위험</td><td class="highlight"><span class="check-yes">✓</span> 물리 기반 냉각 모델</td></tr>
-              <tr><td><strong>동결 · 열 · 공항 · 면세 판정</strong></td><td class="check-no">동선만 관리</td><td class="check-mid">항목별 개별 조회</td><td class="check-mid">조건 누락 잦음</td><td class="highlight"><span class="check-yes">✓</span> 4중 제약 동시 판정</td></tr>
-              <tr><td><strong>보냉 장비 · 연착 비교</strong></td><td class="check-no">미지원</td><td class="check-no">미지원</td><td class="check-mid">텍스트 추정 답변</td><td class="highlight"><span class="check-yes">✓</span> 4종 장비 + 만약에? 토글</td></tr>
-              <tr><td><strong>공식 출처 검증</strong></td><td class="check-no">미지원</td><td class="check-yes">✓ 원문 링크</td><td class="check-mid">출처 불일치 가능</td><td class="highlight"><span class="check-yes">✓</span> 숫자 · 출처 ID 자동 검사</td></tr>
-              <tr><td><strong>저장 후 변동 재확인</strong></td><td class="check-no">단순 일정 보관</td><td class="check-no">미지원</td><td class="check-no">대화 휘발</td><td class="highlight"><span class="check-yes">✓</span> 최신 · 재확인 · 확인불가</td></tr>
-              <tr><td><strong>외부 장애 시 동작</strong></td><td class="check-mid">오류/빈 화면</td><td class="check-yes">✓ 정적 열람</td><td class="check-no">응답 중단</td><td class="highlight"><span class="check-yes">✓</span> 대체값 명시 후 안내 유지</td></tr>
-              <tr><td><strong>현장 후기 동선 연동</strong></td><td class="check-mid">일반 관광 후기</td><td class="check-no">미지원</td><td class="check-no">미지원</td><td class="highlight"><span class="check-yes">✓</span> 검색 카드에 주의 제보 표시</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>2~8℃ 온도 곡선 계산</strong></td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="check-no" style="padding:12px 16px;">원칙 문구만 제공</td><td class="check-mid" style="padding:12px 16px;">수치 환각 위험</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 물리 기반 냉각 모델</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>동결 · 열 · 공항 · 면세 판정</strong></td><td class="check-no" style="padding:12px 16px;">동선만 관리</td><td class="check-mid" style="padding:12px 16px;">항목별 개별 조회</td><td class="check-mid" style="padding:12px 16px;">조건 누락 잦음</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 4중 제약 동시 판정</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>보냉 장비 · 연착 비교</strong></td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="check-mid" style="padding:12px 16px;">텍스트 추정 답변</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 4종 장비 + 만약에? 토글</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>공식 출처 검증</strong></td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="check-yes" style="padding:12px 16px;">✓ 원문 링크</td><td class="check-mid" style="padding:12px 16px;">출처 불일치 가능</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 숫자 · 출처 ID 자동 검사</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>저장 후 변동 재확인</strong></td><td class="check-no" style="padding:12px 16px;">단순 일정 보관</td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="check-no" style="padding:12px 16px;">대화 휘발</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 최신 · 재확인 · 확인불가</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>외부 장애 시 동작</strong></td><td class="check-mid" style="padding:12px 16px;">오류/빈 화면</td><td class="check-yes" style="padding:12px 16px;">✓ 정적 열람</td><td class="check-no" style="padding:12px 16px;">응답 중단</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 대체값 명시 후 안내 유지</td></tr>
+              <tr><td style="padding:12px 16px;"><strong>현장 후기 동선 연동</strong></td><td class="check-mid" style="padding:12px 16px;">일반 관광 후기</td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="check-no" style="padding:12px 16px;">미지원</td><td class="highlight" style="padding:12px 16px;"><span class="check-yes">✓</span> 검색 카드에 주의 제보 표시</td></tr>
             </tbody>
           </table>
 
-          <div class="grid-3" style="flex:1;">
-            <div class="card-soft" style="display:flex;flex-direction:column;justify-content:flex-start;">
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="card-soft" style="padding:20px 22px;display:flex;flex-direction:column;justify-content:flex-start;">
               <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:10px;">차별점 1 · 신뢰성</span>
-              <h3 class="card-title">“AI에게 온도를 묻지 않는다”</h3>
-              <p class="card-sub">단 1℃ 오차도 치명적인 의약품 안전을 위해 계산은 Java 엔진에 고정하고, AI는 공식 근거 안에서 설명만 작성합니다.</p>
+              <h3 class="card-title" style="font-size:18.5px;">“AI에게 온도를 묻지 않는다”</h3>
+              <p class="card-sub" style="font-size:14.5px;">계산은 Java 엔진에 고정하고, AI는 공식 근거 안에서 설명만 작성합니다.</p>
             </div>
-            <div class="card-soft" style="display:flex;flex-direction:column;justify-content:flex-start;">
+            <div class="card-soft" style="padding:20px 22px;display:flex;flex-direction:column;justify-content:flex-start;">
               <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:10px;">차별점 2 · 맥락성</span>
-              <h3 class="card-title">“질문이 아니라 실제 동선 단위”</h3>
-              <p class="card-sub">실제 이동 시간(OSRM)과 당일 예보(Open-Meteo)를 묶어 체류 시간이나 장비를 바꿀 때마다 변화를 비교합니다.</p>
+              <h3 class="card-title" style="font-size:18.5px;">“질문이 아니라 실제 동선 단위”</h3>
+              <p class="card-sub" style="font-size:14.5px;">실제 이동 시간과 당일 예보를 묶어 체류·장비 변경 결과를 바로 비교합니다.</p>
             </div>
-            <div class="card-soft" style="display:flex;flex-direction:column;justify-content:flex-start;">
+            <div class="card-soft" style="padding:20px 22px;display:flex;flex-direction:column;justify-content:flex-start;">
               <span class="pill pill-amber" style="align-self:flex-start;margin-bottom:10px;">차별점 3 · 현장성</span>
-              <h3 class="card-title">“공식 규정이 못 채우는 현장 경험”</h3>
-              <p class="card-sub">숙소 냉장고 유무·보안검색 통과 후기를 AI 요약으로 압축해 장소를 고르는 순간 바로 보여줍니다.</p>
+              <h3 class="card-title" style="font-size:18.5px;">“공식 규정이 못 채우는 현장 경험”</h3>
+              <p class="card-sub" style="font-size:14.5px;">냉장고 유무·보안검색 후기를 AI 요약으로 압축해 장소 선택 때 보여줍니다.</p>
             </div>
           </div>
         </div>
@@ -1048,77 +1048,95 @@
           <p class="slide-subtitle">듣기 쉽게 정리한 5대 핵심 기능 모듈과 명세서 충족 범위</p>
         </div>
         <div class="slide-body" style="gap:16px;">
-          <div class="grid-3x2" style="flex:1;">
-            <div class="card">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">안전한 회원 인증</h3><div style="font-size:12px;color:var(--ink-subtle);">JWT · 소셜 로그인 (Google 검증)</div></div>
+          <div class="grid-3x2" style="flex:1;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">안전한 회원 인증</h3><div style="font-size:12.5px;color:var(--ink-subtle);">JWT · 소셜 로그인</div></div>
+                </div>
+                <ul class="bullet-list" style="margin-top:0;font-size:14.5px;gap:8px;">
+                  <li>이메일 · 3사 소셜 연동 구조</li>
+                  <li>일회용 교환 코드로 토큰 발급</li>
+                  <li>비밀번호 변경 시 기존 토큰 만료</li>
+                </ul>
               </div>
-              <ul class="bullet-list" style="margin-top:6px;">
-                <li>이메일 가입·로그인 및 3사 소셜 연동 구조</li>
-                <li>일회용 교환 코드로 안전한 토큰 발급</li>
-                <li>비밀번호 변경 시 기존 기기 토큰 즉시 만료</li>
-              </ul>
+              <div style="background:var(--wash);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--ink-2);">Google 실왕복 · auth_version</div>
             </div>
 
-            <div class="card">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div class="icon-badge teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">실시간 외부 연동 · 캐시</h3><div style="font-size:12px;color:var(--ink-subtle);">Redis 차등 TTL · 3초 예산</div></div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div class="icon-badge teal"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">실시간 외부 연동 · 캐시</h3><div style="font-size:12.5px;color:var(--ink-subtle);">Redis 차등 TTL · 폴백</div></div>
+                </div>
+                <ul class="bullet-list teal" style="margin-top:0;font-size:14.5px;gap:8px;">
+                  <li>국내·해외 장소 및 사진 일괄 조회</li>
+                  <li>경로 <strong>24h</strong> · 환율 <strong>3h</strong> · 기온 <strong>1h</strong> 캐싱</li>
+                  <li>외부 장애 시 대체값 명시 후 유지</li>
+                </ul>
               </div>
-              <ul class="bullet-list teal" style="margin-top:6px;">
-                <li>국내·해외 장소 검색 및 사진 일괄 조회</li>
-                <li>경로 <strong>24h</strong> · 환율 <strong>3h</strong> · 기온 <strong>1h</strong> 차등 캐싱</li>
-                <li>외부 장애 시 대체값 명시 후 계산 계속</li>
-              </ul>
+              <div style="background:var(--teal-soft);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--teal);">총 3초 예산 · 폴백값 미저장</div>
             </div>
 
-            <div class="card">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div class="icon-badge danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">콜드체인 판정 · 스냅샷</h3><div style="font-size:12px;color:var(--ink-subtle);">4중 제약 · 동시 수정 보호</div></div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div class="icon-badge danger"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">콜드체인 판정 · 스냅샷</h3><div style="font-size:12.5px;color:var(--ink-subtle);">4중 제약 · 충돌 방어</div></div>
+                </div>
+                <ul class="bullet-list" style="margin-top:0;font-size:14.5px;gap:8px;">
+                  <li>연착·폭염·보안 지연 가정 재계산</li>
+                  <li>저장 당시 결과 보존 + 변동 비교</li>
+                  <li>동시 수정 시 버전 충돌 방어</li>
+                </ul>
               </div>
-              <ul class="bullet-list" style="margin-top:6px;">
-                <li>연착·폭염·보안 지연 가정(만약에?) 재계산</li>
-                <li>저장 당시 결과 보존 + 최신 조건 비교 배지</li>
-                <li>두 탭 동시 수정 시 버전 충돌(409) 방어</li>
-              </ul>
+              <div style="background:var(--danger-soft);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--danger);">CURRENT/STALE/UNKNOWN · 409</div>
             </div>
 
-            <div class="card">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">근거 검증 Spring AI</h3><div style="font-size:12px;color:var(--ink-subtle);">대화형 설정 · RAG · 대안 추천</div></div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">근거 검증 Spring AI</h3><div style="font-size:12.5px;color:var(--ink-subtle);">대화 입력 · RAG · Tool</div></div>
+                </div>
+                <ul class="bullet-list" style="margin-top:0;font-size:14.5px;gap:8px;">
+                  <li>한 문장 조건 추출 &amp; 누락 되묻기</li>
+                  <li>공식 규정 5건 + 숫자·출처 검증</li>
+                  <li>실내 대안 검색 후 Java 재평가</li>
+                </ul>
               </div>
-              <ul class="bullet-list" style="margin-top:6px;">
-                <li>한 문장 여행 조건 추출 &amp; 누락 항목 되묻기</li>
-                <li>공식 규정 5건 검색 + 숫자·출처 서버 검증</li>
-                <li>실내 대안 장소를 찾아 Java로 다시 평가</li>
-              </ul>
+              <div style="background:var(--cobalt-soft);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--cobalt);">SimpleVectorStore · 연쇄 Tool</div>
             </div>
 
-            <div class="card">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div class="icon-badge amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="6" rx="2"/><rect x="2" y="13" width="20" height="6" rx="2"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">자동 수집 · 요약 배치</h3><div style="font-size:12px;color:var(--ink-subtle);">Spring Batch 장애 격리</div></div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div class="icon-badge amber"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="6" rx="2"/><rect x="2" y="13" width="20" height="6" rx="2"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">자동 수집 · 요약 배치</h3><div style="font-size:12.5px;color:var(--ink-subtle);">Spring Batch 격리</div></div>
+                </div>
+                <ul class="bullet-list" style="margin-top:0;font-size:14.5px;gap:8px;">
+                  <li>GOV.UK 소식 수집 · 한국어 요약</li>
+                  <li>후기 3건↑ 변경분만 1분 요약</li>
+                  <li>건별 실패 격리로 중단 없이 실행</li>
+                </ul>
               </div>
-              <ul class="bullet-list" style="margin-top:6px;">
-                <li>GOV.UK 여행 안전 소식 자동 수집 · 한국어 요약</li>
-                <li>후기 3건 이상 변경 장소만 1분 간격 AI 요약</li>
-                <li>한 건이 실패해도 나머지 작업 정상 진행</li>
-              </ul>
+              <div style="background:var(--amber-soft);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--amber);">6시간 뉴스 · SHA-256 지문</div>
             </div>
 
-            <div class="card" style="background:var(--cobalt-soft);border-color:var(--cobalt-line);">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">데이터 · 화면 완성도</h3><div style="font-size:12px;color:var(--cobalt);">630곳 · 4블록 안전 리포트</div></div>
+            <div class="card" style="background:var(--cobalt-soft);border-color:var(--cobalt-line);display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div class="icon-badge"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">데이터 · 화면 완성도</h3><div style="font-size:12.5px;color:var(--cobalt);">630곳 · 안전 리포트</div></div>
+                </div>
+                <ul class="bullet-list" style="margin-top:0;font-size:14.5px;gap:8px;">
+                  <li>6개 도시 <strong>105곳</strong> &amp; 공식 병원 좌표</li>
+                  <li>핵심 4블록(요약·온도·Q&amp;A·재계산)</li>
+                  <li>비회원 초안 복원 &amp; 무한스크롤</li>
+                </ul>
               </div>
-              <ul class="bullet-list" style="margin-top:6px;">
-                <li>6개 도시별 <strong>105곳</strong> 큐레이션 &amp; 병원 공식 좌표</li>
-                <li>핵심 4블록 리포트(요약·온도·Q&amp;A·재계산)</li>
-                <li>비회원 초안 자동 복원 &amp; 무한스크롤 후기</li>
-              </ul>
+              <div style="background:#FFFFFF;border:1px solid var(--cobalt-line);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--cobalt-dark);">Pretendard · 반응형 UX</div>
             </div>
           </div>
 
@@ -1231,38 +1249,50 @@
                     <div class="arch-ico" title="OpenAPI / Swagger"><img src="assets/icons/swagger.svg" alt="OpenAPI" /></div>
                   </div>
 
-                  <!-- 2x2 Core modules -->
+                  <!-- 2x2 Core modules (upgraded readability & balanced anchors!) -->
                   <div class="grid-2" style="gap:10px;flex:1;">
-                    <div class="arch-tile" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <div class="arch-ico" style="background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger);">℃</div>
-                        <strong style="font-size:13.5px;">콜드체인 판정 엔진</strong>
+                    <div class="arch-tile" style="flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 14px;">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+                          <div class="arch-ico" style="background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger);font-size:13px;font-weight:800;">℃</div>
+                          <strong style="font-size:15px;color:var(--ink);">콜드체인 판정 엔진</strong>
+                        </div>
+                        <span style="font-size:12.5px;color:var(--ink-muted);line-height:1.42;display:block;">2~8℃ 냉각 곡선 · 연착/폭염 재계산</span>
                       </div>
-                      <span style="font-size:12px;color:var(--ink-muted);line-height:1.38;">2~8℃ 냉각 곡선 · 4중 위험 판정<br/>연착 · 폭염 · 보안 지연 시나리오</span>
+                      <span style="background:var(--danger-soft);color:var(--danger);font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">동결 · 열 · 공항 · 면세</span>
                     </div>
 
-                    <div class="arch-tile" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <div class="arch-ico" style="background:var(--cobalt-soft);border-color:var(--cobalt-line);color:var(--cobalt);">🔒</div>
-                        <strong style="font-size:13.5px;">일정 스냅샷 · 보호</strong>
+                    <div class="arch-tile" style="flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 14px;">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+                          <div class="arch-ico" style="background:var(--cobalt-soft);border-color:var(--cobalt-line);color:var(--cobalt);">🔒</div>
+                          <strong style="font-size:15px;color:var(--ink);">일정 스냅샷 · 보호</strong>
+                        </div>
+                        <span style="font-size:12.5px;color:var(--ink-muted);line-height:1.42;display:block;">저장 결과 보존 · 기온 변동 재확인</span>
                       </div>
-                      <span style="font-size:12px;color:var(--ink-muted);line-height:1.38;">저장 결과 보존 · 조건 변동 감지<br/>동시 수정 버전 충돌(409) 방어</span>
+                      <span style="background:var(--cobalt-soft);color:var(--cobalt);font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">STALE 감지 · 409 방어</span>
                     </div>
 
-                    <div class="arch-tile tint-teal" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <div class="arch-ico"><img src="assets/icons/openai.svg" alt="Spring AI" /></div>
-                        <strong style="font-size:13.5px;color:var(--teal);">Spring AI 2.1.0</strong>
+                    <div class="arch-tile tint-teal" style="flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 14px;">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+                          <div class="arch-ico"><img src="assets/icons/openai.svg" alt="Spring AI" /></div>
+                          <strong style="font-size:15px;color:var(--teal);">Spring AI 2.1.0</strong>
+                        </div>
+                        <span style="font-size:12.5px;color:#115E59;line-height:1.42;display:block;">한 문장 추출 · 리포트 진단 · Q&amp;A</span>
                       </div>
-                      <span style="font-size:12px;color:#115E59;line-height:1.38;">한 문장 추출 · 리포트 진단 · Q&amp;A<br/>실내 대안 Tool · 숫자/출처 검증</span>
+                      <span style="background:#FFFFFF;border:1px solid var(--teal-line);color:var(--teal);font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">RAG · 연쇄 Tool 검증</span>
                     </div>
 
-                    <div class="arch-tile tint-amber" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <div class="arch-ico"><img src="assets/icons/springbatch.svg" alt="Spring Batch" /></div>
-                        <strong style="font-size:13.5px;color:var(--amber);">Spring Batch</strong>
+                    <div class="arch-tile tint-amber" style="flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 14px;">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+                          <div class="arch-ico"><img src="assets/icons/springbatch.svg" alt="Spring Batch" /></div>
+                          <strong style="font-size:15px;color:var(--amber);">Spring Batch</strong>
+                        </div>
+                        <span style="font-size:12.5px;color:#78350F;line-height:1.42;display:block;">건별 실패 격리 · 중복 호출 방지</span>
                       </div>
-                      <span style="font-size:12px;color:#78350F;line-height:1.38;">뉴스 수집·요약 (6시간 주기)<br/>후기 요약 (1분 · 3건 이상 변경)</span>
+                      <span style="background:#FFFFFF;border:1px solid var(--amber-line);color:var(--amber);font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">6h 뉴스 · 1m 후기 요약</span>
                     </div>
                   </div>
 
@@ -1697,69 +1727,69 @@
           <p class="slide-subtitle">사용자·운영·기술 3축 가치와 실제 테스트·라이브 환경 측정 결과</p>
         </div>
         <div class="slide-body" style="gap:20px;justify-content:space-between;">
-          <div class="grid-3" style="flex:1.1;">
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;padding:22px 24px;">
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;padding:24px 26px;">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
                 <div class="icon-badge teal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
-                <h3 class="card-title" style="margin:0;font-size:19px;">여행자 관점</h3>
+                <h3 class="card-title" style="margin:0;font-size:20px;">여행자 관점</h3>
               </div>
-              <ul class="bullet-list teal" style="margin-top:0;gap:10px;">
-                <li><strong>30초 의사결정:</strong> 체류·장비·연착 변수를 한 화면 비교</li>
-                <li><strong>불안감 감소:</strong> 공식 출처 링크와 다음 행동 1개 제시</li>
-                <li><strong>현장 경험 공유:</strong> 냉장고·보안 후기를 검색 시 바로 확인</li>
+              <ul class="bullet-list teal" style="margin-top:0;font-size:15.5px;gap:11px;">
+                <li><strong>30초 의사결정:</strong> 체류·장비·연착 한 화면 비교</li>
+                <li><strong>불안감 감소:</strong> 공식 출처와 다음 행동 제시</li>
+                <li><strong>현장 경험 공유:</strong> 냉장고·보안 후기 즉시 확인</li>
               </ul>
             </div>
 
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;padding:22px 24px;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;padding:24px 26px;">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
                 <div class="icon-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
-                <h3 class="card-title" style="margin:0;font-size:19px;">서비스 · 운영 관점</h3>
+                <h3 class="card-title" style="margin:0;font-size:20px;">서비스 · 운영 관점</h3>
               </div>
-              <ul class="bullet-list" style="margin-top:0;gap:10px;">
-                <li><strong>외부 호출 절감:</strong> Redis TTL로 웜 응답 <span class="tnum">27~36ms</span></li>
-                <li><strong>AI 비용 통제:</strong> 지문 비교 · 3건 기준 · 분당 30회 상한</li>
-                <li><strong>무중단 신뢰:</strong> 외부·AI 장애에도 저장 결과 유지</li>
+              <ul class="bullet-list" style="margin-top:0;font-size:15.5px;gap:11px;">
+                <li><strong>외부 호출 절감:</strong> Redis TTL <span class="tnum">27~36ms</span></li>
+                <li><strong>AI 비용 통제:</strong> 지문 비교 · 분당 30회 상한</li>
+                <li><strong>무중단 신뢰:</strong> 장애에도 저장 결과 유지</li>
               </ul>
             </div>
 
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;padding:22px 24px;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;padding:24px 26px;">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
                 <div class="icon-badge amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
-                <h3 class="card-title" style="margin:0;font-size:19px;">기술 · 확장성 관점</h3>
+                <h3 class="card-title" style="margin:0;font-size:20px;">기술 · 확장성 관점</h3>
               </div>
-              <ul class="bullet-list" style="margin-top:0;gap:10px;">
-                <li><strong>교체 용이성:</strong> AI·임베딩·지도 API 독립 교체</li>
-                <li><strong>회귀 방어:</strong> 경계값·동시성 테스트와 CI 자동 실행</li>
-                <li><strong>도시 확장:</strong> 장소·규정 데이터 추가만으로 확장</li>
+              <ul class="bullet-list" style="margin-top:0;font-size:15.5px;gap:11px;">
+                <li><strong>교체 용이성:</strong> AI·임베딩·지도 독립 교체</li>
+                <li><strong>회귀 방어:</strong> 경계·동시성 테스트와 CI 자동화</li>
+                <li><strong>도시 확장:</strong> 장소·규정 데이터로 손쉽게 확장</li>
               </ul>
             </div>
           </div>
 
-          <div class="grid-5">
-            <div class="kpi-card" style="padding:22px 14px;"><div class="kpi-num" style="font-size:34px;">165/165</div><div class="kpi-label">FE 단위 테스트</div><div class="kpi-note">ESLint 0 · 빌드 PASS</div></div>
-            <div class="kpi-card" style="padding:22px 14px;"><div class="kpi-num" style="font-size:34px;">57</div><div class="kpi-label">BE 테스트 클래스</div><div class="kpi-note">251건 통과 · CI PASS</div></div>
-            <div class="kpi-card" style="padding:22px 14px;"><div class="kpi-num teal" style="font-size:34px;">36ms</div><div class="kpi-label">Redis 캐시 히트</div><div class="kpi-note">콜드 3,067ms → 웜 36ms</div></div>
-            <div class="kpi-card" style="padding:22px 14px;"><div class="kpi-num teal" style="font-size:34px;">5/8→8/8</div><div class="kpi-label">프롬프트 정확 사례</div><div class="kpi-note">동일 8건 전후 비교</div></div>
-            <div class="kpi-card" style="padding:22px 14px;"><div class="kpi-num" style="font-size:34px;">11건</div><div class="kpi-label">라이브 AI 요약</div><div class="kpi-note">시드 33건 배치 생성</div></div>
+          <div class="grid-5" style="flex:1;align-items:stretch;">
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">165/165</div><div class="kpi-label" style="font-size:15px;">FE 단위 테스트</div><div class="kpi-note" style="font-size:12.5px;">ESLint 0 · 빌드 PASS</div></div>
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">57</div><div class="kpi-label" style="font-size:15px;">BE 테스트 클래스</div><div class="kpi-note" style="font-size:12.5px;">251건 통과 · CI PASS</div></div>
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num teal" style="font-size:38px;">36ms</div><div class="kpi-label" style="font-size:15px;">Redis 캐시 히트</div><div class="kpi-note" style="font-size:12.5px;">콜드 3,067ms → 웜 36ms</div></div>
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num teal" style="font-size:38px;">5/8→8/8</div><div class="kpi-label" style="font-size:15px;">프롬프트 정확 사례</div><div class="kpi-note" style="font-size:12.5px;">동일 8건 전후 비교</div></div>
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">11건</div><div class="kpi-label" style="font-size:15px;">라이브 AI 요약</div><div class="kpi-note" style="font-size:12.5px;">시드 33건 배치 생성</div></div>
           </div>
 
-          <div class="card" style="padding:20px 24px;background:var(--canvas);display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="padding:22px 26px;background:var(--canvas);display:flex;flex-direction:column;gap:14px;flex-shrink:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <strong style="font-size:16.5px;color:var(--ink);">실환경 검증 완료 — 스냅샷 3가지 상태 &amp; 외부 실데이터</strong>
-              <span style="font-size:12.5px;color:var(--ink-subtle);">Open-Meteo · OSRM · Frankfurter · Redis TTL · GOV.UK 한국어 요약</span>
+              <strong style="font-size:17.5px;color:var(--ink);">실환경 검증 완료 — 스냅샷 3가지 상태 &amp; 외부 실데이터</strong>
+              <span style="font-size:13px;color:var(--ink-subtle);">Open-Meteo · OSRM · Frankfurter · Redis TTL · GOV.UK 한국어 요약</span>
             </div>
             <div class="grid-3" style="gap:14px;">
-              <div class="card" style="padding:14px 16px;background:var(--teal-soft);border-color:var(--teal-line);">
-                <span class="pill pill-teal" style="margin-bottom:6px;">✓ 최신 조건과 일치</span>
-                <p class="card-sub" style="font-size:13px;color:#115E59;">지금 다시 계산해도 저장 당시와 기온·환율·판정이 같습니다.</p>
+              <div class="card" style="padding:16px 18px;background:var(--teal-soft);border-color:var(--teal-line);">
+                <span class="pill pill-teal" style="margin-bottom:8px;">✓ 최신 조건과 일치</span>
+                <p class="card-sub" style="font-size:14px;color:#115E59;">지금 다시 계산해도 저장 당시와 기온·환율·판정이 같습니다.</p>
               </div>
-              <div class="card" style="padding:14px 16px;background:var(--amber-soft);border-color:var(--amber-line);">
-                <span class="pill pill-amber" style="margin-bottom:6px;">! 재확인 필요</span>
-                <p class="card-sub" style="font-size:13px;color:#78350F;">기온·조건이 바뀌어 같은 일정으로 재계산을 안내합니다.</p>
+              <div class="card" style="padding:16px 18px;background:var(--amber-soft);border-color:var(--amber-line);">
+                <span class="pill pill-amber" style="margin-bottom:8px;">! 재확인 필요</span>
+                <p class="card-sub" style="font-size:14px;color:#78350F;">기온·조건이 바뀌어 같은 일정으로 재계산을 안내합니다.</p>
               </div>
-              <div class="card" style="padding:14px 16px;background:var(--wash);border-color:var(--border-strong);">
-                <span class="pill pill-slate" style="margin-bottom:6px;">? 확인 불가</span>
-                <p class="card-sub" style="font-size:13px;color:var(--ink-2);">외부 장애 중 대체값으로 저장되어 최신 확인 시 재검증합니다.</p>
+              <div class="card" style="padding:16px 18px;background:var(--wash);border-color:var(--border-strong);">
+                <span class="pill pill-slate" style="margin-bottom:8px;">? 확인 불가</span>
+                <p class="card-sub" style="font-size:14px;color:var(--ink-2);">외부 장애 중 대체값으로 저장되어 최신 확인 시 재검증합니다.</p>
               </div>
             </div>
           </div>
@@ -2143,7 +2173,7 @@
           <p class="slide-subtitle">EnjoyTrip 명세서(F01~F14 · NF1~NF4) 및 콜드체인 확장(CT01~CT04) 추적 요약</p>
         </div>
         <div class="slide-body" style="gap:18px;">
-          <table class="deck-table" style="font-size:13.5px;flex:1;">
+          <table class="deck-table" style="font-size:14.5px;flex:1;">
             <thead>
               <tr>
                 <th style="width:14%;">구분</th>
