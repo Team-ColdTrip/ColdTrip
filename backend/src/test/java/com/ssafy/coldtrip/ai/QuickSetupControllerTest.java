@@ -26,6 +26,7 @@ class QuickSetupControllerTest {
                 """;
         when(model.call(any(Prompt.class)))
                 .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(json)))))
+                .thenThrow(new IllegalStateException(mock(com.openai.errors.RateLimitException.class)))
                 .thenThrow(new IllegalStateException());
         var beans = new DefaultListableBeanFactory();
         beans.registerSingleton("builder", ChatClient.builder(model));
@@ -35,7 +36,10 @@ class QuickSetupControllerTest {
         assertThat(result.city()).isEqualTo("OSAKA");
         assertThat(result.stops()).containsExactly("아사쿠사");
         assertThat(result.mode()).isNull();
-        assertThat(controller.analyze(input).data()).isNull();
+        var limited = controller.analyze(input);
+        assertThat(limited.data()).isNull();
+        assertThat(limited.fallbackReason()).isEqualTo("PROVIDER_LIMIT");
+        assertThat(controller.analyze(input).fallbackReason()).isEqualTo("UNAVAILABLE");
     }
 
     @Test

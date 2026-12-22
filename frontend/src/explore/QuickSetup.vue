@@ -15,7 +15,15 @@ const preview = ref(null)
 const places = ref([])
 const picking = ref(null)
 const busy = ref(false)
-const live = ref(false)
+const status = ref('')
+const reasons = {
+    PROVIDER_LIMIT: 'AI 서비스의 사용 한도에 도달했어요.',
+    PROVIDER_AUTH: 'AI 서비스 인증에 실패했어요.',
+    DISABLED: '이 서버에서는 AI가 꺼져 있어요.',
+    BUSY: '분석 요청이 많아요. 잠시 후 다시 시도해 주세요.',
+    EMPTY: 'AI가 분석 결과를 보내지 않았어요.',
+    TIMEOUT: 'AI 응답 시간이 초과됐어요.',
+}
 const examples = ['오사카에 오젬픽 2개와 일반 보냉팩을 챙겨요', '파리에서 인슐린 3개를 수령해요']
 const equipment = coolers.filter(item => item.id !== 'tumbler')
 watch(() => busy.value || Boolean(preview.value), value => emit('reviewing', value))
@@ -48,16 +56,20 @@ async function analyze() {
     preview.value = null
     controller = new AbortController()
     let ai
+    let reason
     try {
         const response = await apiClient.post('/quick-setup', { sentence: sentence.value.trim() },
             { signal: controller.signal, timeout: 12000 })
         ai = response.data?.data
-    } catch {
+        reason = response.data?.fallbackReason
+    } catch (error) {
+        if (error.code === 'ECONNABORTED') reason = 'TIMEOUT'
         if (controller.signal.aborted) return
     } finally {
         busy.value = false
     }
-    live.value = Boolean(ai)
+    status.value = ai ? 'AI가 읽은 조건을 확인해 주세요.'
+        : (reasons[reason] ?? 'AI 분석을 완료하지 못했어요.') + ' 기본 규칙으로 분석했어요.'
     const result = parseQuickSetup(sentence.value, {
         cityCatalog: cities, medicineCatalog: medicines, coolerCatalog: equipment,
     }, ai ?? {})
@@ -121,7 +133,7 @@ function apply() {
             <p class="travel-caption">분석할 문장은 외부 AI에 전송돼요. 이름과 연락처 등 개인정보는 제외해 주세요.</p>
         </form>
         <form v-if="preview" class="review" @submit.prevent="apply">
-            <strong role="status">{{ live ? 'AI가 읽은 조건을 확인해 주세요.' : 'AI에 연결되지 않아 기본 규칙으로 분석했어요.' }}</strong>
+            <strong role="status">{{ status }}</strong>
             <div class="fields">
                 <label>여행 도시<select v-model="preview.city"><option :value="null">직접 선택</option><option v-for="(name, code) in cities" :key="code" :value="code">{{ name }}</option></select></label>
                 <label>출발 시각<input v-model="preview.time" type="time"></label>

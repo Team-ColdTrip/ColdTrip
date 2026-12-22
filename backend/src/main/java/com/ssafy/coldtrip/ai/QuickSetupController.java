@@ -1,6 +1,8 @@
 package com.ssafy.coldtrip.ai;
 
-import com.ssafy.coldtrip.global.response.ApiResponse;
+import com.openai.errors.RateLimitException;
+import com.openai.errors.UnauthorizedException;
+import com.openai.errors.PermissionDeniedException;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import org.springframework.ai.chat.client.ChatClient;
@@ -34,6 +36,7 @@ public class QuickSetupController {
         client = builder == null ? null : builder.build();
     }
 
+    public record Analysis(Conditions data, String fallbackReason) {}
     public record Input(String sentence) {}
     public record Conditions(String origin, String destination, List<String> stops, String city,
             String mode, String medicine, Integer quantity, Boolean opened, String cooler, String time) {}
@@ -49,18 +52,25 @@ public class QuickSetupController {
     }
 
     @PostMapping("/api/v1/quick-setup")
-    public ApiResponse<Conditions> analyze(@RequestBody Input input) {
+    public Analysis analyze(@RequestBody Input input) {
         String text = input.sentence();
         if (text == null || text.isBlank() || text.length() > 300) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        if (client == null || !withinBudget() || !slots.tryAcquire()) return new ApiResponse<>(null);
+        if (client == null) return new Analysis(null, "DISABLED");
+        if (!withinBudget() || !slots.tryAcquire()) return new Analysis(null, "BUSY");
         try {
             var result = client.prompt().system(INSTRUCTIONS).user(text).call().entity(Conditions.class);
-            return new ApiResponse<>(sanitize(text, result));
+            return new Analysis(sanitize(text, result), result == null ? "EMPTY" : null);
         } catch (RuntimeException unavailable) {
             // 민감한 입력이나 모델 응답을 기록하지 않고 클라이언트의 규칙 분석으로 전환한다.
-            return new ApiResponse<>(null);
+            for (Throwable cause = unavailable; cause != null; cause = cause.getCause()) {
+                if (cause instanceof RateLimitException) return new Analysis(null, "PROVIDER_LIMIT");
+                if (cause instanceof UnauthorizedException || cause instanceof PermissionDeniedException) {
+                    return new Analysis(null, "PROVIDER_AUTH");
+                }
+            }
+            return new Analysis(null, "UNAVAILABLE");
         } finally {
             slots.release();
         }
