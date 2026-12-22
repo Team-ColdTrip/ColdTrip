@@ -26,6 +26,8 @@ test('시뮬레이터는 공통 리포트에 개인화·타임라인·편집 이
     assert.match(panel, /scenario-change/)
     assert.match(panel, /change-stay/)
     assert.match(panel, /\.report-main-column > \*, \.report-side-column > \*/)
+    const travelCss = read('src/explore/travel-check.css')
+    assert.doesNotMatch(travelCss, /\.travel-navigation\s*\{[^}]*border-block:/s)
 })
 
 test('what-if와 편집은 현재 요청을 유지한 채 Spring 재계산을 호출한다', async t => {
