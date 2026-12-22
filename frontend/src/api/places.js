@@ -3,9 +3,10 @@ import { apiClient } from './client.js'
 const PLACE_SEARCH_TIMEOUT_MS = 15_000
 const PLACE_PHOTO_TIMEOUT_MS = 12_000
 
-export async function searchPlaces(query, signal, onResults, contentType = null) {
+export async function searchPlaces(query, signal, onResults, contentType = null, center = null) {
     const domestic = { params: { q: query, ...(contentType ? { contentType } : {}) }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }
-    const overseas = { params: { q: query }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }
+    const nearby = center && Number.isFinite(center.lat) && Number.isFinite(center.lng) ? { lat: center.lat, lng: center.lng } : {}
+    const overseas = { params: { q: query, ...nearby }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }
     const results = await Promise.allSettled([
         ['/places', domestic],
         ['/places/autocomplete', overseas],
@@ -19,6 +20,18 @@ export async function searchPlaces(query, signal, onResults, contentType = null)
     return { incomplete: results.some((result) => result.status === 'rejected') }
 }
 
+export async function searchNearbyPlaces(center, category, signal) {
+    try {
+        const { data } = await apiClient.get('/places/nearby', {
+            params: { lat: center.lat, lng: center.lng, category },
+            signal, timeout: PLACE_SEARCH_TIMEOUT_MS,
+        })
+        if (!Array.isArray(data?.data)) throw new Error('Invalid nearby place response')
+        return data.data
+    } catch (error) {
+        throw placeRequestError(error, '주변 장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+    }
+}
 export async function loadPlacePhotos(places, signal) {
     const ids = [...new Set(places.filter((place) => place.source === 'GEOAPIFY')
         .map((place) => place.externalId).filter(Boolean))]

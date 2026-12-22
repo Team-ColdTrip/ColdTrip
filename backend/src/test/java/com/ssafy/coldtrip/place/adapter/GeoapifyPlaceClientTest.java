@@ -96,4 +96,19 @@ class GeoapifyPlaceClientTest {
                 });
         server.verify();
     }
+    @Test
+    void findsNearbyPlacesWithSupportedCategories() {
+        server.expect(queryParam("categories", "tourism,leisure.park"))
+                .andExpect(queryParam("limit", "12"))
+                .andRespond(withSuccess("""
+                        {"features":[{"properties":{"place_id":"tokyo-tower","name":"도쿄타워",
+                          "formatted":"도쿄 미나토구","country_code":"jp","lat":35.6586,"lon":139.7454}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findNearby(35.6586, 139.7454, "ATTRACTION")).singleElement().satisfies(place -> {
+            assertThat(place.title()).isEqualTo("도쿄타워");
+            assertThat(place.category()).isEqualTo("ATTRACTION");
+        });
+        server.verify();
+    }
 }

@@ -68,7 +68,7 @@ onMounted(async () => {
         <div class="mx-auto max-w-6xl px-4 py-10 lg:px-8">
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <RouterLink class="font-bold text-teal-800" to="/">← ColdTrip</RouterLink>
-                <RouterLink class="rounded-lg border border-teal-800 px-4 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50" to="/simulator">새 일정 비교하기</RouterLink>
+                <RouterLink class="rounded-lg border border-teal-800 px-4 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50" to="/explore">새 여행 안전 체크</RouterLink>
             </header>
             <div class="mt-9 max-w-2xl">
                 <p class="text-xs font-bold tracking-[0.16em] text-teal-800">MY SAFE TRIPS</p>
@@ -86,8 +86,8 @@ onMounted(async () => {
             <p v-if="loading" class="mt-10 rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-600" role="status">저장한 일정을 불러오는 중…</p>
             <section v-else-if="!trips.length && !error" class="mt-10 rounded-2xl border border-dashed border-teal-800/30 bg-white p-8 text-center">
                 <h2 class="text-xl font-bold">아직 저장한 일정이 없어요</h2>
-                <p class="mt-2 text-slate-600">시뮬레이터에서 체류 시간을 비교하고 안전한 일정을 저장해 보세요.</p>
-                <RouterLink class="trip-primary-action mt-5 inline-block rounded-lg bg-teal-800 px-5 py-2.5 font-bold text-white hover:bg-teal-900" to="/simulator">시뮬레이터로 이동</RouterLink>
+                <p class="mt-2 text-slate-600">여행지와 약 정보를 입력하고 나만의 안전 리포트를 만들어 보세요.</p>
+                <RouterLink class="trip-primary-action mt-5 inline-block rounded-lg bg-teal-800 px-5 py-2.5 font-bold text-white hover:bg-teal-900" to="/explore">여행 안전 체크 시작하기</RouterLink>
             </section>
 
             <div v-else-if="trips.length" class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -107,7 +107,7 @@ onMounted(async () => {
                                 <p class="mt-1 text-xs text-slate-500">v{{ trip.version }} · {{ formatDate(trip.createdAt) }}</p>
                                 <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                                     <button class="rounded-lg bg-teal-800 px-3 py-1.5 text-sm font-bold text-white hover:bg-teal-900 disabled:opacity-50" type="button" :aria-pressed="selected?.id === trip.id" :disabled="busyId === trip.id" @click="selectTrip(trip.id)">결과 보기</button>
-                                    <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">동선 수정</RouterLink>
+                                    <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">리포트 보기·동선 수정</RouterLink>
                                     <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold" type="button" :disabled="busyId !== null" @click="startRename(trip)">제목 수정</button>
                                     <button class="ml-auto rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" :disabled="busyId !== null" @click="confirmRemove(trip)">{{ busyId === trip.id ? '삭제 중…' : '삭제' }}</button>
                                 </div>

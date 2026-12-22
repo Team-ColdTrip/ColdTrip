@@ -1,6 +1,10 @@
 package com.ssafy.coldtrip.place.service;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Set;
 
@@ -18,7 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PlaceDetailService {
-    private static final Set<String> SOURCES = Set.of("TOUR_API", "GEOAPIFY", "PRESET", "REVIEW_PRESET", "SEED");
+    private static final Set<String> SOURCES = Set.of("TOUR_API", "GEOAPIFY", "GOOGLE_PLACES", "CUSTOM", "PRESET", "REVIEW_PRESET", "SEED");
     private static final int RECENT_REVIEW_LIMIT = 5;
     private static final java.util.regex.Pattern CITY_CODE = java.util.regex.Pattern.compile("[A-Z][A-Z0-9_]{1,15}");
     private static final java.util.regex.Pattern EXTERNAL_ID = java.util.regex.Pattern.compile("[A-Za-z0-9._-]{1,80}");
@@ -53,7 +57,11 @@ public class PlaceDetailService {
     public PlaceDetail resolve(PlaceResolveRequest request) {
         if (request == null) throw invalid();
         String source = normalizedSource(request.source());
-        String externalId = required(request.externalId(), EXTERNAL_ID, "장소 ID를 확인해 주세요.");
+        String rawExternalId = required(request.externalId(), null, "장소 ID를 확인해 주세요.");
+        if (rawExternalId.length() > 512) throw invalid();
+        String externalId = "GOOGLE_PLACES".equals(source)
+                ? stableGoogleId(rawExternalId)
+                : required(rawExternalId, EXTERNAL_ID, "장소 ID를 확인해 주세요.");
         String title = required(request.title(), null, "장소 이름을 확인해 주세요.");
         if (title.length() > 180) throw invalid();
         String cityCode = request.cityCode() == null ? "" : request.cityCode().strip().toUpperCase(Locale.ROOT);
@@ -101,6 +109,14 @@ public class PlaceDetailService {
                 : new PlaceDetail.ReviewStats(stats.count(), stats.warningCount(), stats.averageRating());
     }
 
+    private static String stableGoogleId(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("장소 ID를 정리할 수 없습니다.", exception);
+        }
+    }
     private static String normalizedSource(String value) {
         if (value == null) throw invalid();
         String source = value.strip().toUpperCase(Locale.ROOT);

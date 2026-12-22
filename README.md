@@ -164,9 +164,9 @@ ColdTrip은 AI가 생성한 코드를 읽지도 않고 수락하는 **맹목적 
 
 `/explore`에서 출발지·경유지·목적지를 지정합니다. `GET /api/v1/places`는 한국관광공사 국문 관광정보 서비스(TourAPI)에서 국내 장소를 찾으며 `city`(예: `BUSAN`), `contentType`, `q`로 검색 범위를 좁힐 수 있습니다. 관광 유형을 지정하지 않은 검색에서 TourAPI에 이름이 일치하는 장소가 없으면 Geoapify의 국내 장소로 보완합니다. `GET /api/v1/places/autocomplete?q=...`는 Geoapify로 해외 주소와 장소를 검색합니다.
 
-두 API는 `data`에 장소명, 주소, 좌표, 출처와 외부 장소 ID를 담아 반환합니다. `source`는 `TOUR_API` 또는 `GEOAPIFY`이며, `externalId`는 해당 서비스의 장소 ID입니다. 국내 TourAPI 결과에는 사진(`photo`)이 함께 오고, 해외 Geoapify 결과의 사진은 `GET /api/v1/places/photos?placeIds=...`로 최대 6곳까지 한 번에 조회합니다. 사진이 없거나 조회에 실패하면 화면은 장소 유형별 기본 이미지를 표시합니다. S-15 장소 검색에는 별도의 DB 스키마 변경이나 마이그레이션이 필요하지 않습니다.
+장소 API는 `data`에 장소명, 주소, 좌표, 출처와 외부 장소 ID를 담아 반환합니다. `source`는 `TOUR_API`, `GEOAPIFY`, `GOOGLE_PLACES`, `CUSTOM`을 지원하며, `externalId`는 해당 서비스의 장소 ID 또는 사용자 지정 장소의 안정 ID입니다. 국내 TourAPI 결과에는 사진(`photo`)이 함께 오고, 해외 Geoapify 결과의 사진은 `GET /api/v1/places/photos?placeIds=...`로 최대 6곳까지 한 번에 조회합니다. 사진이 없거나 조회에 실패하면 화면은 장소 유형별 기본 이미지를 표시합니다. S-15 장소 검색에는 별도의 DB 스키마 변경이나 마이그레이션이 필요하지 않습니다.
 
-저장소 루트의 `.env`에 국내 검색용 `TOUR_API_KEY`와 해외 검색용 `GEOAPIFY_API_KEY`를 설정한 뒤 백엔드를 재시작합니다. `TOUR_API_KEY`는 [공공데이터포털의 한국관광공사 국문 관광정보 서비스](https://www.data.go.kr/data/15101578/openapi.do?recommendDataYn=Y)에서 발급받습니다. 검색 결과가 없거나 제공자에 연결하지 못해도 장소 이름을 직접 입력할 수 있습니다. 직접 입력한 장소의 좌표는 미확인 상태로 표시됩니다.
+저장소 루트의 `.env`에 국내 검색용 `TOUR_API_KEY`와 해외 검색용 `GEOAPIFY_API_KEY`를 설정한 뒤 백엔드를 재시작합니다. Google Places API(New)를 함께 쓰려면 `GOOGLE_PLACES_API_KEY`를 별도로 설정합니다. Google 결과를 우선 사용하고 키가 없거나 실패하면 Geoapify로 대체합니다. `GET /api/v1/places/nearby?lat=...&lng=...&category=ATTRACTION`은 동선 주변 10km의 장소를 최대 12곳 반환합니다. 장소 추가 모달과 현장 후기의 새 장소 등록에서는 지도 클릭·마커 드래그로 직접 좌표를 지정할 수도 있습니다. `TOUR_API_KEY`는 [공공데이터포털의 한국관광공사 국문 관광정보 서비스](https://www.data.go.kr/data/15101578/openapi.do?recommendDataYn=Y)에서 발급받습니다. 검색 결과가 없거나 제공자에 연결하지 못해도 장소 이름을 직접 입력할 수 있습니다. 직접 지정한 장소는 선택한 좌표와 사용자가 입력한 이름·유형·메모를 저장합니다.
 
 ### W04 외부 API 활성화와 장애 처리
 
@@ -221,6 +221,8 @@ Mock 클라이언트와 지연 작업으로 검증합니다.
 - 개발용 예시는 체류 70분 기준입니다. 화면에서 체류 시간을 바꾸거나 장소를 교체해도 서버에 저장하기 전에는 내 계획이 바뀌지 않습니다. 실내 체류 온도 변화는 아직 계산 범위에 포함하지 않습니다.
 
 ## 여행·규정 뉴스 수집과 조회
+
+최신 구현은 Spring Batch Job으로 수집하고 GOV.UK 공개 본문을 사용해 한국어 제목·요약을 저장합니다. 실행 구조·migration 008·실패 시 원문 유지와 검증 결과는 [W37 문서](docs/w37-korean-news-batch.md)에 있습니다.
 
 `travel_news` 테이블에는 본문 열이 없으므로 제목, 매체, 원문 URL, 발행 시각, 수집 시각만 저장합니다. 제목만으로 규정 내용을 단정하지 않고 원문 링크를 함께 제공합니다.
 

@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface NewsMapper {
@@ -21,6 +22,8 @@ public interface NewsMapper {
                 title = VALUES(title),
                 source = VALUES(source),
                 published_at = VALUES(published_at),
+                title_ko = IF(VALUES(title) = title AND VALUES(published_at) = published_at, title_ko, NULL),
+                summary_ko = IF(VALUES(title) = title AND VALUES(published_at) = published_at, summary_ko, NULL),
                 collected_at = CURRENT_TIMESTAMP(6)
             """)
     int upsert(@Param("cityCode") String cityCode, @Param("title") String title,
@@ -30,7 +33,8 @@ public interface NewsMapper {
     /** 도시 지정 뉴스와 공통 뉴스를 최신 발행 순서로 조회한다. */
     @Select("""
             SELECT id, city_code AS cityCode, title, url, source,
-                   published_at AS publishedAt, collected_at AS collectedAt
+                   published_at AS publishedAt, collected_at AS collectedAt,
+                   title_ko AS titleKo, summary_ko AS summaryKo
             FROM travel_news
             WHERE #{cityCode} IS NULL
                OR city_code = #{cityCode}
@@ -54,11 +58,32 @@ public interface NewsMapper {
     /** 재기동·색인 재시도 때 DB에 남은 원문 전체를 복원한다. */
     @Select("""
             SELECT id, city_code AS cityCode, title, url, source,
-                   published_at AS publishedAt, collected_at AS collectedAt
+                   published_at AS publishedAt, collected_at AS collectedAt,
+                   title_ko AS titleKo, summary_ko AS summaryKo
             FROM travel_news
             ORDER BY id
             """)
     List<NewsDto.Item> findAllForIndex();
+
+    @Select("""
+            SELECT id, city_code AS cityCode, title, url, source,
+                   published_at AS publishedAt, collected_at AS collectedAt,
+                   title_ko AS titleKo, summary_ko AS summaryKo
+            FROM travel_news
+            WHERE url LIKE 'https://www.gov.uk/foreign-travel-advice/%'
+              AND (title_ko IS NULL OR summary_ko IS NULL)
+            ORDER BY published_at DESC, id DESC
+            LIMIT #{limit}
+            """)
+    List<NewsDto.Item> findPendingSummary(@Param("limit") int limit);
+
+    @Update("""
+            UPDATE travel_news
+            SET title_ko = #{titleKo}, summary_ko = #{summaryKo}
+            WHERE id = #{id}
+            """)
+    int updateLocalized(@Param("id") long id, @Param("titleKo") String titleKo,
+                        @Param("summaryKo") String summaryKo);
 
     @Select("SELECT COUNT(*) FROM travel_news")
     long count();

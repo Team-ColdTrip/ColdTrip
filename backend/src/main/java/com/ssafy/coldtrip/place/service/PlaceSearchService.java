@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import com.ssafy.coldtrip.place.adapter.GeoapifyPlaceClient;
+import com.ssafy.coldtrip.place.adapter.GooglePlacesClient;
 import com.ssafy.coldtrip.place.adapter.PlacePhotoClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
@@ -40,13 +41,15 @@ public class PlaceSearchService {
 
     private final TourApiPlaceClient tourApi;
     private final GeoapifyPlaceClient geoapify;
+    private final GooglePlacesClient google;
     private final WikipediaPlaceClient wikipedia;
     private final PlacePhotoClient photos;
 
     public PlaceSearchService(TourApiPlaceClient tourApi, GeoapifyPlaceClient geoapify, WikipediaPlaceClient wikipedia,
-            PlacePhotoClient photos) {
+            PlacePhotoClient photos, GooglePlacesClient google) {
         this.tourApi = tourApi;
         this.geoapify = geoapify;
+        this.google = google;
         this.wikipedia = wikipedia;
         this.photos = photos;
     }
@@ -118,13 +121,33 @@ public class PlaceSearchService {
     }
 
     public List<PlaceSearchResult> worldwide(String query) {
+        return worldwide(query, null, null);
+    }
+
+    public List<PlaceSearchResult> worldwide(String query, Double latitude, Double longitude) {
         String searchTerm = validateQuery(query, 2);
+        validateCoordinates(latitude, longitude);
+        List<PlaceSearchResult> googlePlaces = google.searchText(searchTerm, latitude, longitude);
+        if (googlePlaces != null && !googlePlaces.isEmpty()) return googlePlaces;
         List<PlaceSearchResult> places = geoapify.search(searchTerm);
         if (searchTerm.codePoints().anyMatch(character -> Character.UnicodeScript.of(character)
                 == Character.UnicodeScript.HANGUL)) {
             places = prioritizeKoreanSearch(places, searchTerm);
         }
         return places.stream().map(PlaceSearchService::localizeFukuokaAddress).toList();
+    }
+
+    public List<PlaceSearchResult> nearby(double latitude, double longitude, String category) {
+        if (category == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "장소 유형을 확인해 주세요.");
+        validateCoordinates(latitude, longitude);
+        List<PlaceSearchResult> googlePlaces = google.searchNearby(latitude, longitude, category);
+        if (googlePlaces != null && !googlePlaces.isEmpty()) return googlePlaces;
+        try {
+            return geoapify.findNearby(latitude, longitude, category);
+        } catch (ResponseStatusException exception) {
+            if (exception.getStatusCode() == HttpStatus.BAD_REQUEST) throw exception;
+            return List.of();
+        }
     }
 
     private List<PlaceSearchResult> prioritizeKoreanSearch(List<PlaceSearchResult> original, String searchTerm) {
@@ -222,6 +245,13 @@ public class PlaceSearchService {
                 address, place.externalId(), place.photo());
     }
 
+    private static void validateCoordinates(Double latitude, Double longitude) {
+        if (latitude == null && longitude == null) return;
+        if (latitude == null || longitude == null || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색 위치를 확인해 주세요.");
+        }
+    }
     private static String validateQuery(String query, int minLength) {
         String value = query.strip();
         int length = value.codePointCount(0, value.length());

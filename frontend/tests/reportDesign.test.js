@@ -22,7 +22,8 @@ test('리포트 UI는 cobalt slate 토큰과 공통 콘텐츠 폭을 사용한�
         assert.ok(report.includes(token), token + ' 토큰이 리포트에 필요합니다')
     }
     assert.ok(simulator.includes('max-w-6xl'), '시뮬레이터는 홈과 같은 콘텐츠 폭을 써야 합니다')
-    assert.ok(explore.includes('travel-report-body'), '리포트 결과도 공통 폭 컨테이너로 감싸야 합니다')
+    assert.ok(explore.includes("query: { current: '1' }"), '계산 결과는 현재 리포트의 독립 페이지로 이동해야 합니다')
+    assert.equal(explore.includes('travel-report-body'), false, '여행 입력 아래에 리포트를 다시 삽입하지 않아야 합니다')
     assert.ok(css.includes('width: min(100% - 48px, 1152px)'))
     assert.ok(css.includes('width: min(100%, 1152px)'))
     assert.equal(css.includes('1296px'), false)
