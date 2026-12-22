@@ -27,3 +27,18 @@ test('선택 체크는 이미지나 전용 열에 배치하고 텍스트 위에 
         assert.ok(block.slice(0, mediaEnd).includes('travel-choice-check'))
     }
 })
+
+test('직접 설정 입력은 설명 위치에 배치하고 안내 문구를 제거한다', () => {
+    const questions = read('src/explore/ExploreQuestions.vue')
+    const css = read('src/explore/travel-check.css')
+    assert.doesNotMatch(questions, /<button[^>]*class="travel-cooler-card/)
+    assert.match(questions, /class="travel-cooler-select-surface"/)
+    const customStart = questions.indexOf('v-if="option.id === customCooler.id"')
+    const customEnd = questions.indexOf('</template>', customStart)
+    const customBranch = questions.slice(customStart, customEnd)
+    assert.match(customBranch, /class="travel-custom-cooling"/)
+    assert.doesNotMatch(customBranch, /option\.detail/)
+    assert.match(css, /\.travel-cooler-select-surface \{\s+position: absolute;/)
+    assert.match(css, /\.travel-custom-cooling \{\s+min-width: 0;\s+margin: 0;\s+border: 0;/)
+    assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
+})
