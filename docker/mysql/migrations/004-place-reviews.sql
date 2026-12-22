@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 -- Existing ratings remain unchanged; the text-only review form does not invent a rating.
 ALTER TABLE place_review MODIFY rating TINYINT UNSIGNED NULL;
 
