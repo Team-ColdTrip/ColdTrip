@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import AuthLayout from './AuthLayout.vue'
 import { useAuthStore } from '../stores/auth.js'
 import { accountApi } from './api.js'
+import { coolers } from '../explore/prototypeOptions.js'
+import { DEFAULT_COOLER, readCoolerPreference, saveCoolerPreference } from '../explore/coolerPreference.js'
 
 const router = useRouter()
 const account = useAuthStore()
@@ -19,6 +21,8 @@ const currentPassword = ref('')
 const newPassword = ref('')
 const confirmation = ref('')
 const passwordError = ref('')
+const cooler = ref(DEFAULT_COOLER)
+const coolerNotice = ref('')
 
 async function goToLogin(status = 'required') {
     account.clearSession()
@@ -35,6 +39,7 @@ async function loadProfile() {
         if (!isCurrent()) return
         if (!profile) return await goToLogin()
         name.value = profile.name
+        cooler.value = readCoolerPreference(profile.email)
         loaded.value = true
     } catch (error) {
         errorMessage.value = error.message
@@ -95,6 +100,12 @@ async function changePassword() {
     }
 }
 
+function saveCooler() {
+    coolerNotice.value = saveCoolerPreference(account.profile?.email, cooler.value)
+        ? '기본 보냉 키트를 저장했어요.'
+        : '기본 보냉 키트를 저장하지 못했어요.'
+}
+
 function cancelWithdrawal() {
     withdrawing.value = false
     withdrawError.value = ''
@@ -140,6 +151,21 @@ async function withdraw() {
                 <p v-if="errorMessage" class="notice error-notice" role="alert">{{ errorMessage }}</p>
                 <button type="submit" class="primary-button" :disabled="pending || withdrawing">변경사항 저장</button>
             </form>
+
+            <section aria-labelledby="cooler-heading">
+                <h2 id="cooler-heading" class="account-heading">기본 보냉 키트</h2>
+                <p class="help-text">여행 안전 체크에서 이 보냉 키트를 기본값으로 사용해요.</p>
+                <form class="auth-form" @submit.prevent="saveCooler">
+                    <label class="form-field">
+                        기본 보냉 키트
+                        <select v-model="cooler">
+                            <option v-for="option in coolers" :key="option.id" :value="option.id">{{ option.name }}</option>
+                        </select>
+                    </label>
+                    <p v-if="coolerNotice" class="notice" role="status">{{ coolerNotice }}</p>
+                    <button type="submit" class="outline-button">기본 보냉 키트 저장</button>
+                </form>
+            </section>
 
             <section v-if="account.profile.email" aria-labelledby="password-heading">
                 <h2 id="password-heading" class="account-heading">비밀번호 변경</h2>

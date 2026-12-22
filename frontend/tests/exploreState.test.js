@@ -71,6 +71,23 @@ test('실제 store의 계산 입력 변경은 같은 단계에서도 기존 리�
     }
 })
 
+test('로그인 기본 보냉 키트는 사용자가 직접 바꾸지 않았을 때만 적용한다', () => {
+    setActivePinia(createPinia())
+    const draft = useExplorePlan()
+    assert.equal(draft.plan.cooler, 'ice')
+    assert.equal(draft.coolerTouched, false)
+    assert.equal(draft.applyCoolerPreference('medical'), true)
+    assert.equal(draft.plan.cooler, 'medical')
+    assert.equal(draft.plan.packMinutes, 600)
+    assert.equal(draft.plan.packC, 4)
+    assert.equal(draft.plan.halfMinutes, 90)
+    assert.equal(draft.coolerTouched, false)
+    assert.equal(draft.applyCoolerPreference('unknown'), false)
+    draft.setCooler('ice')
+    assert.equal(draft.coolerTouched, true)
+    assert.equal(draft.plan.cooler, 'ice')
+})
+
 test('입력 변경 후 이전 응답과 finally는 새 요청 상태를 덮지 않는다', async t => {
     const old = deferred()
     const current = deferred()
