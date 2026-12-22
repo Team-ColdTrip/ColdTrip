@@ -24,4 +24,6 @@ test('현장 후기는 새 장소를 저장한 뒤 해당 상세 후기 화면�
     assert.match(reviews, /resolvePlace\(place\)/)
     assert.match(reviews, /state: \{ placePreview: detail \}/)
     assert.match(reviews, /<PlaceAddDialog/)
+    assert.match(reviews, /reviewsApi\.places\(\)/)
+    assert.doesNotMatch(reviews, /import \{[^}]*places[^}]*\} from '\.\.\/reviews\/catalog\.js'/)
 })

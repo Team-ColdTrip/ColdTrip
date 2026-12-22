@@ -41,6 +41,21 @@ class ReviewControllerTest {
     }
 
     @Test
+    void placesArePublicAndIncludeSharedReviewSummary() throws Exception {
+        when(mapper.placeSummaries()).thenReturn(List.of(new ReviewDto.PlaceSummary(
+                "CUSTOM:abc", 12, "도쿄역", "TOKYO", "도쿄 지요다구", "airport", true, 2, "냉방이 좋아요")));
+        mvc.perform(get(URL + "/places"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].placeId").value("CUSTOM:abc"))
+                .andExpect(jsonPath("$.data[0].spotId").value(12))
+                .andExpect(jsonPath("$.data[0].name").value("도쿄역"))
+                .andExpect(jsonPath("$.data[0].type").value("airport"))
+                .andExpect(jsonPath("$.data[0].warning").value(true))
+                .andExpect(jsonPath("$.data[0].count").value(2))
+                .andExpect(jsonPath("$.data[0].latestContent").value("냉방이 좋아요"));
+    }
+
+    @Test
     void creationRequiresLoginAndValidContent() throws Exception {
         mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"placeId\":\"tyo-haneda\",\"content\":\"후기\"}"))

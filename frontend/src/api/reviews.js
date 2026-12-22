@@ -18,6 +18,7 @@ async function request(path, options = {}) {
 const authorization = (token) => ({ Authorization: `Bearer ${token}` })
 export const reviewsApi = {
     summaries: () => request('/summary'),
+    places: () => request('/places'),
     list: (placeId) => request('', { params: { placeId } }),
     page: (placeId, page) => request('', { params: { placeId, page } }),
     create: (token, body) => request('', { method: 'POST', headers: authorization(token), data: body }),

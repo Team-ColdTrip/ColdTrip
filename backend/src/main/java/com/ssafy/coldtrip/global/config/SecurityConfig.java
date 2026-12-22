@@ -74,7 +74,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/api/auth/csrf",
                                 "/api/auth/social/providers", "/api/auth/social/*/callback",
                                 "/api/v1/places", "/api/v1/places/*", "/api/v1/places/*/assessment",
-                                "/api/v1/place-reviews", "/api/v1/place-reviews/summary",
+                                "/api/v1/place-reviews", "/api/v1/place-reviews/summary", "/api/v1/place-reviews/places",
                                 "/api/v1/hotplaces", "/api/v1/hotplaces/*",
                                 "/api/v1/notices", "/api/v1/notices/*", "/api/v1/news").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/notices").hasRole("ADMIN")

@@ -2,7 +2,7 @@
 import '../reviews/reviews.css'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { assessment, cities, places, types } from '../reviews/catalog.js'
+import { assessment, cities, types } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 import { reviewsApi } from '../api/reviews.js'
@@ -13,26 +13,27 @@ import { useAuthStore } from '../stores/auth.js'
 const route = useRoute()
 const router = useRouter()
 const account = useAuthStore()
-const summaries = ref([])
+const placeRows = ref([])
 const unavailable = ref(false)
 const loading = ref(false)
 const placeDialogOpen = ref(false)
 const addingPlace = ref(false)
 const placeError = ref('')
+const cityNames = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리', ETC: '기타 지역' }
+const cityOptions = computed(() => [...new Set([...cities, ...placeRows.value.map(place => place.city)])])
 const query = computed({ get: () => typeof route.query.q === 'string' ? route.query.q : '', set: value => filter('q', value) })
-const city = computed(() => cities.includes(route.query.city) ? route.query.city : '')
+const city = computed(() => cityOptions.value.includes(route.query.city) ? route.query.city : '')
 const hotplace = computed(() => route.query.type === 'hotplace')
 const type = computed(() => route.query.type === 'hotplace'
     ? 'hotplace'
     : (Object.hasOwn(types, route.query.type ?? '') ? route.query.type : ''))
 const warning = computed(() => route.query.warning === '1')
-const summary = (id) => summaries.value.find(item => item.placeId === id)
-const reviewCount = place => summary(place.id)?.count ?? 0
+const reviewCount = place => place.count ?? 0
 const reviewCityCodes = { '부산': 'BUSAN', '도쿄': 'TOKYO', '후쿠오카': 'FUKUOKA', '오사카': 'OSAKA', '방콕': 'BANGKOK', '파리': 'PARIS' }
 const dialogCity = computed(() => reviewCityCodes[city.value] ?? '')
 const results = computed(() => {
-    const filtered = places.filter(place => {
-        const text = [place.name, place.city, place.address, types[place.type], summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
+    const filtered = placeRows.value.filter(place => {
+        const text = [place.name, place.city, place.address, types[place.type], place.latestContent].join(' ').toLocaleLowerCase()
         return (!city.value || place.city === city.value)
             && (hotplace.value || !type.value || place.type === type.value)
             && (!warning.value || place.warning)
@@ -70,8 +71,20 @@ async function addReviewPlace(place) {
 async function load() {
     loading.value = true
     unavailable.value = false
-    try { summaries.value = await reviewsApi.summaries() }
-    catch { unavailable.value = true }
+    try {
+        const rows = await reviewsApi.places()
+        placeRows.value = rows.map(row => ({
+            id: row.placeId,
+            spotId: row.spotId,
+            name: row.name,
+            city: cityNames[row.cityCode] ?? row.cityCode,
+            type: row.type,
+            address: row.address ?? '주소 정보 없음',
+            warning: Boolean(row.warning),
+            count: Number(row.count) || 0,
+            latestContent: row.latestContent ?? '',
+        }))
+    } catch { unavailable.value = true }
     finally { loading.value = false }
 }
 onMounted(load)
@@ -95,7 +108,7 @@ onMounted(load)
             <div class="reviews-filter-row">
                 <div class="reviews-cities" role="group" aria-label="도시">
                     <button :aria-pressed="!city" :class="{ selected: !city }" @click="filter('city', '')">전체 도시</button>
-                    <button v-for="item in cities" :key="item" :aria-pressed="city === item" :class="{ selected: city === item }" @click="filter('city', item)">{{ item }}</button>
+                    <button v-for="item in cityOptions" :key="item" :aria-pressed="city === item" :class="{ selected: city === item }" @click="filter('city', item)">{{ item }}</button>
                 </div>
                 <div class="reviews-types" role="group" aria-label="장소 유형">
                     <button :aria-pressed="!type" :class="{ selected: !type }" @click="filter('type', '')">전체 장소</button>
@@ -117,8 +130,8 @@ onMounted(load)
                 <div class="review-place-body">
                     <h2>{{ place.name }}</h2><p class="review-address"><ReviewIcon />{{ place.address }}</p>
                     <div class="review-assessment"><strong><ReviewIcon name="spark" />장소 안내 · {{ assessment(place)[0] }}</strong><p>{{ assessment(place)[1] }}</p></div>
-                    <blockquote v-if="summary(place.id)?.latestContent">“{{ summary(place.id).latestContent }}”</blockquote>
-                    <div class="review-card-footer"><span><ReviewIcon name="chat" />여행자 후기 {{ summary(place.id)?.count ?? 0 }}건</span><strong>상세 · 후기 보기 <ReviewIcon name="arrow" /></strong></div>
+                    <blockquote v-if="place.latestContent">“{{ place.latestContent }}”</blockquote>
+                    <div class="review-card-footer"><span><ReviewIcon name="chat" />여행자 후기 {{ reviewCount(place) }}건</span><strong>상세 · 후기 보기 <ReviewIcon name="arrow" /></strong></div>
                 </div>
             </RouterLink>
         </section>
