@@ -45,3 +45,10 @@ test('여행 안전 체크는 공통 푸터와 같은 폭의 소식 영역을 �
     assert.match(news, /class="travel-news"/)
     assert.match(news, /width:\s*min\(calc\(100% - 48px\), 1152px\)/)
 })
+
+test('공통 콘텐츠 래퍼는 후기·공지의 기존 폭을 축소하지 않는다', () => {
+    const css = read('src/auth/auth.css')
+    assert.match(css, /\.app-content\s*\{\s*display:\s*block;\s*flex:\s*1 1 auto;\s*\}/s)
+    const contentRule = css.match(/\.app-content\s*\{[^}]*\}/s)?.[0] ?? ''
+    assert.doesNotMatch(contentRule, /flex-direction:\s*column/)
+})
