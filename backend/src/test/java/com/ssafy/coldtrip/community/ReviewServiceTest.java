@@ -111,6 +111,14 @@ class ReviewServiceTest {
     }
 
     @Test
+    void listsEverySharedPlaceWithReviewSummary() {
+        ReviewDto.PlaceSummary shared = new ReviewDto.PlaceSummary(
+                "GOOGLE_PLACES:abc", 21, "도쿄역", "TOKYO", "도쿄", "airport", false, 0, null);
+        when(mapper.placeSummaries()).thenReturn(List.of(shared));
+        assertThat(service.places()).containsExactly(shared);
+    }
+
+    @Test
     void missingReviewCannotBeChanged() {
         assertThat(assertThrowsMissing()).isEqualTo(HttpStatus.NOT_FOUND);
     }

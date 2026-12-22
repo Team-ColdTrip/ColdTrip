@@ -13,6 +13,7 @@ public interface ReviewMapper {
     List<ReviewDto.ReviewRow> page(@Param("spotId") long spotId, @Param("limit") int limit,
                                    @Param("offset") long offset);
     List<ReviewDto.Summary> summaries();
+    List<ReviewDto.PlaceSummary> placeSummaries();
     void insert(@Param("spotId") long spotId, @Param("memberId") long memberId,
                 @Param("content") String content, @Param("tags") String tags,
                 @Param("warning") boolean warning, @Param("classificationSource") String classificationSource);

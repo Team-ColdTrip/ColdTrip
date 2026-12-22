@@ -17,5 +17,7 @@ public final class ReviewDto {
                             LocalDateTime createdAt, LocalDateTime updatedAt) { }
     public record Page(List<Review> items, long total, int page, int size) { }
     public record Summary(String placeId, long count, String latestContent) { }
+    public record PlaceSummary(String placeId, long spotId, String name, String cityCode, String address,
+                               String type, boolean warning, long count, String latestContent) { }
     public record Stats(long count, long warningCount, Double averageRating) { }
 }

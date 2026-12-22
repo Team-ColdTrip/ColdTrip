@@ -1,7 +1,7 @@
 import places from './places.json'
 
 export { places }
-export const cities = ['도쿄', '오사카', '방콕', '파리', '부산']
+export const cities = ['도쿄', '오사카', '방콕', '파리', '부산', '후쿠오카']
 export const types = { clinic: '병원 · 약국', hotel: '숙소 냉장고', airport: '공항 보안검색', outdoor: '야외 일정' }
 export function assessment(place) {
     if (place.type === 'airport') return ['검색대 사전 고지 시 원활', '보안검색대에서 "냉장 주사제와 보냉팩"이라고 먼저 말하면 빠르게 통과해요']

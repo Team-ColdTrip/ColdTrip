@@ -52,6 +52,23 @@
         FROM place_review r JOIN spot s ON s.id = r.spot_id
         WHERE s.source = 'REVIEW_PRESET' GROUP BY s.id, s.source_id
     </select>
+    <select id="placeSummaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$PlaceSummary">
+        SELECT <include refid="placeKey"/> AS placeId, s.id AS spotId, s.title AS name,
+            s.city_code AS cityCode, s.address,
+            CASE
+                WHEN s.place_type IN ('MEDICAL', 'PICKUP', 'CLINIC', 'HOSPITAL') OR s.category = 'MEDICAL' THEN 'clinic'
+                WHEN s.place_type IN ('HOTEL', 'STAY', 'LODGING') OR s.category = 'STAY' THEN 'hotel'
+                WHEN s.place_type IN ('AIRPORT', 'TRANSPORT') THEN 'airport'
+                ELSE 'outdoor'
+            END AS type,
+            EXISTS(SELECT 1 FROM place_review warning_review
+                   WHERE warning_review.spot_id = s.id AND warning_review.warning_flag = 1) AS warning,
+            (SELECT COUNT(*) FROM place_review counted WHERE counted.spot_id = s.id) AS count,
+            (SELECT recent.content FROM place_review recent WHERE recent.spot_id = s.id
+                ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1) AS latestContent
+        FROM spot s
+        ORDER BY count DESC, s.title ASC, s.id ASC
+    </select>
     <insert id="insert">
         INSERT INTO place_review (spot_id, member_id, content, tags, warning_flag, classification_source)
         VALUES (#{spotId}, #{memberId}, #{content}, #{tags}, #{warning}, #{classificationSource})

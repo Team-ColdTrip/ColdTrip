@@ -45,6 +45,11 @@ public class ReviewController {
         return new ApiResponse<>(service.summaries());
     }
 
+    @GetMapping("/places")
+    public ApiResponse<List<ReviewDto.PlaceSummary>> places() {
+        return new ApiResponse<>(service.places());
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ReviewDto.Review> create(Principal user, @RequestBody ReviewDto.Create body) {

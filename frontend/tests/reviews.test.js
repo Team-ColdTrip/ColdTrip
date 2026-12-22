@@ -13,6 +13,13 @@ test('공개 후기 조회와 요약 요청에 로그인 토큰을 요구하지 
     assert.equal(request.mock.calls[1].arguments[0].url, '/place-reviews/summary')
 })
 
+test('공유 장소 목록은 로그인 없이 서버에서 조회한다', async t => {
+    const request = t.mock.method(apiClient, 'request', async () => ({ status: 200, data: { data: [] } }))
+    assert.deepEqual(await reviewsApi.places(), [])
+    assert.equal(request.mock.calls[0].arguments[0].url, '/place-reviews/places')
+    assert.equal(request.mock.calls[0].arguments[0].headers, undefined)
+})
+
 test('작성·수정·삭제 요청에 현재 JWT를 전달하고 204 응답을 처리한다', async t => {
     const request = t.mock.method(apiClient, 'request', async config => config.method === 'DELETE'
         ? { status: 204 } : { status: 200, data: { data: { id: 7, content: config.data.content } } })

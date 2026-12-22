@@ -41,6 +41,10 @@ public class ReviewService {
         return mapper.summaries();
     }
 
+    public java.util.List<ReviewDto.PlaceSummary> places() {
+        return mapper.placeSummaries();
+    }
+
     @Transactional
     public ReviewDto.Review create(Principal user, ReviewDto.Create body) {
         long memberId = owner(user);
