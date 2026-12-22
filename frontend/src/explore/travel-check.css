@@ -186,6 +186,8 @@
 .travel-result-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .travel-result-head strong { display: block; font-size: 14px; }
 .travel-result-head small { display: block; padding-top: 3px; color: var(--travel-muted); font-size: 12px; line-height: 1.45; }
+.travel-review-badge { margin: 5px 0 0; padding: 4px 8px; border-radius: 7px; background: #F0FDFA; color: #0F766E; font-size: 11.5px; font-weight: 600; line-height: 1.45; word-break: keep-all; }
+.travel-review-badge.warning { background: #FFFBEB; color: #92400E; }
 .travel-kind { flex: none; padding: 3px 6px; border-radius: 5px; background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 600; }
 .travel-result-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: 10px; }
 .travel-place-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }

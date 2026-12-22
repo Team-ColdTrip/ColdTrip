@@ -69,7 +69,7 @@
         SELECT s.id AS spotId, s.title, s.place_type AS placeType, r.total, r.warnings, r.revision
         FROM (<include refid="revisions"/>) r JOIN spot s ON s.id = r.spot_id
         LEFT JOIN place_review_summary a ON a.spot_id = s.id AND a.revision = r.revision
-        WHERE a.spot_id IS NULL ORDER BY s.id LIMIT 15
+        WHERE a.spot_id IS NULL AND r.total &gt;= 3 ORDER BY s.id LIMIT 15
     </select>
     <insert id="saveSummary">
         INSERT INTO place_review_summary (spot_id, revision, summary) VALUES (#{spotId}, #{revision}, #{summary})

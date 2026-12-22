@@ -1,7 +1,8 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { loadPlacePhotos, resolvePlace, searchPlaces } from '../api/places.js'
+import { reviewsApi } from '../api/reviews.js'
 import PlacePhoto from './PlacePhoto.vue'
 import RouteMap from './RouteMap.vue'
 import { cities, hasCoordinates, maxStops, maxTripMinutes } from './plan.js'
@@ -28,8 +29,27 @@ const detailBusy = ref('')
 const showPin = ref(false)
 const outsideCity = ref(false)
 const targetWaypointId = ref(null)
+const reviewIndex = ref([])
 let pending
 let pendingPhotos
+
+const reviewNorm = text => displayPlaceTitle(text).normalize('NFKC').toLowerCase().replace(/[\s·\-()]/g, '')
+function reviewInfoFor(place) {
+    if (!place || !reviewIndex.value.length) return null
+    const name = reviewNorm(place.title)
+    if (!name) return null
+    return reviewIndex.value.find(row => row.cityCode === (place.cityCode || draft.plan.cityCode)
+        && (reviewNorm(row.name) === name || (name.length >= 3 && reviewNorm(row.name).includes(name)))) ?? null
+}
+
+onMounted(async () => {
+    try {
+        const rows = await reviewsApi.places()
+        reviewIndex.value = (rows ?? []).filter(row => row.count > 0 || row.aiSummary || row.warning)
+    } catch {
+        reviewIndex.value = []
+    }
+})
 
 const itinerary = computed(() => {
     const raw = [
@@ -338,6 +358,11 @@ function showPlace(place) {
                             <div class="travel-result-copy">
                                 <strong>{{ displayPlaceTitle(place.title) }}</strong>
                                 <small v-if="place.address">{{ displayPlaceAddress(place.address) }}</small>
+                                <p v-if="reviewInfoFor(place)" class="travel-review-badge" :class="{ warning: reviewInfoFor(place).warning }">
+                                    <span v-if="reviewInfoFor(place).warning">주의 제보 · </span>
+                                    <span>현장 후기 {{ reviewInfoFor(place).count }}건</span>
+                                    <template v-if="reviewInfoFor(place).aiSummary"> · {{ reviewInfoFor(place).aiSummary }}</template>
+                                </p>
                             </div>
                             <span class="travel-kind">{{ placeKinds[kindOf(place)].label }}</span>
                         </div>
