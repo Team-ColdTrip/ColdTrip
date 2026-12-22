@@ -164,7 +164,7 @@ onUnmounted(() => {
         <div v-if="hasMore" ref="sentinel" class="reviews-more">
             <button type="button" class="reviews-secondary" @click="loadMore">장소 더 보기 ({{ visibleResults.length }} / {{ results.length }})</button>
         </div>
-        <section v-else-if="!loading && !unavailable" class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
+        <section v-if="!results.length && !loading && !unavailable" class="reviews-empty"><ReviewIcon name="search" /><h2>검색 결과가 없어요</h2><p>다른 검색어나 도시·장소 필터로 다시 찾아보세요.</p><button class="reviews-primary" @click="reset">필터 초기화</button></section>
         <footer class="reviews-disclaimer">장소 안내는 대표 장소를 바탕으로 한 참고 정보이며, 예시 후기는 회원 후기 수와 AI 요약에서 제외합니다. 실제 출발 전 항공사 수하물 규정과 담당 약사·의료진 안내를 꼭 함께 확인하세요.</footer>
     <PlaceAddDialog :open="placeDialogOpen" :city-code="dialogCity" :allow-city-select="true" @close="placeDialogOpen = false" @add="addReviewPlace" />
     </main>
