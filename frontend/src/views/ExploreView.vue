@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NewsList from '../news/NewsList.vue'
 import { travelCity } from '../explore/travelCities.js'
@@ -11,6 +11,7 @@ import { useExploreReport } from '../explore/useExploreReport.js'
 import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
 import { findOutdoorTrimTarget } from '../report/reportActions.js'
 import { removeWaypoint } from '../explore/waypointActions.js'
+import { clearExploreDraft, restoreExploreDraft, saveExploreDraft } from '../explore/exploreDraft.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { useAuthStore } from '../stores/auth.js'
 import '../explore/travel-check.css'
@@ -44,6 +45,7 @@ const reportStops = computed(() => draft.plan.waypoints.map(stop => ({
 
 const route = useRoute()
 const router = useRouter()
+const restoredReportDraft = restoreExploreDraft(draft)
 
 watch(() => route.query.city, city => {
     const code = travelCity(city)
@@ -112,7 +114,21 @@ async function removeStop(index) {
 }
 
 function restart() {
+    clearExploreDraft()
     openStep(1)
+}
+
+function saveReportDraft() {
+    saveExploreDraft({
+        plan: draft.plan,
+        nextWaypointId: draft.nextWaypointId,
+        automaticPickup: draft.automaticPickup,
+    })
+}
+
+async function goToLoginForReport() {
+    saveReportDraft()
+    await router.push({ name: 'login', query: { intent: 'report' } })
 }
 
 async function calculate() {
@@ -136,14 +152,27 @@ async function calculate() {
     }
 
     validation.value = ''
+    if (!auth.accessToken) {
+        await goToLoginForReport()
+        return
+    }
     if (await calculation.calculate(auth.accessToken)) {
+        clearExploreDraft()
         await nextTick()
         if (report.value) {
             resultSection.value?.scrollIntoView({ block: 'start' })
             resultSection.value?.focus({ preventScroll: true })
         }
+    } else if (needsLogin.value) {
+        await goToLoginForReport()
     }
 }
+
+onMounted(async () => {
+    if (!restoredReportDraft || !auth.accessToken) return
+    await nextTick()
+    await calculate()
+})
 </script>
 
 <template>

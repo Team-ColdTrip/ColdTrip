@@ -38,6 +38,7 @@ const statusMessage = computed(() => {
     if (route.query.status === 'signed-out') return '로그아웃했어요.'
     if (route.query.status === 'reauthenticate') return '회원 탈퇴를 계속하려면 다시 로그인해 주세요.'
     if (route.query.status === 'required') return '내 정보를 보려면 로그인해 주세요.'
+    if (route.query.intent === 'report') return '로그인하면 작성한 여행 정보로 안전 리포트를 바로 만들어 드려요.'
     return ''
 })
 const socialMessage = computed(() => {
@@ -148,8 +149,8 @@ async function startSocial(provider) {
         <div class="auth-divider"><span>또는 이메일로 계속하기</span></div>
 
         <nav class="auth-tabs" aria-label="이메일 인증">
-            <RouterLink to="/login" exact-active-class="selected">이메일 로그인</RouterLink>
-            <RouterLink to="/signup" exact-active-class="selected">이메일 회원가입</RouterLink>
+            <RouterLink :to="{ name: 'login', query: route.query }" exact-active-class="selected">이메일 로그인</RouterLink>
+            <RouterLink :to="{ name: 'signup', query: route.query }" exact-active-class="selected">이메일 회원가입</RouterLink>
         </nav>
 
         <p v-if="statusMessage" class="notice" role="status">{{ statusMessage }}</p>
