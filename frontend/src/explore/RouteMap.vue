@@ -129,6 +129,7 @@ onUnmounted(() => map?.remove())
 :deep(.route-map-pin > span:last-child) { overflow: hidden; text-overflow: ellipsis; }
 :deep(.route-map-pin-order) { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: white; background: var(--pin-color); border-radius: 50%; }
 .route-map-popup { display: grid; gap: 4px; width: 208px; }
+.route-map-popup :deep(.place-photo) { flex: none; width: 100%; }
 .route-map-popup :deep(.travel-result-thumb) { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; }
 .route-map-popup-title { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
 .route-map-popup-address { color: #526175; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }

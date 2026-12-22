@@ -63,8 +63,15 @@ class PlacePhotoClientTest {
         server.expect(requestTo(startsWith("https://ko.wikipedia.org/w/api.php?")))
                 .andExpect(queryParam("piprop", "thumbnail%7Cname"))
                 .andExpect(queryParam("gsrsearch", "Eiffel%20Tower"))
+                .andExpect(queryParam("gsrlimit", "5"))
                 .andRespond(withSuccess("""
                         {"query":{"pages":[{"title":"에펠탑","pageimage":"Tour Eiffel.jpg",
+                          "thumbnail":{"source":"https://upload.wikimedia.org/wikipedia/commons/thumb/eiffel.jpg"}}]}}
+                        """, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith("https://en.wikipedia.org/w/api.php?")))
+                .andExpect(queryParam("gsrsearch", "Eiffel%20Tower"))
+                .andRespond(withSuccess("""
+                        {"query":{"pages":[{"title":"Eiffel Tower","pageimage":"Tour Eiffel.jpg",
                           "thumbnail":{"source":"https://upload.wikimedia.org/wikipedia/commons/thumb/eiffel.jpg"}}]}}
                         """, MediaType.APPLICATION_JSON));
         server.expect(requestTo(startsWith("https://commons.wikimedia.org/w/api.php?")))
@@ -78,6 +85,35 @@ class PlacePhotoClientTest {
         var photos = client.find(places("51ab34", new PlaceDetails("", "Eiffel Tower")));
         assertThat(photos.get("51ab34").url()).endsWith("eiffel.jpg");
         assertThat(photos.get("51ab34").license()).isEqualTo("CC BY 2.0");
+        server.verify();
+    }
+
+    @Test
+    void rejectsSearchResultsWhoseTitleDoesNotMatchThePlaceName() {
+        server.expect(requestTo(startsWith("https://ko.wikipedia.org/w/api.php?")))
+                .andRespond(withSuccess("""
+                        {"query":{"pages":[{"title":"후쿠오카 공항 경찰서 (지진)","pageimage":"Fukuoka_Earthquake_20050320_Maruzen.jpg",
+                          "thumbnail":{"source":"https://upload.wikimedia.org/wikipedia/commons/thumb/earthquake.jpg"}}]}}
+                        """, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith("https://en.wikipedia.org/w/api.php?")))
+                .andRespond(withSuccess("""
+                        {"query":{"pages":[{"title":"Fukuoka Airport","pageimage":"Kansai International Airport.jpg",
+                          "thumbnail":{"source":"https://upload.wikimedia.org/wikipedia/commons/thumb/kansai.jpg"}}]}}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.find(places("51ab90", new PlaceDetails("", "후쿠오카 공항 경찰서")))).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void ignoresSvgMapsEvenWhenTheWikipediaArticleMatches() {
+        server.expect(requestTo(startsWith("https://en.wikipedia.org/w/api.php?")))
+                .andRespond(withSuccess("""
+                        {"query":{"pages":[{"title":"Tokyo Skytree East Tower","pageimage":"Map_Tokyo_special_wards.svg",
+                          "thumbnail":{"source":"https://upload.wikimedia.org/wikipedia/commons/thumb/map.svg.png"}}]}}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.find(places("51ab91", new PlaceDetails("en:Tokyo Skytree East Tower", "도쿄 스카이트리 이스트 타워")))).isEmpty();
         server.verify();
     }
 
