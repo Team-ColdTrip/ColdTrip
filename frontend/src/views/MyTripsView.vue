@@ -103,11 +103,15 @@ onMounted(async () => {
                                 </div>
                             </form>
                             <template v-else>
-                                <h2 class="break-words text-base font-bold">{{ trip.title }}</h2>
-                                <p class="mt-1 text-xs text-slate-500">v{{ trip.version }} · {{ formatDate(trip.createdAt) }}</p>
+                                <button class="trip-select -m-2 block w-[calc(100%+1rem)] rounded-xl p-2 text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700" type="button"
+                                        :aria-pressed="selected?.id === trip.id" :disabled="busyId === trip.id"
+                                        :aria-label="trip.title + ' 일정 선택'" @click="selectTrip(trip.id)">
+                                    <span class="block break-words text-base font-bold">{{ trip.title }}</span>
+                                    <span class="mt-1 block text-xs text-slate-500">v{{ trip.version }} · {{ formatDate(trip.createdAt) }}</span>
+                                    <span class="mt-1 block text-xs font-semibold" :class="selected?.id === trip.id ? 'text-teal-800' : 'text-slate-400'">{{ selected?.id === trip.id ? '선택된 일정이에요' : '눌러서 저장 결과 보기' }}</span>
+                                </button>
                                 <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                                    <button class="rounded-lg bg-teal-800 px-3 py-1.5 text-sm font-bold text-white hover:bg-teal-900 disabled:opacity-50" type="button" :aria-pressed="selected?.id === trip.id" :disabled="busyId === trip.id" @click="selectTrip(trip.id)">결과 보기</button>
-                                    <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">리포트 보기·동선 수정</RouterLink>
+                                    <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">리포트 보기</RouterLink>
                                     <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold" type="button" :disabled="busyId !== null" @click="startRename(trip)">제목 수정</button>
                                     <button class="ml-auto rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" :disabled="busyId !== null" @click="confirmRemove(trip)">{{ busyId === trip.id ? '삭제 중…' : '삭제' }}</button>
                                 </div>
@@ -157,7 +161,7 @@ onMounted(async () => {
 
                         <p class="mt-6 text-xs leading-relaxed text-slate-500">이 결과는 저장 당시 조건을 기준으로 한 모의 계산이에요. 실제 보관은 제품별 안내를 따르세요.</p>
                     </article>
-                    <div v-else class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">목록에서 ‘결과 보기’를 누르면 저장한 리포트를 확인할 수 있어요.</div>
+                    <div v-else class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">목록에서 일정 카드를 누르면 저장한 리포트를 확인할 수 있어요.</div>
                 </section>
             </div>
         </div>
