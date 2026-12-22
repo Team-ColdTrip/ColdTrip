@@ -1,36 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.coldtrip.community.mapper.ReviewMapper">
-    <sql id="columns">r.id, s.source_id AS placeId, r.member_id AS memberId, m.nickname,
-        r.content, r.created_at AS createdAt, r.updated_at AS updatedAt</sql>
+    <sql id="placeKey">CASE WHEN s.source IN ('REVIEW_PRESET', 'SEED') THEN s.source_id
+        ELSE CONCAT(s.source, ':', s.source_id) END</sql>
+    <sql id="columns">r.id, <include refid="placeKey"/> AS placeId, r.member_id AS memberId, m.nickname,
+        r.content, r.tags, r.warning_flag AS warning, r.classification_source AS classificationSource,
+        r.created_at AS createdAt, r.updated_at AS updatedAt</sql>
     <select id="spotId" resultType="java.lang.Long">
-        SELECT id FROM spot WHERE source = 'REVIEW_PRESET' AND source_id = #{placeId}
+        SELECT id FROM spot
+        WHERE source_id = #{placeId}
+           OR CONCAT(source, ':', source_id) = #{placeId}
+           OR CAST(id AS CHAR) = #{placeId}
+        ORDER BY CASE
+                     WHEN source_id = #{placeId} THEN 0
+                     WHEN CONCAT(source, ':', source_id) = #{placeId} THEN 1
+                     ELSE 2
+                 END
+        LIMIT 1
     </select>
-    <select id="list" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Review">
+    <select id="list" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$ReviewRow">
         SELECT <include refid="columns"/> FROM place_review r
         JOIN spot s ON s.id = r.spot_id JOIN member m ON m.id = r.member_id
-        WHERE s.source = 'REVIEW_PRESET' AND s.source_id = #{placeId}
+        WHERE r.spot_id = (
+            SELECT id FROM spot
+            WHERE source_id = #{placeId}
+               OR CONCAT(source, ':', source_id) = #{placeId}
+               OR CAST(id AS CHAR) = #{placeId}
+            ORDER BY CASE
+                         WHEN source_id = #{placeId} THEN 0
+                         WHEN CONCAT(source, ':', source_id) = #{placeId} THEN 1
+                         ELSE 2
+                     END
+            LIMIT 1
+        )
         ORDER BY r.created_at DESC, r.id DESC
     </select>
     <select id="summaries" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Summary">
-        SELECT s.source_id AS placeId, COUNT(*) AS count,
+        SELECT <include refid="placeKey"/> AS placeId, COUNT(*) AS count,
             (SELECT recent.content FROM place_review recent WHERE recent.spot_id = s.id
                 ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1) AS latestContent
         FROM place_review r JOIN spot s ON s.id = r.spot_id
         WHERE s.source = 'REVIEW_PRESET' GROUP BY s.id, s.source_id
     </select>
     <insert id="insert">
-        INSERT INTO place_review (spot_id, member_id, content) VALUES (#{spotId}, #{memberId}, #{content})
+        INSERT INTO place_review (spot_id, member_id, content, tags, warning_flag, classification_source)
+        VALUES (#{spotId}, #{memberId}, #{content}, #{tags}, #{warning}, #{classificationSource})
     </insert>
     <select id="lastId" resultType="long">SELECT LAST_INSERT_ID()</select>
-    <select id="find" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Review">
+    <select id="find" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$ReviewRow">
         SELECT <include refid="columns"/> FROM place_review r
         JOIN spot s ON s.id = r.spot_id JOIN member m ON m.id = r.member_id
-        WHERE r.id = #{id} AND s.source = 'REVIEW_PRESET'
+        WHERE r.id = #{id}
     </select>
     <update id="update">
-        UPDATE place_review SET content = #{content}, updated_at = CURRENT_TIMESTAMP(6)
+        UPDATE place_review
+        SET content = #{content}, tags = #{tags}, warning_flag = #{warning},
+            classification_source = #{classificationSource}, updated_at = CURRENT_TIMESTAMP(6)
         WHERE id = #{id} AND member_id = #{memberId}
     </update>
     <delete id="delete">DELETE FROM place_review WHERE id = #{id} AND member_id = #{memberId}</delete>
+    <select id="stats" resultType="com.ssafy.coldtrip.community.dto.ReviewDto$Stats">
+        SELECT COUNT(*) AS count, COALESCE(SUM(warning_flag), 0) AS warningCount,
+               AVG(rating) AS averageRating
+        FROM place_review WHERE spot_id = #{spotId}
+    </select>
 </mapper>
