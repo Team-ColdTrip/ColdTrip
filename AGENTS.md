@@ -20,6 +20,10 @@
 - **백엔드**: 기존 `global/`, `external/port/`, `simulation/` 뼈대를 유지하고, 도메인(`auth`, `place`, `trip`, `simulation`, `ai`, `community`, `news`)은 SSAFY 학습 패턴(`controller` → `service` → `mapper` + `dto`)으로 명료하게 작성한다.
 - **프론트엔드**: `../ColdTrip-Prototype/`의 React/TS 코드는 복사하지 않고 **UI·레이아웃·차트·쉬운 한국어 문구 레퍼런스**로만 참고해 Vue 3.5(JS) + Pinia + Vue Router + Tailwind CSS + Leaflet으로 포팅한다. **계산/판정 로직(`coldChainEngine.ts`)은 백엔드로 일원화**한다.
 
+## 디자인 스킬 (UI 작업)
+- UI·프론트엔드 작업 전 [docs/design-skill.md](./docs/design-skill.md)의 스킬 실행 순서(Impeccable → Emil Kowalski → Oil UI → Vercel Web Design Guidelines)와 가드레일을 확인한다.
+- 같은 해상도(viewport width)에서는 모든 페이지·섹션의 콘텐츠 좌우 폭과 좌우 여백을 공통 컨테이너 기준으로 동일하게 유지한다. 페이지별 임의 max-width·margin·padding으로 폭을 바꾸지 않는다.
+- docs/design-skill.md의 Warm 팔레트는 제안이며, 현재 프로토타입은 정리된 cobalt slate 팔레트(Transit Cobalt #0F4C81, Safe Teal #0F766E, Caution Amber #92400E, Danger Coral #B91C1C)를 사용한다. 팔레트 전환은 별도 이슈에서 합의한다.
 ## 검증 명령 (해당 영역 코드 변경 시에만 실행, 설정 존재 시)
 - 백엔드 코드 변경: `./gradlew check` (Windows: `.\gradlew.bat check`, 린트 미설정 시 `./gradlew test`)
 - 프론트 코드 변경: `npm run lint && npm run build` (린트 미설정 시 `npm run build`)
