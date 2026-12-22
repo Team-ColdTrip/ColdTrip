@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 -- Run in the target schema. Docker Compose selects MYSQL_DATABASE for this script.
 CREATE TABLE IF NOT EXISTS member (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 -- Apply once to an existing develop schema whose member table predates social login.
 ALTER TABLE member
     MODIFY COLUMN email VARCHAR(254) NULL,

@@ -206,10 +206,6 @@ async function calculate() {
                          @change-cooler="changeCooler" @trim-outdoor="trimOutdoor"
                          @move-stop="moveStop" @remove-stop="removeStop" @restart="restart" />
         </div>
-        <footer class="travel-footer">
-            <span>ColdTrip · 이동 시간과 온도는 입력한 조건을 바탕으로 한 모의 계산입니다.</span>
-            <span>실제 출발 전 항공사 수하물 규정과 제품별 보관 지침을 확인해 주세요.</span>
-        </footer>
         <NewsList/>
     </main>
 </template>

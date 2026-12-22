@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 -- W25: hotplace city/type filters and edit timestamps.
 ALTER TABLE hotplace
     ADD COLUMN category VARCHAR(24) NOT NULL DEFAULT 'ATTRACTION' AFTER description,

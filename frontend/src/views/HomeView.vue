@@ -85,7 +85,7 @@ const STEPS = [
                     </p>
                     <div class="flex flex-wrap items-center gap-3 pt-1">
                         <RouterLink to="/explore"
-                                    class="inline-flex items-center gap-2 rounded-xl bg-[#0F4C81] px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#0B3A63] sm:py-3.5 sm:text-[15px]">
+                                    class="home-primary-action inline-flex items-center gap-2 rounded-xl bg-[#0F4C81] px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#0B3A63] sm:py-3.5 sm:text-[15px]">
                             <span>여행 안전 체크 시작하기</span>
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M5 12h14M13 6l6 6-6 6" />
@@ -193,3 +193,10 @@ const STEPS = [
     </main>
 </template>
 
+
+<style scoped>
+.home-primary-action,
+.home-primary-action:hover {
+    color: #FFFFFF;
+}
+</style>

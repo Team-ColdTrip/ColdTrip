@@ -40,7 +40,13 @@ function drawMarker(place, number, bounds, nextPopups) {
         alt: place.title,
         icon: divIcon({ className: 'route-map-label', html: label, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: number ? 400 : 0,
-    }).bindPopup(popup)
+    }).bindPopup(popup, {
+        maxWidth: 240,
+        minWidth: 200,
+        autoPan: true,
+        autoPanPadding: [16, 16],
+        keepInView: true,
+    })
     pin.on('click', () => emit('select', place))
     pin.addTo(layers)
     markers.set(placeKey(place), pin)
