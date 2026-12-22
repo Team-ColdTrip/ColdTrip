@@ -68,7 +68,8 @@
                 ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1) AS latestContent
         FROM spot s
         ORDER BY count DESC, s.title ASC, s.id ASC
-    </select>    <insert id="insert">
+    </select>
+    <insert id="insert">
         INSERT INTO place_review (spot_id, member_id, content, tags, warning_flag, classification_source)
         VALUES (#{spotId}, #{memberId}, #{content}, #{tags}, #{warning}, #{classificationSource})
     </insert>
