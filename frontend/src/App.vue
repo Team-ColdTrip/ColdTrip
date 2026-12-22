@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth.js'
 import { accountApi } from './auth/api.js'
@@ -11,6 +11,7 @@ const route = useRoute()
 const loggingOut = ref(false)
 const logoutError = ref('')
 const mobileMenuOpen = ref(false)
+const signedIn = computed(() => Boolean(account.accessToken || account.profile))
 
 function closeMobileMenu() {
     mobileMenuOpen.value = false
@@ -71,14 +72,14 @@ async function logout() {
             <nav id="primary-navigation" class="site-nav" :class="{ 'is-open': mobileMenuOpen }" aria-label="주요 메뉴">
                 <RouterLink to="/">홈</RouterLink>
                 <RouterLink to="/explore">여행 안전 체크</RouterLink>
-                <template v-if="account.profile">
+                <template v-if="signedIn">
                     <RouterLink to="/simulator">안전 리포트</RouterLink>
                     <RouterLink to="/my-trips">내 일정</RouterLink>
                 </template>
                 <RouterLink to="/reviews">현장 후기</RouterLink>
                 <RouterLink to="/notices">공지사항</RouterLink>
                 <div class="mobile-account">
-                    <template v-if="account.profile">
+                    <template v-if="signedIn">
                         <RouterLink to="/account" class="profile-link">내 정보</RouterLink>
                         <button type="button" class="outline-button" :disabled="loggingOut" @click="logout">
                             {{ loggingOut ? '로그아웃 중…' : '로그아웃' }}
@@ -88,10 +89,10 @@ async function logout() {
                 </div>
             </nav>
             <nav class="account-nav" aria-label="계정">
-                <template v-if="account.profile">
+                <template v-if="signedIn">
                     <RouterLink to="/account" class="profile-link">
-                        <span class="account-name">{{ account.profile.name }} 님</span>
-                        <span class="profile-label">내 정보</span>
+                        <span class="account-name">{{ account.profile ? account.profile.name + ' 님' : '내 정보' }}</span>
+                        <span v-if="account.profile" class="profile-label">내 정보</span>
                     </RouterLink>
                     <button type="button" class="outline-button" :disabled="loggingOut" @click="logout">
                         {{ loggingOut ? '로그아웃 중…' : '로그아웃' }}
