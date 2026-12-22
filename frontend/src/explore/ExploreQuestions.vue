@@ -240,10 +240,11 @@ function fillFromText(input) {
     <div v-else class="travel-question travel-choice-grid travel-cooler-grid">
         <article v-for="option in coolerChoices" :key="option.id" class="travel-card travel-cooler-option"
                  :class="{ 'travel-cooler-option-selected': draft.plan.cooler === option.id }">
-            <button type="button" class="travel-cooler-card"
+            <button type="button" class="travel-cooler-select-surface" :aria-label="option.name + ' 선택'"
                     :aria-pressed="draft.plan.cooler === option.id"
                     :aria-controls="option.id === customCooler.id ? 'travel-custom-cooling' : undefined"
-                    @click="draft.setCooler(option.id)">
+                    @click="draft.setCooler(option.id)"></button>
+            <div class="travel-cooler-card travel-cooler-content">
                 <div class="travel-option-media">
                     <img class="travel-option-photo" :src="'/images/explore/' + option.id + '.webp'" :alt="coolerPhotoAlts[option.id]"
                          width="388" height="388" loading="lazy">
@@ -251,26 +252,26 @@ function fillFromText(input) {
                 </div>
                 <div class="travel-option-copy">
                     <strong>{{ option.name }}</strong>
-                    <span>{{ option.detail }}</span>
-                    <small v-if="option.id !== customCooler.id">
-                        계산 가정 · 냉매 {{ option.minutes }}분<span v-if="option.minutes"> · {{ option.temp }}°C</span>
-                    </small>
+                    <template v-if="option.id === customCooler.id">
+                        <fieldset id="travel-custom-cooling" class="travel-custom-cooling" @focusin="draft.setCooler(option.id)">
+                            <legend class="sr-only">직접 설정한 냉매 조건</legend>
+                            <label>
+                                <span>유지 시간 (분)</span>
+                                <input v-model.number="customPackMinutes" type="number" min="0" :max="maxTripMinutes" step="1" required>
+                            </label>
+                            <label>
+                                <span>냉매 온도 (°C)</span>
+                                <input v-model.number="customPackC" type="number" step="any" required>
+                            </label>
+                            <small class="travel-custom-assumption">계산 가정 · 온도 차 절반 {{ customCooler.half }}분</small>
+                        </fieldset>
+                    </template>
+                    <template v-else>
+                        <span>{{ option.detail }}</span>
+                        <small>계산 가정 · 냉매 {{ option.minutes }}분<span v-if="option.minutes"> · {{ option.temp }}°C</span></small>
+                    </template>
                 </div>
-            </button>
-
-            <fieldset v-if="option.id === customCooler.id" id="travel-custom-cooling" class="travel-custom-cooling"
-                      @focusin="draft.setCooler(option.id)">
-                <legend class="sr-only">직접 설정한 냉매 조건</legend>
-                <label>
-                    냉매 유지 시간 (분)
-                    <input v-model.number="customPackMinutes" type="number" min="0" :max="maxTripMinutes" step="1" required>
-                </label>
-                <label>
-                    냉매 온도 (°C)
-                    <input v-model.number="customPackC" type="number" step="any" required>
-                </label>
-                <p class="travel-caption">온도 차가 절반이 되는 시간을 {{ customCooler.half }}분으로 가정해 계산해요.</p>
-            </fieldset>
+            </div>
         </article>
     </div>
 <p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
