@@ -17,7 +17,7 @@
 | **사용성 (20)** | 사용자 중심 UI·동작성 | Slide 7, 9 — AI 한 문장/직접 선택 2트랙, 단일 노란 누락 안내바, 4블록 핵심 리포트, Pretendard + `tabular-nums` + `keep-all` |
 | | 유용한 정보의 쉽고 편리한 제공 | Slide 7, 9, 12 — 보냉 장비 4종 비교, What-if 토글, 출처 링크 동반 AI Q&A, `CURRENT/STALE/UNKNOWN` 상태 배지 |
 | **AI 활용성 (20)** | AI 데이터 수집·전처리·관리 | Slide 15, 16, 18 — `SimpleVectorStore`(공식 근거 5건 + `travel-news:{id}` 복원), `Spring Batch` 뉴스·후기 수집, PII 마스킹, `SHA-256` 해시 |
-| | 프롬프트 엔지니어링·Agent 설계 | Slide 16, 17, 18 — `QuickSetupController` 5단계 해석 규칙(`5/8 → 8/8`), `RouteCoachService` 연쇄 Tool, Structured Output & 서버 수치 검증 |
+| | 프롬프트 엔지니어링·Agent 설계 | Slide 16, 17, 18 — `QuickSetupController` 4단계 해석 규칙(`5/8 → 8/8`), `RouteCoachService` 연쇄 Tool, Structured Output & 서버 수치 검증 |
 | **발표 (10)** | 자료·전달력 | 전체 19장 — 이전 기수 10개 목차 구조 계승, ColdTrip 브랜드 디자인 일원화, 실제 캡처 및 직접 설계한 아키텍처 다이어그램 |
 | **팀워크 (10)** | 협력 및 역할 분담 | Slide 1, 4, 14 — Track 1+2 병행 일정, `장지형` / `심수민` 명확한 모듈 분리, `AGENTS.md` 및 PR 상호 리뷰 |
 
