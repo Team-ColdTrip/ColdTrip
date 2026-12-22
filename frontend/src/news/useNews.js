@@ -36,12 +36,9 @@ export function useNews(initialCity = '') {
             if (requestId !== generation || pending !== request) return false
             items.value = result
             return true
-        } catch (failure) {
+        } catch {
             if (request.signal.aborted || requestId !== generation) return false
-            const status = failure?.response?.status
-            error.value = status === 401 || status === 403
-                ? '로그인 후 여행 소식을 확인할 수 있어요.'
-                : '여행 소식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+            error.value = '여행 소식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
             items.value = []
             return false
         } finally {

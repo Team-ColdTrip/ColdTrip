@@ -24,7 +24,7 @@ function deferred() {
     return { promise, resolve, reject }
 }
 
-test('도시 필터와 JWT를 붙여 최신 뉴스 5건을 요청한다', async t => {
+test('도시 필터로 최신 공개 뉴스 5건을 요청한다', async t => {
     const items = [{
         id: 7,
         cityCode: 'BUSAN',
@@ -42,19 +42,19 @@ test('도시 필터와 JWT를 붙여 최신 뉴스 5건을 요청한다', async 
     const [url, config] = get.mock.calls[0].arguments
     assert.equal(url, '/news')
     assert.deepEqual(config.params, { limit: 5, cityCode: 'BUSAN' })
-    assert.equal(config.headers.Authorization, 'Bearer news-token')
+    assert.equal(config.headers?.Authorization, undefined)
     assert.deepEqual(news.items.value, items)
     assert.equal(news.loading.value, false)
 })
 
-test('토큰이 없으면 요청하지 않고 로그인 안내를 표시한다', async t => {
+test('토큰이 없어도 공개 소식을 요청한다', async t => {
     const get = t.mock.method(apiClient, 'get', async () => response([]))
     const news = setup()
     useAuthStore().accessToken = null
 
-    assert.equal(await news.load(), false)
-    assert.equal(get.mock.callCount(), 0)
-    assert.match(news.error.value, /로그인/)
+    assert.equal(await news.load(), true)
+    assert.equal(get.mock.callCount(), 1)
+    assert.equal(news.error.value, '')
     assert.deepEqual(news.items.value, [])
 })
 

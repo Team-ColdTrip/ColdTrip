@@ -95,6 +95,7 @@ async function addPhotos(page) {
     pendingPhotos = undefined
     for (const place of page) {
         if (Object.hasOwn(photos, place.externalId)) place.photo = photos[place.externalId]
+        place.photoPending = false
     }
 }
 
@@ -108,7 +109,7 @@ async function search() {
     const selectedContentType = contentType.value === 'all' ? null : Number(contentType.value)
     const { incomplete } = await searchPlaces(term.value, controller.signal, (places, overseas) => {
         if (pending !== controller) return
-        const page = places.map((place) => reactive(place))
+        const page = places.map(place => reactive({ ...place, photoPending: overseas && Boolean(place.externalId) }))
         results.value.push(...page)
         if (overseas && page.length) void addPhotos(page)
     }, selectedContentType)
@@ -252,6 +253,7 @@ function showPlace(place) {
                     <article v-for="place in matches" :key="placeKey(place)" class="travel-result-card">
                         <div class="travel-result-head">
                             <PlacePhoto :photo="place.photo" :title="place.title"
+                                        :pending="place.photoPending"
                                         :fallback="defaultPhotoFor(place)"/>
                             <div class="travel-result-copy">
                                 <strong>{{ place.title }}</strong>

@@ -66,9 +66,10 @@ class NewsHttpTest {
     }
 
     @Test
-    void rejectsMissingTokenAndInvalidQueryValues() throws Exception {
-        mockMvc.perform(get(URL)).andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("ERR_UNAUTHORIZED"));
+    void allowsAnonymousNewsAndRejectsInvalidQueryValues() throws Exception {
+        mockMvc.perform(get(URL).param("cityCode", "BUSAN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(7));
         mockMvc.perform(get(URL).header("Authorization", "Bearer " + token()).param("cityCode", "busan!"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ERR_VALIDATION_FAILED"));

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AuthLayout from './AuthLayout.vue'
 import { useAuthStore } from '../stores/auth.js'
@@ -24,6 +24,14 @@ const errorMessage = ref('')
 const showPassword = ref(false)
 const enabledProviders = ref(null)
 const socialLoadError = ref(false)
+const reportNotice = ref(false)
+
+watch(() => route.query.intent, (intent, _, onCleanup) => {
+    reportNotice.value = intent === 'report'
+    if (!reportNotice.value) return
+    const timeout = setTimeout(() => { reportNotice.value = false }, 4000)
+    onCleanup(() => clearTimeout(timeout))
+}, { immediate: true })
 
 const providers = [
     { id: 'kakao', label: '카카오로 3초 만에 시작하기', icon: kakaoIcon },
@@ -125,6 +133,13 @@ async function startSocial(provider) {
             로그인하면 나만의 여행 안전 리포트를 만들고, 저장한 일정에 날씨·현지 규정 변동 알림을 받을 수 있어요.
         </template>
 
+        <div role="status">
+            <Transition name="report-notice" appear>
+                <p v-if="reportNotice" class="report-notice fixed top-20 left-1/2 z-50 m-0 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-center text-sm text-teal-900 shadow-md">
+                    안전 리포트를 보려면 로그인하거나 회원가입해 주세요.
+                </p>
+            </Transition>
+        </div>
         <h2 class="social-heading">SNS 간편 로그인</h2>
         <div class="social-buttons">
             <button
@@ -148,8 +163,8 @@ async function startSocial(provider) {
         <div class="auth-divider"><span>또는 이메일로 계속하기</span></div>
 
         <nav class="auth-tabs" aria-label="이메일 인증">
-            <RouterLink to="/login" exact-active-class="selected">이메일 로그인</RouterLink>
-            <RouterLink to="/signup" exact-active-class="selected">이메일 회원가입</RouterLink>
+            <RouterLink :to="{ name: 'login', query: route.query }" exact-active-class="selected">이메일 로그인</RouterLink>
+            <RouterLink :to="{ name: 'signup', query: route.query }" exact-active-class="selected">이메일 회원가입</RouterLink>
         </nav>
 
         <p v-if="statusMessage" class="notice" role="status">{{ statusMessage }}</p>
@@ -200,3 +215,23 @@ async function startSocial(provider) {
         </form>
     </AuthLayout>
 </template>
+
+<style scoped>
+.report-notice-enter-active,
+.report-notice-leave-active {
+    transition: opacity 240ms ease, transform 240ms ease;
+}
+
+.report-notice-enter-from,
+.report-notice-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .report-notice-enter-active,
+    .report-notice-leave-active {
+        transition: none;
+    }
+}
+</style>

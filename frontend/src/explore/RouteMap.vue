@@ -116,6 +116,7 @@ onUnmounted(() => map?.remove())
     <Teleport v-for="popup in popups" :key="popup.key" :to="popup.target">
         <div class="route-map-popup">
             <PlacePhoto :photo="popup.place.photo" :title="popup.place.title"
+                        :pending="popup.place.photoPending"
                         :fallback="defaultPhotoFor(popup.place)"/>
             <strong class="route-map-popup-title">{{ popup.place.title }}</strong>
             <span v-if="popup.place.address" class="route-map-popup-address">{{ popup.place.address }}</span>
