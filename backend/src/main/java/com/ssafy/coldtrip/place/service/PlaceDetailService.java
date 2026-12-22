@@ -60,9 +60,14 @@ public class PlaceDetailService {
         String placeType = normalizePlaceType(request.placeType());
         String category = normalizeCategory(request.category());
 
+        String key = placeKey(source, externalId);
+        PlaceMapper.PlaceRow existing = places.findByPlaceKey(key);
+        if (existing != null) {
+            return detail(existing);
+        }
         places.upsert(source, externalId, cityCode, title.strip(), placeType, category, lat, lng, address, imageUrl);
         Long id = places.lastId();
-        PlaceMapper.PlaceRow row = id == null || id <= 0 ? null : places.findByPlaceKey(placeKey(source, externalId));
+        PlaceMapper.PlaceRow row = id == null || id <= 0 ? null : places.findByPlaceKey(key);
         if (row == null) throw missing();
         return detail(row);
     }
