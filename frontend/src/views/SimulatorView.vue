@@ -1,25 +1,22 @@
 <script setup>
-import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, toRaw, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import RouteCoach from '../components/RouteCoach.vue'
 import ReportPanel from '../components/ReportPanel.vue'
 import SaveTrip from '../components/SaveTrip.vue'
-import SimulationComparison from '../components/SimulationComparison.vue'
+import { coolers } from '../explore/prototypeOptions.js'
 import { routeCoachExample } from '../simulator/routeCoachExample.js'
+import { createBusanRequest } from '../simulator/busanExample.js'
+import { createTokyoRequest } from '../simulator/tokyoExample.js'
 import { useSimulator } from '../simulator/useSimulator.js'
 
-const { stay, report, comparedRequest, busy, error, example, scenario, beforeMinutes, afterMinutes, clearReport,
-    loadingPlan, savedPlan, coachIndex, canSave, compare, loadTokyoExample, loadBusanExample, loadSavedPlan,
-    applyAlternative } = useSimulator()
+const { stay, report, comparedRequest, error, scenario,
+    loadingPlan, savedPlan, coachIndex, canSave, personalization, recalculateCurrent,
+    loadSavedPlan, applyAlternative } = useSimulator()
 const route = useRoute()
+const router = useRouter()
 const busan = computed(() => scenario.value === 'BUSAN')
-const tokyoExampleActive = computed(() => !savedPlan.value && scenario.value === 'TOKYO')
-const busanExampleActive = computed(() => !savedPlan.value && busan.value)
 const cityNames = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리' }
-const heading = computed(() => savedPlan.value?.title ?? (busan.value ? '부산 실내 대안 비교' : '체류 시간에 따른 온도 변화'))
-const description = computed(() => savedPlan.value
-    ? `내 저장 계획 v${savedPlan.value.version} · ${cityNames[scenario.value] ?? scenario.value}`
-    : busan.value ? '부산 예시 일정 · 해운대 야외 체류를 실내 장소로 교체' : '도쿄 예시 일정 · 12월 16일 현지 수령 · 13시 출발편')
 const coachPlanId = computed(() => savedPlan.value?.id ?? routeCoachExample.planId)
 const coachPlanVersion = computed(() => savedPlan.value?.version ?? routeCoachExample.planVersion)
 function coolerFromConditions(conditions) {
@@ -30,13 +27,112 @@ function coolerFromConditions(conditions) {
     return 'ice'
 }
 
-const reportContext = computed(() => comparedRequest.value ? {
-    plan: comparedRequest.value,
-    cooler: coolerFromConditions(comparedRequest.value.conditions),
-} : null)
+const activeRequest = computed(() => comparedRequest.value ?? (busan.value
+    ? createBusanRequest(stay.value)
+    : createTokyoRequest(stay.value)))
+const reportContext = computed(() => ({
+    plan: activeRequest.value,
+    medicine: personalization.value?.medicine ?? null,
+    opened: personalization.value?.opened ?? null,
+    quantity: personalization.value?.quantity ?? null,
+    cooler: personalization.value?.cooler ?? coolerFromConditions(activeRequest.value?.conditions),
+}))
+const reportStops = computed(() => (activeRequest.value?.route?.itinerary?.stops ?? []).map((stop, index) => ({
+    id: stop.placeId ?? index,
+    stayMinutes: stop.stayMinutes,
+    photo: stop.imageUrl,
+    place: {
+        title: stop.title ?? `경유지 ${index + 1}`,
+        kind: stop.placeType ?? 'OUTDOOR',
+        placeId: stop.placeId,
+    },
+})))
 const coachQuestion = computed(() => savedPlan.value
     ? `${cityNames[scenario.value] ?? scenario.value}에서 야외 체류를 줄이고 싶어요`
     : routeCoachExample.question)
+
+async function editRequest(mutator) {
+    const request = structuredClone(toRaw(comparedRequest.value ?? activeRequest.value))
+    mutator(request)
+    error.value = ''
+    comparedRequest.value = request
+    return recalculateCurrent()
+}
+
+function changeCooler(id) {
+    const gear = coolers.find(item => item.id === id)
+    if (!gear) return Promise.resolve(false)
+    personalization.value = { ...(personalization.value ?? {}), cooler: id }
+    return editRequest(request => {
+        request.conditions = { ...request.conditions, packMinutes: gear.minutes, packC: gear.temp, halfMinutes: gear.half }
+    })
+}
+
+function trimOutdoor(minutes) {
+    const index = reportStops.value.findIndex(stop => stop.place.kind === 'OUTDOOR' || stop.place.placeType === 'OUTDOOR')
+    if (index < 0) return Promise.resolve(false)
+    return changeStay({ index, delta: -minutes })
+}
+
+function moveStop({ index, delta }) {
+    return editRequest(request => {
+        const stops = request.route.itinerary.stops
+        const target = index + delta
+        if (target < 0 || target >= stops.length) return
+        const pickup = request.mode === 'PICKUP_RETURN' ? stops[request.route.pickupIndex] : null
+        const [moved] = stops.splice(index, 1)
+        stops.splice(target, 0, moved)
+        if (pickup) request.route.pickupIndex = stops.indexOf(pickup)
+    })
+}
+
+function removeStop(index) {
+    if (activeRequest.value.mode === 'PICKUP_RETURN' && index === activeRequest.value.route.pickupIndex) {
+        error.value = '수령지는 삭제하기 전에 다른 경유지를 수령지로 지정해 주세요.'
+        return Promise.resolve(false)
+    }
+    return editRequest(request => {
+        request.route.itinerary.stops.splice(index, 1)
+        if (request.route.pickupIndex != null && index < request.route.pickupIndex) request.route.pickupIndex -= 1
+    })
+}
+
+function changeStay({ index, delta }) {
+    return editRequest(request => {
+        const stop = request.route.itinerary.stops[index]
+        if (stop) stop.stayMinutes = Math.max(0, stop.stayMinutes + delta)
+    })
+}
+
+function addPlace(place) {
+    if (!Number.isFinite(place?.lat) || !Number.isFinite(place?.lng)) return Promise.resolve(false)
+    return editRequest(request => {
+        request.route.itinerary.stops.push({
+            location: { latitude: place.lat, longitude: place.lng },
+            stayMinutes: 30,
+            placeId: Number.isInteger(place.placeId) ? place.placeId : null,
+            title: place.title,
+            placeType: place.kind ?? place.placeType ?? place.category ?? null,
+            imageUrl: place.photo?.url ?? place.imageUrl ?? null,
+        })
+    })
+}
+
+function changeScenario(patch) {
+    return editRequest(request => {
+        request.modifiers = {
+            flightDelayHours: 0,
+            heatwaveDeltaC: 0,
+            securityDelayMinutes: 0,
+            ...request.modifiers,
+            ...patch,
+        }
+    })
+}
+
+function restart() {
+    return router.push({ path: '/explore', query: { city: scenario.value } })
+}
 
 watch(() => route.query.planId, value => {
     const planId = Number(value)
@@ -51,34 +147,16 @@ watch(() => route.query.planId, value => {
                 <RouterLink to="/">← ColdTrip</RouterLink>
                 <RouterLink to="/my-trips">내 안전 일정 →</RouterLink>
             </nav>
-            <h1 class="mt-10 text-3xl font-bold tracking-tight">{{ heading }}</h1>
-            <p class="mt-3 text-slate-600">{{ description }}</p>
-            <div class="mt-5 flex flex-wrap gap-2" aria-label="예시 시나리오">
-                <button type="button" class="rounded-lg border px-3 py-1.5 text-sm font-bold" :class="tokyoExampleActive ? 'border-[#0F4C81] bg-[#0F4C81] text-white' : 'border-slate-300 bg-white'" :aria-pressed="tokyoExampleActive" @click="loadTokyoExample">도쿄 온도 비교</button>
-                <button type="button" class="rounded-lg border px-3 py-1.5 text-sm font-bold" :class="busanExampleActive ? 'border-[#0F4C81] bg-[#0F4C81] text-white' : 'border-slate-300 bg-white'" :aria-pressed="busanExampleActive" @click="loadBusanExample">부산 실내 대안</button>
-            </div>
-            <form class="my-7 flex flex-wrap items-end gap-4 border-y border-slate-200 py-5" @submit.prevent="compare">
-                <label>기존 {{ beforeMinutes }}분에서
-                    <input v-model.number="stay" type="number" min="1" max="120" required
-                        class="w-20 rounded border bg-white p-2 text-center font-bold"
-                        :disabled="busy || loadingPlan" @input="clearReport"> 분으로 변경
-                </label>
-                <button class="rounded-lg bg-[#0F4C81] px-5 py-3 font-bold text-white disabled:opacity-60" :disabled="busy || loadingPlan">
-                    {{ loadingPlan ? '계획 불러오는 중…' : busy ? '계산 중…' : '변경 전후 비교' }}
-                </button>
-            </form>
             <p v-if="error" role="alert">{{ error }}</p>
             <p v-if="loadingPlan" class="rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0F4C81]" role="status">저장한 계획과 동선을 불러오는 중…</p>
-            <section v-if="report" aria-live="polite">
-                <p v-if="report.weather" class="mb-3 text-sm text-slate-600">계산에 사용한 현지 최고기온 {{ report.weather.temperatureCelsius.toFixed(1) }}℃<span v-if="report.weather.degradedMode"> · 대체값</span></p>
-                <p v-if="example" class="mb-3 font-semibold text-[#0F4C81]">화면 예시 · 실제 계산 전입니다.</p>
-                <SimulationComparison :report="report" :stay="afterMinutes"
-                    :before-label="'기존 ' + beforeMinutes + '분'" :after-label="'변경 ' + afterMinutes + '분'" />
-                <SaveTrip v-if="comparedRequest && canSave" :request="comparedRequest"
-                    :initial-title="savedPlan?.title ?? ''" :trip-id="savedPlan?.id ?? null"
-                    :trip-version="savedPlan?.version ?? null" />
-            </section>
-            <ReportPanel v-if="report && reportContext" :report="report" :context="reportContext" :editable="false" />
+            <SaveTrip v-if="comparedRequest && canSave" :request="comparedRequest"
+                :personalization="personalization"
+                :initial-title="savedPlan?.title ?? ''" :trip-id="savedPlan?.id ?? null"
+                :trip-version="savedPlan?.version ?? null" />
+            <ReportPanel v-if="report" :report="report" :context="reportContext" :stops="reportStops" :editable="true"
+                @change-cooler="changeCooler" @trim-outdoor="trimOutdoor" @move-stop="moveStop"
+                @remove-stop="removeStop" @change-stay="changeStay" @add-place="addPlace"
+                @scenario-change="changeScenario" @restart="restart" />
             <RouteCoach v-if="coachIndex >= 0 && !loadingPlan"
                 :key="coachPlanId + '-' + coachPlanVersion"
                 :city="scenario"

@@ -54,9 +54,9 @@ public class TripService {
             throw new IllegalArgumentException();
         }
         var result = calculation.calculate(body.request());
-        mapper.insert(owner, title, json.writeValueAsString(body.request()), json.writeValueAsString(result));
+        mapper.insert(owner, title, serializeInput(body.request(), body.personalization()), json.writeValueAsString(result));
         var row = requireRow(owner, mapper.lastId());
-        return detail(row, body.request(), result, result.compare(result));
+        return detail(row, body.request(), result, result.compare(result), body.personalization());
     }
 
     List<TripDto.Summary> list(long owner) {
@@ -65,7 +65,8 @@ public class TripService {
 
     TripDto.Detail get(long owner, long id) {
         var row = requireRow(owner, id);
-        var request = json.readValue(row.inputJson(), SimulationRequest.class);
+        var input = readInput(row.inputJson());
+        var request = input.request();
         var saved = json.readValue(row.resultJson(), TripDto.Result.class);
         TripDto.Status status;
         try {
@@ -74,14 +75,34 @@ public class TripService {
             // 재평가가 실패해도 저장 당시의 결과는 조회할 수 있다.
             status = TripDto.Status.UNKNOWN;
         }
-        return detail(row, request, saved, status);
+        return detail(row, request, saved, status, input.personalization());
     }
 
     private TripDto.Detail detail(TripSnapshot row, SimulationRequest request,
-                                  TripDto.Result result, TripDto.Status status) {
+                                  TripDto.Result result, TripDto.Status status,
+                                  TripDto.Personalization personalization) {
         return new TripDto.Detail(row.id(), row.title(), row.version(), row.createdAt(),
-                request, result.report(), status);
+                request, result.report(), status, personalization);
     }
+
+    private String serializeInput(SimulationRequest request, TripDto.Personalization personalization) {
+        if (personalization == null) {
+            return json.writeValueAsString(request);
+        }
+        return json.writeValueAsString(new StoredInput(request, personalization));
+    }
+
+    private StoredInput readInput(String inputJson) {
+        var root = json.readTree(inputJson);
+        if (root.has("request")) {
+            return new StoredInput(json.treeToValue(root.get("request"), SimulationRequest.class),
+                    root.has("personalization")
+                            ? json.treeToValue(root.get("personalization"), TripDto.Personalization.class) : null);
+        }
+        return new StoredInput(json.readValue(inputJson, SimulationRequest.class), null);
+    }
+
+    private record StoredInput(SimulationRequest request, TripDto.Personalization personalization) { }
 
     TripDto.Detail rename(long owner, long id, TripDto.Rename body) {
         validateVersion(body.version());
@@ -106,12 +127,12 @@ public class TripService {
             throw conflict();
         }
         var result = calculation.calculate(body.request());
-        String inputJson = json.writeValueAsString(body.request());
+        String inputJson = serializeInput(body.request(), body.personalization());
         String resultJson = json.writeValueAsString(result);
         int updated = mapper.update(owner, id, body.version(), title, inputJson, resultJson);
         checkUpdate(owner, id, updated);
         return new TripDto.Detail(id, title, body.version() + 1, current.createdAt(),
-                body.request(), result.report(), result.compare(result));
+                body.request(), result.report(), result.compare(result), body.personalization());
     }
 
     void delete(long owner, long id, int version) {

@@ -20,6 +20,7 @@ export const useExplorePlan = defineStore('explore-plan', {
         plan: {
             cityCode: '',
             mode: 'BRING_RETURN',
+            modifiers: { flightDelayHours: 0, heatwaveDeltaC: 0, securityDelayMinutes: 0 },
             medicine: 'tirzepatide',
             opened: false,
             quantity: 3,

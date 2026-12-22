@@ -3,6 +3,7 @@ package com.ssafy.coldtrip.trip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -84,6 +85,29 @@ class TripServiceTest {
         verify(mapper).insert(eq(1L), eq("Tokyo"), anyString(), eq(json.writeValueAsString(saved)));
         assertEquals(5, result.id());
         assertEquals(TripDto.Status.CURRENT, service.get(1, 5).status());
+    }
+
+    @Test
+    void savesPersonalizationAndKeepsLegacySnapshotsReadable() {
+        var personalization = new TripDto.Personalization("tirzepatide", false, 3, "ice");
+        when(mapper.lastId()).thenReturn(5L);
+
+        var result = service.save(1, new TripDto.Create("Tokyo", request, personalization));
+
+        var input = ArgumentCaptor.forClass(String.class);
+        verify(mapper).insert(eq(1L), eq("Tokyo"), input.capture(), anyString());
+        var root = json.readTree(input.getValue());
+        assertThat(root.path("request").path("cityCode").asString()).isEqualTo("TOKYO");
+        assertThat(root.path("personalization").path("quantity").asInt()).isEqualTo(3);
+        assertEquals(personalization, result.personalization());
+        when(mapper.find(1, 5)).thenReturn(new TripSnapshot(5, "Tokyo", input.getValue(),
+                json.writeValueAsString(saved), 0, LocalDateTime.now()));
+        assertEquals(personalization, service.get(1, 5).personalization());
+    }
+
+    @Test
+    void legacySnapshotHasNoInventedPersonalization() {
+        assertNull(service.get(1, 5).personalization());
     }
 
     @Test

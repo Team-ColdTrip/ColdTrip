@@ -41,7 +41,7 @@ public class ReevaluateColdChainRouteTool {
         int stayMinutes = originalStops.get(replaceStopIndex).stayMinutes();
         changedStops.set(replaceStopIndex,
                 new Stop(new Location(candidate.latitude(), candidate.longitude()),
-                        stayMinutes, candidate.placeId()));
+                        stayMinutes, candidate.placeId(), candidate.title(), "INDOOR", null));
         var changedRoute = new SimulationRoute(
                 new Itinerary(source.route().itinerary().start(), changedStops,
                         source.route().itinerary().airport()),
@@ -55,6 +55,6 @@ public class ReevaluateColdChainRouteTool {
                                           SimulationRoute before) {
         return new SimulationRequest(source.cityCode(), source.mode(), source.departureAt(),
                 source.schedule(), source.flightAt(), source.flightToHomeMinutes(),
-                source.carriedMinutes(), source.conditions(), source.purchases(), route, before);
+                source.carriedMinutes(), source.conditions(), source.purchases(), route, before, source.modifiers());
     }
 }

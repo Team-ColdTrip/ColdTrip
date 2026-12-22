@@ -16,7 +16,7 @@ function route(stayMinutes) {
         pickupIndex: 0,
         itinerary: {
             start: { latitude: 35.68, longitude: 139.76 },
-            stops: [{ location: { latitude: 35.67, longitude: 139.77 }, stayMinutes }],
+            stops: [{ location: { latitude: 35.67, longitude: 139.77 }, stayMinutes, title: '긴자 수령지', placeType: 'MEDICAL' }],
             airport: { latitude: 35.55, longitude: 139.78 },
         },
     }
