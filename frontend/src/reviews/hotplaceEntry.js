@@ -86,3 +86,11 @@ export function hotplaceQueryWithoutPrefill(query = {}) {
     for (const key of HOTPLACE_PREFILL_KEYS) delete next[key]
     return next
 }
+
+/** 핫플레이스 탭: 후기 수가 많은 순으로 정렬한다. 후기 수가 같으면 원래 순서를 유지한다. */
+export function sortByReviewCount(places, countOf) {
+    return places
+        .map((place, index) => ({ place, index, count: Number(countOf(place)) || 0 }))
+        .sort((a, b) => b.count - a.count || a.index - b.index)
+        .map(item => item.place)
+}

@@ -9,7 +9,10 @@
   - 장소 이름·도시 코드·유형·위도·경도·이미지 URL을 프리필한다.
   - 유형 매핑: `AIRPORT→AIRPORT`, `HOTEL/STAY→STAY`, `MEDICAL/PICKUP→MEDICAL`, `ATTRACTION→ATTRACTION`, `SHOPPING→SHOPPING`, `FOOD→FOOD`.
   - 좌표가 없는 프리셋 폴백 장소는 도시 중심 좌표를 사용한다.
-- 공통 내비게이션에 `핫플레이스` 메뉴를 추가한다.
+- 핫플레이스 목록을 `현장 후기`(`/reviews`) 유형 필터 행의 `핫플레이스` 탭으로 합친다.
+  - `핫플레이스` 탭은 장소를 **후기 수가 많은 순**으로 정렬해 보여준다(동점은 기존 순서 유지, 카드에 `1위`·`2위` 배지 표시).
+  - 도시·검색·주의 제보 필터는 그대로 적용된다.
+  - 별도 `핫플레이스` 공통 메뉴 링크는 제거하고, 등록·수정·삭제 화면(`/hotplaces`)과 장소 상세의 `핫플레이스로 등록` 버튼은 유지한다.
 - 등록·수정·삭제는 기존 `POST/PATCH/DELETE /api/v1/hotplaces` API를 그대로 사용한다(백엔드 변경 없음).
 
 ## 프리필 쿼리
@@ -30,11 +33,12 @@
 
 ## 변경 파일
 
-- `frontend/src/reviews/hotplaceEntry.js` — 프리필 쿼리·폼 값 변환 유틸
+- `frontend/src/reviews/hotplaceEntry.js` — 프리필 쿼리·폼 값 변환, `sortByReviewCount` 정렬 유틸
 - `frontend/src/explore/travelCities.js` — `cityCenter` 도시 중심 좌표
 - `frontend/src/views/HotplacesView.vue` — 목록 상단 등록 버튼, 프리필 폼 열기, 로그인 후 복귀
 - `frontend/src/views/PlaceDetailView.vue` — `핫플레이스로 등록` 버튼
-- `frontend/src/App.vue` — 공통 내비게이션 `핫플레이스` 링크
+- `frontend/src/App.vue` — 별도 `핫플레이스` 메뉴 링크 제거 (현장 후기 탭으로 통합)
+- `frontend/src/views/ReviewsView.vue` — `핫플레이스` 탭·후기 많은 순 정렬·순위 배지
 - `frontend/src/reviews/reviews.css` — 장소 상세 상단 액션 정렬
 - `frontend/tests/hotplaceEntry.test.js` — 프리필 변환·진입점 테스트
 

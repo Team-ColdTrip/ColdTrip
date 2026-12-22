@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { assessment, cities, places, types } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import { reviewsApi } from '../api/reviews.js'
+import { sortByReviewCount } from '../reviews/hotplaceEntry.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,14 +14,23 @@ const unavailable = ref(false)
 const loading = ref(false)
 const query = computed({ get: () => typeof route.query.q === 'string' ? route.query.q : '', set: value => filter('q', value) })
 const city = computed(() => cities.includes(route.query.city) ? route.query.city : '')
-const type = computed(() => Object.hasOwn(types, route.query.type ?? '') ? route.query.type : '')
+const hotplace = computed(() => route.query.type === 'hotplace')
+const type = computed(() => route.query.type === 'hotplace'
+    ? 'hotplace'
+    : (Object.hasOwn(types, route.query.type ?? '') ? route.query.type : ''))
 const warning = computed(() => route.query.warning === '1')
 const summary = (id) => summaries.value.find(item => item.placeId === id)
-const results = computed(() => places.filter(place => {
-    const text = [place.name, place.city, place.address, types[place.type], summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
-    return (!city.value || place.city === city.value) && (!type.value || place.type === type.value)
-        && (!warning.value || place.warning) && query.value.toLocaleLowerCase().trim().split(/\s+/).every(word => text.includes(word.replace(/^#/, '')))
-}))
+const reviewCount = place => summary(place.id)?.count ?? 0
+const results = computed(() => {
+    const filtered = places.filter(place => {
+        const text = [place.name, place.city, place.address, types[place.type], summary(place.id)?.latestContent].join(' ').toLocaleLowerCase()
+        return (!city.value || place.city === city.value)
+            && (hotplace.value || !type.value || place.type === type.value)
+            && (!warning.value || place.warning)
+            && query.value.toLocaleLowerCase().trim().split(/\s+/).every(word => text.includes(word.replace(/^#/, '')))
+    })
+    return hotplace.value ? sortByReviewCount(filtered, reviewCount) : filtered
+})
 function filter(key, value) { router.replace({ query: { ...route.query, [key]: value || undefined } }) }
 function reset() { router.replace({ query: {} }) }
 async function load() {
@@ -42,7 +52,7 @@ onMounted(load)
         <section class="reviews-filters" aria-label="장소 검색 및 필터">
             <div class="reviews-search-row">
                 <label class="reviews-search"><ReviewIcon name="search" /><input v-model="query" type="search" aria-label="장소 검색" placeholder="병원 이름, 호텔명, 공항, 도시 또는 #보냉백 같은 키워드로 검색해 보세요"></label>
-                <span class="reviews-count" role="status">검색 결과 <strong>{{ results.length }}곳</strong></span>
+                <span class="reviews-count" role="status">{{ hotplace ? '핫플레이스' : '검색 결과' }} <strong>{{ results.length }}곳</strong>{{ hotplace ? ' · 후기 많은 순' : '' }}</span>
             </div>
             <div class="reviews-filter-row">
                 <div class="reviews-cities" role="group" aria-label="도시">
@@ -51,6 +61,7 @@ onMounted(load)
                 </div>
                 <div class="reviews-types" role="group" aria-label="장소 유형">
                     <button :aria-pressed="!type" :class="{ selected: !type }" @click="filter('type', '')">전체 장소</button>
+                    <button :aria-pressed="hotplace" :class="{ selected: hotplace }" @click="filter('type', 'hotplace')"><ReviewIcon name="spark" />핫플레이스</button>
                     <button v-for="(label, key) in types" :key="key" :aria-pressed="type === key" :class="{ selected: type === key }" @click="filter('type', key)"><ReviewIcon :name="key" />{{ label }}</button>
                     <button :aria-pressed="warning" :class="{ 'warning-selected': warning }" @click="filter('warning', warning ? '' : '1')"><ReviewIcon name="warning" />주의 제보 있음</button>
                 </div>
@@ -59,9 +70,10 @@ onMounted(load)
         <div v-if="unavailable" class="reviews-notice" role="status">실시간 후기 연결이 원활하지 않아 장소 안내만 보여드려요. <button @click="load">다시 시도</button></div>
         <p v-if="loading" class="reviews-loading" role="status">최신 후기를 확인하고 있어요…</p>
         <section v-if="results.length" class="reviews-grid" aria-label="장소 검색 결과">
-            <RouterLink v-for="place in results" :key="place.id" :to="{ path: `/places/${place.id}`, query: route.query }" class="review-place-card">
+            <RouterLink v-for="(place, index) in results" :key="place.id" :to="{ path: `/places/${place.id}`, query: route.query }" class="review-place-card">
                 <div class="review-place-image">
                     <img :src="`/images/reviews/${place.type}.jpg`" :alt="`${place.name} 장소 사진`" loading="lazy">
+                    <span v-if="hotplace" class="hotplace-rank">{{ index + 1 }}위</span>
                     <div class="review-place-badges"><span>{{ place.city }} · {{ types[place.type] }}</span><span v-if="place.warning" class="review-warning"><ReviewIcon name="warning" />주의 확인</span></div>
                 </div>
                 <div class="review-place-body">

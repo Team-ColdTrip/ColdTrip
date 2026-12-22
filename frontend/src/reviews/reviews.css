@@ -34,6 +34,7 @@
 .review-place-badges span { display: inline-flex; align-items: center; gap: 4px; background: #fffffff2; border-radius: 999px; padding: 5px 9px; color: #285078; font-size: 10px; font-weight: 700; }
 .review-place-badges .review-warning { color: #a14c50; background: #fff2f1f5; }
 .review-place-badges svg { width: 12px; height: 12px; }
+.hotplace-rank { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 4px; background: #fff4e8f2; color: #b45309; border-radius: 999px; padding: 5px 10px; font-size: 10px; font-weight: 750; }
 .review-place-body { padding: 20px; flex: 1; display: flex; flex-direction: column; }
 .review-place-body h2 { margin: 0 0 6px; font-size: 16px; font-weight: 750; letter-spacing: -.035em; }
 .review-address { display: flex; align-items: center; gap: 4px; color: #7b8593; font-size: 12px; margin: 0 0 12px; }

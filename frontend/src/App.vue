@@ -77,7 +77,6 @@ async function logout() {
                     <RouterLink to="/my-trips">내 일정</RouterLink>
                 </template>
                 <RouterLink to="/reviews">현장 후기</RouterLink>
-                <RouterLink to="/hotplaces">핫플레이스</RouterLink>
                 <RouterLink to="/notices">공지사항</RouterLink>
                 <div class="mobile-account">
                     <template v-if="signedIn">

@@ -8,6 +8,7 @@ import {
     fieldsFromHotplaceQuery,
     hotplaceQueryFromPlace,
     hotplaceQueryWithoutPrefill,
+    sortByReviewCount,
 } from '../src/reviews/hotplaceEntry.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -91,12 +92,35 @@ test('등록 폼을 닫으면 프리필 쿼리만 지우고 목록 필터는 유
     assert.deepEqual(next, { city: 'TOKYO', category: 'MEDICAL', q: '약국' })
 })
 
-test('목록·장소 상세·공통 메뉴에 핫플레이스 등록 진입점이 연결되어 있다', () => {
+test('핫플레이스 탭은 후기 수가 많은 순으로 정렬하고 동점은 원래 순서를 유지한다', () => {
+    const list = [
+        { id: 'a', name: 'A' },
+        { id: 'b', name: 'B' },
+        { id: 'c', name: 'C' },
+        { id: 'd', name: 'D' },
+    ]
+    const counts = { a: 1, b: 5, c: 0, d: 5 }
+    const sorted = sortByReviewCount(list, place => counts[place.id])
+    assert.deepEqual(sorted.map(place => place.id), ['b', 'd', 'a', 'c'])
+    assert.deepEqual(list.map(place => place.id), ['a', 'b', 'c', 'd'])
+})
+
+test('현장 후기 유형 필터에 핫플레이스 탭이 있고, 별도 핫플레이스 메뉴는 제거했다', () => {
+    const reviews = read('src/views/ReviewsView.vue')
     const app = read('src/App.vue')
+
+    assert.ok(reviews.includes("filter('type', 'hotplace')"))
+    assert.ok(reviews.includes('핫플레이스'))
+    assert.ok(reviews.includes('후기 많은 순'))
+    assert.ok(reviews.includes('sortByReviewCount(filtered, reviewCount)'))
+    assert.ok(reviews.includes('hotplace-rank'))
+    assert.ok(!app.includes('to="/hotplaces"'))
+})
+
+test('목록·장소 상세에 핫플레이스 등록 진입점이 연결되어 있다', () => {
     const hotplaces = read('src/views/HotplacesView.vue')
     const detail = read('src/views/PlaceDetailView.vue')
 
-    assert.ok(app.includes('<RouterLink to="/hotplaces">핫플레이스</RouterLink>'))
     assert.ok(hotplaces.includes('@click="startCreate"'))
     assert.ok(hotplaces.includes('핫플레이스 등록'))
     assert.ok(hotplaces.includes('openPrefill'))
