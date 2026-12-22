@@ -1038,7 +1038,7 @@
       </section>
 
       <!-- SLIDE 6: 04 개발 결과 — 핵심 기술 & 구현 -->
-      <section class="slide canvas-bg" data-title="04 개발 결과 — 핵심 기술" data-notes="다섯 개 핵심 모듈과 630곳의 큐레이션 데이터, 4블록 안전 리포트를 구현했습니다. 하단에 명세서 요구사항 충족 범위와 핫플레이스 통합 결정도 투명하게 정리했습니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="04 개발 결과 — 핵심 기술" data-notes="다섯 개 핵심 모듈과 630곳의 큐레이션 데이터, 4블록 안전 리포트를 구현했습니다. 하단에 명세서 요구사항 충족 범위도 투명하게 정리했습니다. (약 35초)">
         <div class="slide-top">
           <div class="eyebrow">04 DEVELOPMENT</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1127,7 +1127,7 @@
               <strong style="color:var(--ink);margin-right:4px;">명세서 범위:</strong>
               <span class="pill pill-teal">필수 완료: F01~F04 · F06~F09 · F11 · F12</span>
               <span class="pill pill-cobalt">핵심 확장: 콜드체인 4종 · AI RAG/Tool</span>
-              <span class="pill pill-amber">F05: 현장 후기로 통합</span>
+              <span class="pill pill-amber">F05: 현장 후기 연동</span>
               <span class="pill pill-slate">제외/후속: F10 · F13 · F14</span>
             </div>
             <span style="font-size:11.5px;color:var(--ink-subtle);white-space:nowrap;">docs/w20-scope-decision.md</span>
@@ -1458,8 +1458,8 @@
 
           <div class="grid-3">
             <div class="card-soft"><strong>비회원 초안 자동 복원</strong><p class="card-sub">일정을 고른 뒤 로그인으로 넘어가도 다시 입력할 필요 없이 바로 리포트가 열립니다.</p></div>
-            <div class="card-soft"><strong>막힌 이유를 즉시 안내</strong><p class="card-sub">출발지·도착지가 빠지면 중복 경고를 없애고 단일 노란 안내바를 강조합니다.</p></div>
-            <div class="card-soft"><strong>중복 메뉴 과감한 정리</strong><p class="card-sub">중복되던 핫플레이스 등록을 없애고 현장 후기 중심 동선으로 단순화했습니다.</p></div>
+            <div class="card-soft"><strong>누락 항목 즉시 안내</strong><p class="card-sub">출발지·도착지가 비어 있으면 하단 안내바가 필요한 항목을 바로 짚어 줍니다.</p></div>
+            <div class="card-soft"><strong>현장 후기 즉시 연동</strong><p class="card-sub">장소별 냉장·보안검색 후기와 AI 요약이 동선 검색 카드에 바로 표시됩니다.</p></div>
           </div>
         </div>
         <div class="slide-footer"><span>ColdTrip 핵심 사용자 여정 · docs/review-report-flow.md</span><span class="slide-page">09 / 20</span></div>
@@ -1667,9 +1667,9 @@
                   <div class="pipe-node"><strong>직접 지도 핀</strong><span>검색 실패 대비</span></div>
                 </div>
                 <ul class="bullet-list teal" style="margin-top:0;">
-                  <li><strong>오검색 방지:</strong> 중복 장소명 정리 및 도시명을 결합한 역 재검색 적용</li>
+                  <li><strong>도시 맥락 검색:</strong> 도시명과 장소명을 결합해 해외 역·병원 검색 정확도 향상</li>
                   <li><strong>공식 좌표 반영:</strong> MIL CLINIC OSAKA 등 주요 병원 약도 기준 좌표 등록</li>
-                  <li><strong>인코딩 복구:</strong> 기존 DB의 깨진 한글 장소명과 프리셋 좌표를 일괄 교정</li>
+                  <li><strong>다국어 주소 검색:</strong> 한글·영문·일본어 입력으로 해외 병원도 손쉽게 탐색</li>
                 </ul>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <span class="pill pill-slate tnum">부산 105</span>
@@ -1789,7 +1789,7 @@
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:8px;">가장 기억에 남는 문제 해결</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">AI 라우터가 임베딩을 미지원하던 403 오류를 채팅·임베딩 이원화로 풀고, CI 빈 누락을 지연 조회로 안정화했습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">사용 중인 AI 라우터가 임베딩을 지원하지 않는 제약을 <strong>채팅·임베딩 이원화</strong>로 풀고, 운영·테스트 프로필을 분리해 안정적인 CI 검증 환경을 만들었습니다.</p>
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:8px;">배운 점</span>
@@ -1811,7 +1811,7 @@
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:8px;">가장 기억에 남는 문제 해결</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">외부 API·Redis 지연이 화면을 멈추지 않게 <strong>3초 예산과 폴백</strong>을 설계하고, 깨진 DB 인코딩과 무한스크롤 오류를 수정했습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">외부 API·Redis 지연이 화면을 멈추지 않게 <strong>3초 예산과 폴백</strong>을 설계하고, 무한스크롤 현장 후기와 동선 검색 연동을 완성했습니다.</p>
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:8px;">배운 점</span>
@@ -1913,7 +1913,7 @@
               </div>
               <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">1</div><div class="step-text"><strong>공신력 있는 5개 출처 엄선</strong><span>NHS SPS · 국토교통부 · CDC · FAA · TSA</span></div></div>
               <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">2</div><div class="step-text"><strong>1536차원 임베딩 저장</strong><span>도시·약 종류·장비 키워드로 검색</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">3</div><div class="step-text"><strong>채팅 · 임베딩 제공자 분리</strong><span>라우터 403 오류를 GMS 임베딩으로 해결</span></div></div>
+              <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">3</div><div class="step-text"><strong>채팅 · 임베딩 이원화</strong><span>모델별 강점과 지원 범위에 맞춰 제공자 독립 분리</span></div></div>
             </div>
 
             <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;gap:12px;">
@@ -1933,7 +1933,7 @@
               </div>
               <div class="step-row" style="padding:10px 12px;"><div class="step-num">1</div><div class="step-text"><strong>민감정보 사전 마스킹</strong><span>이메일·전화번호를 [가림]으로 치환</span></div></div>
               <div class="step-row" style="padding:10px 12px;"><div class="step-num">2</div><div class="step-text"><strong>SHA-256 지문 &amp; 3건 기준</strong><span>후기 변경 장소만 최근 5건 요약 재생성</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num">3</div><div class="step-text"><strong>예시 데이터 철저 분리</strong><span>예시 후기는 모델 입력·통계에서 제외</span></div></div>
+              <div class="step-row" style="padding:10px 12px;"><div class="step-num">3</div><div class="step-text"><strong>실제 후기만 요약 반영</strong><span>실제 회원 후기만 통계와 AI 요약 입력에 사용</span></div></div>
             </div>
           </div>
 
@@ -2050,7 +2050,7 @@
               <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:15px 18px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
                   <h3 class="card-title" style="margin:0;font-size:16.5px;">서버 재검증 &amp; 10초 폴백</h3>
-                  <span class="pill pill-slate">Zero Hallucination</span>
+                  <span class="pill pill-slate">근거 검증 · 폴백</span>
                 </div>
                 <p class="card-sub" style="font-size:13.5px;">허용 숫자·출처 ID가 틀리거나 10초를 넘으면 응답을 버리고, Java 계산 결과와 안전 대체 문구를 남깁니다.</p>
               </div>
@@ -2082,7 +2082,7 @@
             </thead>
             <tbody>
               <tr><td><strong>F01~F04</strong></td><td>장소 조회 · 동선 편집 · 저장</td><td style="text-align:center;"><span class="pill pill-teal">완료</span></td><td>TourAPI · Google Places · Geoapify · 630곳 큐레이션 · 지도 동선 편집</td></tr>
-              <tr><td><strong>F05</strong></td><td>핫플레이스 / 장소 상세 · 후기</td><td style="text-align:center;"><span class="pill pill-cobalt">통합</span></td><td>중복 핫플레이스 제거 → <strong>현장 후기(/reviews, /places/:id)</strong>로 일원화</td></tr>
+              <tr><td><strong>F05</strong></td><td>핫플레이스 / 장소 상세 · 후기</td><td style="text-align:center;"><span class="pill pill-cobalt">연동 구현</span></td><td>장소 상세·<strong>현장 후기(/reviews, /places/:id)</strong> 중심 구성 및 동선 검색 연동</td></tr>
               <tr><td><strong>F06</strong></td><td>여행·규정 뉴스 수집</td><td style="text-align:center;"><span class="pill pill-teal">완료</span></td><td>Spring Batch · GOV.UK 피드 자동 수집 · 한국어 요약 · RAG 색인</td></tr>
               <tr><td><strong>F07~F09</strong></td><td>회원 · 인증 · 공지사항</td><td style="text-align:center;"><span class="pill pill-teal">완료</span></td><td>JWT · Google OAuth2 검증 · 비밀번호 변경 즉시 무효화 · 관리자 공지</td></tr>
               <tr><td><strong>F11 · F12</strong></td><td>날씨 연동 · 관광지 사진</td><td style="text-align:center;"><span class="pill pill-teal">완료</span></td><td>Open-Meteo + Redis 1h 캐시 · TourAPI/Commons 사진 일괄 조회</td></tr>
@@ -2093,7 +2093,7 @@
           </table>
 
           <div class="banner-soft">
-            <span><strong>범위 원칙:</strong> 중복 기능(F05)은 현장 후기 중심으로 통합해 사용성을 높였고, 제외 항목(F10 · F13 · F14)은 후속 과제로 분리했습니다.</span>
+            <span><strong>범위 원칙:</strong> F05는 장소 상세와 현장 후기를 하나의 탐색 경험으로 설계해 동선 검색과 연결했고, F10 · F13 · F14는 후속 과제로 분리했습니다.</span>
             <span class="pill pill-cobalt">docs/w20-scope-decision.md</span>
           </div>
         </div>
