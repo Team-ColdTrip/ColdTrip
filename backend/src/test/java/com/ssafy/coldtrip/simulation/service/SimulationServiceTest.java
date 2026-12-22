@@ -16,6 +16,7 @@ import com.ssafy.coldtrip.simulation.domain.Itinerary;
 import com.ssafy.coldtrip.simulation.domain.Location;
 import com.ssafy.coldtrip.simulation.domain.Purchases;
 import com.ssafy.coldtrip.simulation.domain.SimulationRoute;
+import com.ssafy.coldtrip.simulation.domain.ScenarioModifiers;
 import com.ssafy.coldtrip.simulation.domain.SimulationVerdict;
 import com.ssafy.coldtrip.simulation.domain.Stop;
 import com.ssafy.coldtrip.simulation.domain.TemperatureConditions;
@@ -72,6 +73,25 @@ class SimulationServiceTest {
         assertEquals(70, result.airportMarginMin());
         assertEquals(210, result.samples().getLast().elapsedMinutes());
         verify(external).getForecastTemp(city.name(), START.toLocalDate());
+    }
+
+    @Test
+    @DisplayName("연착·폭염·보안 대기는 실제 노출 시간과 공항 여유·외기온에 반영된다")
+    void appliesScenarioModifiers() {
+        var base = request(City.BUSAN, TravelMode.BRING_RETURN, route(10, null), null);
+        var modified = new SimulationRequest(base.cityCode(), base.mode(), base.departureAt(), base.schedule(),
+                base.flightAt(), base.flightToHomeMinutes(), base.carriedMinutes(), base.conditions(),
+                base.purchases(), base.route(), base.before(), new ScenarioModifiers(2, 5, 40));
+
+        var baselineResult = service.simulate(base);
+        var modifiedResult = service.simulate(modified);
+
+        assertEquals(300, baselineResult.samples().getLast().elapsedMinutes());
+        assertEquals(420, modifiedResult.samples().getLast().elapsedMinutes());
+        assertEquals(70, baselineResult.airportMarginMin());
+        assertEquals(10, modifiedResult.airportMarginMin());
+        assertEquals(10, modifiedResult.weather().temperatureCelsius());
+        assertTrue(modifiedResult.maxTempC() > baselineResult.maxTempC());
     }
 
     @Test

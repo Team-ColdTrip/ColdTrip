@@ -22,6 +22,8 @@ test('홈 CTA와 내 일정 배경은 공통 팔레트와 대비 규칙을 따�
     assert.match(home, /home-primary-action/)
     assert.match(home, /\.home-primary-action,\s*\.home-primary-action:hover\s*\{\s*color:\s*#FFFFFF/s)
     assert.match(trips, /bg-\[#F8FAFC\]/)
+    assert.match(trips, /내 콜드트립 일정/)
+    assert.match(trips, /\.trip-primary-action,\s*\.trip-primary-action:hover\s*\{\s*color:\s*#FFFFFF/s)
     assert.doesNotMatch(trips, /from-teal-50|to-white/)
 })
 

@@ -6,13 +6,27 @@ import com.ssafy.coldtrip.simulation.domain.Purchases;
 import com.ssafy.coldtrip.simulation.domain.SimulationRoute;
 import com.ssafy.coldtrip.simulation.domain.TemperatureConditions;
 import com.ssafy.coldtrip.simulation.domain.TravelMode;
+import com.ssafy.coldtrip.simulation.domain.ScenarioModifiers;
 import java.time.LocalDateTime;
 
 /** 시각은 출발 도시 현지 기준이다. 비행과 귀가 구간은 시차를 피하기 위해 분으로 받는다. */
 public record SimulationRequest(City cityCode, TravelMode mode, LocalDateTime departureAt,
                                 AirportSchedule schedule, LocalDateTime flightAt, int flightToHomeMinutes,
                                 int carriedMinutes, TemperatureConditions conditions, Purchases purchases,
-                                SimulationRoute route, SimulationRoute before) {
+                                SimulationRoute route, SimulationRoute before, ScenarioModifiers modifiers) {
+
+    public SimulationRequest(City cityCode, TravelMode mode, LocalDateTime departureAt,
+                             AirportSchedule schedule, LocalDateTime flightAt, int flightToHomeMinutes,
+                             int carriedMinutes, TemperatureConditions conditions, Purchases purchases,
+                             SimulationRoute route, SimulationRoute before) {
+        this(cityCode, mode, departureAt, schedule, flightAt, flightToHomeMinutes, carriedMinutes,
+                conditions, purchases, route, before, ScenarioModifiers.none());
+    }
+
+    @Override
+    public ScenarioModifiers modifiers() {
+        return modifiers == null ? ScenarioModifiers.none() : modifiers;
+    }
 
     /** 필수값과 시각 순서를 확인한 뒤 외부 데이터를 조회한다. */
     public SimulationRequest {

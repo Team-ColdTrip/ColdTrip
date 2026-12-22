@@ -3,11 +3,15 @@ package com.ssafy.coldtrip.simulation.domain;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Objects;
 
-/** 경유지 위치와 체류 시간, 계획에서 연결된 장소 번호를 함께 보관한다. */
+/** 경유지 위치와 체류 시간, 계획에서 연결된 장소 번호와 화면 표시 정보를 함께 보관한다. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record Stop(Location location, int stayMinutes, Long placeId) {
+public record Stop(Location location, int stayMinutes, Long placeId, String title, String placeType, String imageUrl) {
     public Stop(Location location, int stayMinutes) {
-        this(location, stayMinutes, null);
+        this(location, stayMinutes, null, null, null, null);
+    }
+
+    public Stop(Location location, int stayMinutes, Long placeId) {
+        this(location, stayMinutes, placeId, null, null, null);
     }
 
     /** 경유지 위치가 있고 체류 시간과 장소 번호가 유효한지 확인한다. */

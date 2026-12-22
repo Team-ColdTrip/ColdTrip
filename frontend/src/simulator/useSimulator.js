@@ -8,6 +8,10 @@ import { createTokyoRequest, exampleReport } from './tokyoExample.js'
 const BUSAN_TARGET_INDEX = 1
 const BUSAN_FIXTURE_STAY_MINUTES = 70
 
+function defaultPersonalization() {
+    return { medicine: 'tirzepatide', opened: false, quantity: 3, cooler: 'ice' }
+}
+
 function stopStay(request, routeKey, stopIndex) {
     return request?.[routeKey]?.itinerary?.stops?.[stopIndex]?.stayMinutes
 }
@@ -46,6 +50,7 @@ export function useSimulator() {
     const savedPlan = ref(null)
     const loadingPlan = ref(false)
     const dirty = ref(false)
+    const personalization = ref(defaultPersonalization())
 
     const appliedIndex = ref(null)
     let pending
@@ -100,6 +105,7 @@ export function useSimulator() {
                 version: result.version,
                 request: structuredClone(toRaw(result.request)),
             }
+            personalization.value = result.personalization ?? null
             comparedRequest.value = structuredClone(toRaw(result.request))
             report.value = result.report
             scenario.value = result.request.cityCode
@@ -119,36 +125,25 @@ export function useSimulator() {
         }
     }
 
-    async function compare() {
-        if (busy.value) return
-        const loaded = savedPlan.value
-        clearReport()
+    async function runComparison(request) {
         const controller = new AbortController()
         pending = controller
         busy.value = true
         try {
-            let request
-            if (loaded) {
-                const targetIndex = coachStopIndex(loaded.request)
-                if (targetIndex < 0) throw new Error('변경할 경유지가 없습니다.')
-                request = changeSavedPlan(loaded.request, stay.value, targetIndex)
-            } else {
-                request = scenario.value === 'BUSAN'
-                    ? createBusanRequest(stay.value)
-                    : createTokyoRequest(stay.value)
-            }
             const result = await requestComparison(request, auth.accessToken, controller.signal)
-            if (pending !== controller) return
+            if (pending !== controller) return false
             report.value = structuredClone(toRaw(result))
             comparedRequest.value = request
-            if (loaded) dirty.value = true
+            if (savedPlan.value) dirty.value = true
+            return true
         } catch (failure) {
-            if (pending !== controller) return
+            if (pending !== controller) return false
             const needsLogin = [401, 403].includes(failure.response?.status)
             if (failure.message === '변경할 경유지가 없습니다.') error.value = failure.message
             else error.value = needsLogin
                 ? '로그인 후 다시 비교해 주세요.'
                 : '비교 결과를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+            return false
         } finally {
             if (pending === controller) {
                 pending = undefined
@@ -157,12 +152,38 @@ export function useSimulator() {
         }
     }
 
+    async function compare() {
+        if (busy.value) return false
+        const loaded = savedPlan.value
+        clearReport()
+        let request
+        if (loaded) {
+            const targetIndex = coachStopIndex(loaded.request)
+            if (targetIndex < 0) {
+                error.value = '변경할 경유지가 없습니다.'
+                return false
+            }
+            request = changeSavedPlan(loaded.request, stay.value, targetIndex)
+        } else {
+            request = scenario.value === 'BUSAN'
+                ? createBusanRequest(stay.value)
+                : createTokyoRequest(stay.value)
+        }
+        return runComparison(request)
+    }
+
+    async function recalculateCurrent() {
+        if (busy.value || !comparedRequest.value) return false
+        return runComparison(structuredClone(toRaw(comparedRequest.value)))
+    }
+
     function loadTokyoExample() {
         clearReport()
         savedPlan.value = null
         scenario.value = 'TOKYO'
         stay.value = 10
         report.value = exampleReport
+        personalization.value = defaultPersonalization()
         example.value = true
         fixturePlan.value = false
     }
@@ -172,6 +193,7 @@ export function useSimulator() {
         savedPlan.value = null
         scenario.value = 'BUSAN'
         stay.value = BUSAN_FIXTURE_STAY_MINUTES
+        personalization.value = defaultPersonalization()
         example.value = true
         fixturePlan.value = true
     }
@@ -268,7 +290,7 @@ export function useSimulator() {
 
     return {
         stay, report, comparedRequest, busy, error, example, scenario, fixturePlan, savedPlan, loadingPlan,
-        beforeMinutes, afterMinutes, coachIndex, canSave, clearReport, compare, loadTokyoExample,
-        loadBusanExample, loadSavedPlan, applyAlternative,
+        beforeMinutes, afterMinutes, coachIndex, canSave, personalization, clearReport, compare, recalculateCurrent,
+        loadTokyoExample, loadBusanExample, loadSavedPlan, applyAlternative,
     }
 }

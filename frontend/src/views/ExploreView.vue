@@ -113,6 +113,30 @@ async function removeStop(index) {
     await recalculate()
 }
 
+async function changeStay({ index, delta }) {
+    const stop = draft.plan.waypoints[index]
+    if (!stop) return
+    stop.stayMinutes = Math.max(0, stop.stayMinutes + delta)
+    await recalculate()
+}
+
+async function addPlace(place) {
+    if (!Number.isFinite(place?.lat) || !Number.isFinite(place?.lng)) return
+    draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place, stayMinutes: 30 })
+    await recalculate()
+}
+
+async function changeScenario(patch) {
+    draft.plan.modifiers = {
+        flightDelayHours: 0,
+        heatwaveDeltaC: 0,
+        securityDelayMinutes: 0,
+        ...draft.plan.modifiers,
+        ...patch,
+    }
+    await recalculate()
+}
+
 function restart() {
     clearExploreDraft()
     openStep(1)
@@ -230,7 +254,8 @@ onMounted(async () => {
             <ReportPanel :report="report" :context="reportContext" :stops="reportStops" :editable="true"
                          :show-save="true" :save-request="reportContext.plan"
                          @change-cooler="changeCooler" @trim-outdoor="trimOutdoor"
-                         @move-stop="moveStop" @remove-stop="removeStop" @restart="restart" />
+                         @move-stop="moveStop" @remove-stop="removeStop" @change-stay="changeStay"
+                         @add-place="addPlace" @scenario-change="changeScenario" @restart="restart" />
         </div>
         <NewsList/>
     </main>
