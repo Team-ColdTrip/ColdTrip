@@ -3,7 +3,7 @@ package com.ssafy.coldtrip.community.service;
 import com.ssafy.coldtrip.community.dto.ReviewDto;
 import com.ssafy.coldtrip.community.mapper.ReviewMapper;
 import java.security.Principal;
-import java.util.List;
+import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,23 +12,31 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ReviewService {
     private final ReviewMapper mapper;
+    private final ReviewClassificationService classification;
 
-    public ReviewService(ReviewMapper mapper) { this.mapper = mapper; }
-
-    public List<ReviewDto.Review> list(String placeId) {
-        place(placeId);
-        return mapper.list(placeId);
+    public ReviewService(ReviewMapper mapper, ReviewClassificationService classification) {
+        this.mapper = mapper;
+        this.classification = classification;
     }
 
-    public List<ReviewDto.Summary> summaries() { return mapper.summaries(); }
+    public java.util.List<ReviewDto.Review> list(String placeId) {
+        place(placeId);
+        return mapper.list(placeId).stream().map(ReviewService::review).toList();
+    }
+
+    public java.util.List<ReviewDto.Summary> summaries() {
+        return mapper.summaries();
+    }
 
     @Transactional
     public ReviewDto.Review create(Principal user, ReviewDto.Create body) {
         long memberId = owner(user);
         if (body == null) throw invalid();
         long spotId = place(body.placeId());
-        mapper.insert(spotId, memberId, content(body.content()));
-        return mapper.find(mapper.lastId());
+        String text = content(body.content());
+        ReviewDto.Classification result = classification.classify(text);
+        mapper.insert(spotId, memberId, text, String.join(",", result.tags()), result.warning(), result.source());
+        return review(mapper.find(mapper.lastId()));
     }
 
     @Transactional
@@ -37,8 +45,11 @@ public class ReviewService {
         if (body == null) throw invalid();
         String text = content(body.content());
         owned(id, memberId);
-        if (mapper.update(id, memberId, text) != 1) throw missing();
-        return mapper.find(id);
+        ReviewDto.Classification result = classification.classify(text);
+        if (mapper.update(id, memberId, text, String.join(",", result.tags()), result.warning(), result.source()) != 1) {
+            throw missing();
+        }
+        return review(mapper.find(id));
     }
 
     @Transactional
@@ -49,18 +60,27 @@ public class ReviewService {
     }
 
     private long place(String placeId) {
-        if (placeId == null || !placeId.matches("[a-z0-9-]{1,80}")) throw invalid();
+        if (placeId == null || !placeId.matches("[A-Za-z0-9:_-]{1,160}")) throw invalid();
         Long spotId = mapper.spotId(placeId);
         if (spotId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "장소를 찾을 수 없어요.");
         return spotId;
     }
 
     private void owned(long id, long memberId) {
-        ReviewDto.Review review = mapper.find(id);
+        ReviewDto.ReviewRow review = mapper.find(id);
         if (review == null) throw missing();
         if (review.memberId() != memberId) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "본인이 작성한 후기만 변경할 수 있어요.");
         }
+    }
+
+    private static ReviewDto.Review review(ReviewDto.ReviewRow row) {
+        if (row == null) throw missing();
+        java.util.List<String> tags = row.tags() == null || row.tags().isBlank()
+                ? java.util.List.of()
+                : Arrays.stream(row.tags().split(",")).map(String::strip).filter(value -> !value.isEmpty()).toList();
+        return new ReviewDto.Review(row.id(), row.placeId(), row.memberId(), row.nickname(), row.content(),
+                tags, row.warning(), row.classificationSource(), row.createdAt(), row.updatedAt());
     }
 
     private static long owner(Principal user) {

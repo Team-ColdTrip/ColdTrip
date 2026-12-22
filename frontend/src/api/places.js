@@ -31,3 +31,39 @@ export async function loadPlacePhotos(places, signal) {
         return {}
     }
 }
+
+function placeRequestError(error, fallback) {
+    const message = error.response?.data?.message ?? (error.response || error.isAxiosError ? fallback : error.message)
+    return Object.assign(new Error(message), { status: error.response?.status })
+}
+
+export async function placeDetail(placeId) {
+    try {
+        const { data } = await apiClient.request({ url: `/places/${encodeURIComponent(placeId)}`, timeout: PLACE_SEARCH_TIMEOUT_MS })
+        if (!data || !Object.hasOwn(data, 'data') || !data.data) throw new Error('장소 응답을 확인할 수 없어요.')
+        return data.data
+    } catch (error) {
+        throw placeRequestError(error, '장소 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+    }
+}
+
+export async function resolvePlace(place) {
+    try {
+        const { data } = await apiClient.request({ url: '/places/resolve', method: 'POST', data: {
+            source: place.source,
+            externalId: place.externalId,
+            title: place.title,
+            category: place.category ?? null,
+            placeType: place.kind ?? null,
+            cityCode: place.cityCode,
+            address: place.address ?? null,
+            lat: place.lat,
+            lng: place.lng,
+            imageUrl: place.photo?.url ?? place.imageUrl ?? null,
+        }, timeout: PLACE_SEARCH_TIMEOUT_MS })
+        if (!data || !Object.hasOwn(data, 'data') || !data.data?.placeId) throw new Error('장소 응답을 확인할 수 없어요.')
+        return data.data
+    } catch (error) {
+        throw placeRequestError(error, '장소 상세를 준비하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    }
+}
