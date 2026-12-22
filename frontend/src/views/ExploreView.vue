@@ -13,6 +13,7 @@ import { findOutdoorTrimTarget } from '../report/reportActions.js'
 import { removeWaypoint } from '../explore/waypointActions.js'
 import { clearExploreDraft, restoreExploreDraft, saveExploreDraft } from '../explore/exploreDraft.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
+import { readCoolerPreference } from '../explore/coolerPreference.js'
 import { useAuthStore } from '../stores/auth.js'
 import '../explore/travel-check.css'
 
@@ -46,6 +47,12 @@ const reportStops = computed(() => draft.plan.waypoints.map(stop => ({
 const route = useRoute()
 const router = useRouter()
 const restoredReportDraft = restoreExploreDraft(draft)
+
+// 로그인 사용자가 설정한 기본 보냉 키트를, 직접 바꾸지 않았고 복원된 초안도 없을 때만 적용한다.
+watch(() => auth.profile?.email, email => {
+    if (!email || restoredReportDraft || draft.coolerTouched) return
+    draft.applyCoolerPreference(readCoolerPreference(email))
+}, { immediate: true })
 
 watch(() => route.query.city, city => {
     const code = travelCity(city)

@@ -275,7 +275,7 @@ html:has(.auth-page) { scrollbar-gutter: stable; }
     font-weight: 650;
 }
 
-.form-field input {
+.form-field input, .form-field select {
     width: 100%;
     min-height: 46px;
     border: 1px solid #cbd3df;
@@ -288,6 +288,7 @@ html:has(.auth-page) { scrollbar-gutter: stable; }
 }
 
 .form-field input::placeholder { color: var(--muted); }
+.form-field select { font: inherit; }
 .password-field { position: relative; }
 .password-field input { padding-right: 104px; }
 
@@ -351,7 +352,7 @@ html:has(.auth-page) { scrollbar-gutter: stable; }
 @media (max-width: 680px) {
     .site-header-inner { gap: 20px; }
     .auth-page { padding: 20px 14px; }
-    .form-field input { font-size: 16px; }
+    .form-field input, .form-field select { font-size: 16px; }
     .auth-card { grid-template-columns: minmax(0, 1fr); }
     .auth-intro, .auth-content { padding: 22px; }
     .auth-intro img { display: none; }

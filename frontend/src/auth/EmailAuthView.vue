@@ -5,6 +5,8 @@ import AuthLayout from './AuthLayout.vue'
 import { useAuthStore } from '../stores/auth.js'
 import { loginDestination } from '../router/index.js'
 import { accountApi } from './api.js'
+import { coolers } from '../explore/prototypeOptions.js'
+import { DEFAULT_COOLER, readCoolerPreference, saveCoolerPreference } from '../explore/coolerPreference.js'
 
 import googleIcon from '../assets/providers/google.svg'
 import naverIcon from '../assets/providers/naver.svg'
@@ -25,6 +27,9 @@ const showPassword = ref(false)
 const enabledProviders = ref(null)
 const socialLoadError = ref(false)
 const reportNotice = ref(false)
+const cooler = ref(DEFAULT_COOLER)
+
+watch(email, value => { cooler.value = readCoolerPreference(value) })
 
 watch(() => route.query.intent, (intent, _, onCleanup) => {
     reportNotice.value = intent === 'report'
@@ -102,10 +107,13 @@ async function submitEmail() {
         const credentials = { email: email.value.trim(), password: password.value }
         if (signup.value) {
             await accountApi.signup({ ...credentials, name: name.value.trim() })
+            saveCoolerPreference(credentials.email, cooler.value)
             await router.replace({ name: 'login', query: { status: 'registered' } })
             return
         }
-        await finishLogin(await accountApi.login(credentials))
+        const session = await accountApi.login(credentials)
+        saveCoolerPreference(credentials.email, cooler.value)
+        await finishLogin(session)
     } catch (error) {
         errorMessage.value = error.message
     } finally {
@@ -207,6 +215,13 @@ async function startSocial(provider) {
                 <input v-model="confirmation" type="password" autocomplete="new-password"
                        placeholder="비밀번호를 한 번 더 입력해 주세요" maxlength="72" required>
             </label>
+            <label class="form-field">
+                기본 보냉 키트
+                <select v-model="cooler">
+                    <option v-for="option in coolers" :key="option.id" :value="option.id">{{ option.name }}</option>
+                </select>
+            </label>
+            <p class="help-text">로그인 후 여행 안전 체크에서 이 보냉 키트를 기본값으로 사용해요.</p>
             <p v-if="errorMessage" class="notice error-notice" role="alert">{{ errorMessage }}</p>
             <button type="submit" class="primary-button" :disabled="submitting || !!socialPending">
                 {{ submitting ? '처리 중…' : signup ? '가입하고 여행 체크하기' : '로그인하고 여행 체크하기' }}
