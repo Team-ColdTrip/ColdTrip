@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { tabStorage } from '../stores/auth.js'
 import AccountView from '../auth/AccountView.vue'
-import { readTripReturn, rememberTripReturn } from './tripReturn.js'
 
 const EmailAuthView = () => import('../auth/EmailAuthView.vue')
 
@@ -16,6 +14,12 @@ const router = createRouter({
         {
             path: '/simulator',
             component: () => import('../views/SimulatorView.vue'),
+            beforeEnter: to => {
+                const planId = to.query.planId
+                return typeof planId === 'string' && /^[1-9]\d*$/.test(planId)
+                    ? true
+                    : { name: 'explore' }
+            },
         },
         { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
         { path: '/reviews', name: 'reviews', component: () => import('../views/ReviewsView.vue') },
@@ -25,13 +29,5 @@ const router = createRouter({
         { path: '/community', redirect: { name: 'reviews' } },
     ],
 })
-
-router.afterEach((to, from, failure) => {
-    rememberTripReturn(tabStorage, to, from, failure)
-})
-
-export function loginDestination() {
-    return readTripReturn(tabStorage) ?? { name: 'account' }
-}
 
 export default router

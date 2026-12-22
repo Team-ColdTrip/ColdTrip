@@ -3,7 +3,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AuthLayout from './AuthLayout.vue'
 import { useAuthStore } from '../stores/auth.js'
-import { loginDestination } from '../router/index.js'
 import { accountApi } from './api.js'
 import { coolers } from '../explore/prototypeOptions.js'
 import { DEFAULT_COOLER, readCoolerPreference, saveCoolerPreference } from '../explore/coolerPreference.js'
@@ -69,7 +68,7 @@ async function loadProviders() {
 
 async function finishLogin(result) {
     account.setSession(result)
-    await router.replace(loginDestination())
+    await router.replace({ name: 'home' })
 }
 
 onMounted(async () => {
