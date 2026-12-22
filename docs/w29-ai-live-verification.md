@@ -99,3 +99,8 @@
 2. `OPENAI_API_KEY`에 Fireworks 키를, `GMS_API_KEY`·`GMS_BASE_URL`에 임베딩 제공자 값을 넣는다.
 3. `SPRING_PROFILES_ACTIVE=ai-live`로 백엔드를 실행한다(예: `./gradlew bootRun --args='--server.port=8082'`).
 4. 회원가입·로그인 후 계획을 저장하고 `POST /api/v1/plans/{planId}/ai-briefings`를 호출한다.
+### 2026-12-22 현재 리포트 화면 재확인
+
+- 로컬 8082 백엔드를 `SPRING_PROFILES_ACTIVE=ai-live`로 재시작해 활성 프로필과 실제 GMS 임베딩 호출을 확인했다.
+- 시작 시 저장된 여행 소식 20건을 `travel-news:{id}`로 복원했고 `indexed=20, failed=0`을 확인했다. 빈 저장소일 때는 같은 백그라운드 실행기가 GOV.UK 승인 피드를 먼저 수집한다.
+- `/simulator`의 `ReportPanel`도 `/explore`와 같은 `useReportAdvice`·`/api/v1/reports/advice` 경로를 사용하며 `OK`·`FALLBACK` 상태를 화면에 표시한다. 볼냉 장비 변경 후 저장 폼이 상단에 생기던 레이아웃 이동은 하단 저장 영역으로 일원화해 제거했다.

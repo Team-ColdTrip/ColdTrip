@@ -3,7 +3,6 @@ import { computed, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import RouteCoach from '../components/RouteCoach.vue'
 import ReportPanel from '../components/ReportPanel.vue'
-import SaveTrip from '../components/SaveTrip.vue'
 import { coolers } from '../explore/prototypeOptions.js'
 import { routeCoachExample } from '../simulator/routeCoachExample.js'
 import { createBusanRequest } from '../simulator/busanExample.js'
@@ -145,15 +144,13 @@ watch(() => route.query.planId, value => {
         <article class="mx-auto max-w-6xl px-4 py-10 lg:px-8">
             <nav class="flex items-center justify-between font-bold text-[#0F4C81]">
                 <RouterLink to="/">← ColdTrip</RouterLink>
-                <RouterLink to="/my-trips">내 안전 일정 →</RouterLink>
+                <RouterLink to="/my-trips">내 콜드트립 일정 →</RouterLink>
             </nav>
             <p v-if="error" role="alert">{{ error }}</p>
             <p v-if="loadingPlan" class="rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0F4C81]" role="status">저장한 계획과 동선을 불러오는 중…</p>
-            <SaveTrip v-if="comparedRequest && canSave" :request="comparedRequest"
-                :personalization="personalization"
-                :initial-title="savedPlan?.title ?? ''" :trip-id="savedPlan?.id ?? null"
-                :trip-version="savedPlan?.version ?? null" />
+
             <ReportPanel v-if="report" :report="report" :context="reportContext" :stops="reportStops" :editable="true"
+                :show-save="canSave" :save-request="comparedRequest" :saved-plan="savedPlan"
                 @change-cooler="changeCooler" @trim-outdoor="trimOutdoor" @move-stop="moveStop"
                 @remove-stop="removeStop" @change-stay="changeStay" @add-place="addPlace"
                 @scenario-change="changeScenario" @restart="restart" />

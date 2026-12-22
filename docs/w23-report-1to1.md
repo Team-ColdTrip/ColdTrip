@@ -56,7 +56,7 @@
 
 - `ReportPanel.vue`: 리포트 헤더, 상태·AI 진단(다시 평가, `AI 진단`·`대체 문구` 배지, 출처 링크), 온도 곡선·공항 마감 안내, 장비 4종 비교·전환, AI 안전 가이드·원클릭 수정, 출발 전 체크리스트, 내 이동 순서 조절하기(장소 썸네일·위아래·삭제), 다녀온 여행자 주의 제보, 궁금한 점 AI에게 물어보기, 일정 저장.
 - `/explore` 5단계 결과를 `ReportPanel`로 교체했다. 장비 전환은 `setCooler` 뒤 재시뮬레이션, 야외 관광 시간 줄이기는 가장 긴 야외 경유지를 60분(최소 10분) 줄인 뒤 재계산, 순서 변경·삭제도 재계산한다. 저장은 기존 `SaveTrip`을 재사용한다.
-- `/simulator`에도 `ReportPanel`을 읽기 전용으로 붙였다. 같은 AI 진단·장비 비교·체크리스트·질문 답변을 제공하고 기존 비교표·`RouteCoach`는 유지한다.
+- `/simulator`에도 같은 `ReportPanel`을 연결했다. 현재는 장비 비교·체크리스트·질문 답변뿐 아니라 경유지 편집과 저장도 지원하며 `RouteCoach`를 유지한다.
 - 프로토타입의 브라우저 Hive 키 모달은 두지 않았다. 서버 Spring AI(`ai-live`)가 대체한다.
 
 ### 검증
@@ -81,3 +81,9 @@
 - `ScenarioModifiers`로 연착·폭염·보안 대기를 Java 계산에 반영한다. 실제 API 검증에서 노출 420분, 공항 여유 10분, 폭염 반영 기온 33℃를 확인했다.
 - 장소 추가는 실제 장소 검색 모달을 사용하고, 장비·시간·순서·삭제·추가·what-if 변경 후 같은 요청으로 다시 계산한다.
 - 1440px와 390px에서 확인했고, 모바일에서는 차트의 최소 너비를 내부 스크롤로 제한해 페이지 가로 넘침이 없다.
+### 2026-12-22 저장 레이아웃·AI 표시 연결 보정
+
+- `/simulator` 상단에 별도로 렌더링하던 `SaveTrip`을 제거하고 `ReportPanel` 하단의 기존 저장 영역만 사용한다. 볼냉 장비를 변경해 저장 가능 상태가 돼도 저장 폼이 리포트 본문 위에 삽입되지 않으므로 차트·장비 선택·질문 영역의 세로 위치가 유지된다.
+- `/my-trips` 제목과 `/simulator`의 이동 링크를 `내 콜드트립 일정`으로 통일했다. 진한 배경의 버튼형 링크는 전역 링크 규칙보다 우선하는 흰색 글자 규칙을 적용했다.
+- 현재 AI 표시 경로는 `ReportPanel` → `useReportAdvice` → `POST /api/v1/reports/advice` → `ReportController` → `ReportService` → `ReportNarrator`다. `ReportService`가 `SimulateTrip`으로 수치를 재계산하고 `RegulationRetriever`로 출처를 찾는다. `ai-live`에서는 `SpringAiReportNarrator`가 ChatClient로 설명을 만들고, 기본 프로필의 `DisabledReportNarrator`는 외부 모델 없이 빈 설명을 반환해 결정론적 대체 문구를 사용한다.
+- `ReportPanel`은 리포트가 바뀌면 개인화가 있는 경우 진단을 다시 불러오고, 응답 `status=OK`는 `AI 진단`, `FALLBACK`은 `대체 문구`로 표시한다. 질문 응답도 같은 상태 배지를 사용한다.

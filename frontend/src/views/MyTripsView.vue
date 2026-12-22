@@ -72,13 +72,13 @@ onMounted(async () => {
             </header>
             <div class="mt-9 max-w-2xl">
                 <p class="text-xs font-bold tracking-[0.16em] text-teal-800">MY SAFE TRIPS</p>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight">내 안전 일정</h1>
+                <h1 class="mt-2 text-3xl font-bold tracking-tight">내 콜드트립 일정</h1>
                 <p class="mt-3 leading-relaxed text-slate-600">저장한 순간의 판정과 온도 곡선을 그대로 보관해요. 조건이 달라지면 출발 전에 다시 확인하도록 알려드려요.</p>
             </div>
 
             <div v-if="error" class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
                 <span>{{ error }}</span>
-                <RouterLink v-if="needsLogin" class="rounded-lg bg-rose-800 px-3 py-1.5 font-bold text-white" to="/login">로그인</RouterLink>
+                <RouterLink v-if="needsLogin" class="trip-primary-action rounded-lg bg-rose-800 px-3 py-1.5 font-bold text-white" to="/login">로그인</RouterLink>
                 <button v-else class="rounded-lg bg-rose-800 px-3 py-1.5 font-bold text-white" type="button" @click="reloadAll">{{ needsRefresh ? '최신 버전 불러오기' : '다시 시도' }}</button>
             </div>
             <p v-if="notice" class="mt-6 rounded-xl bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-900" role="status">{{ notice }}</p>
@@ -87,7 +87,7 @@ onMounted(async () => {
             <section v-else-if="!trips.length && !error" class="mt-10 rounded-2xl border border-dashed border-teal-800/30 bg-white p-8 text-center">
                 <h2 class="text-xl font-bold">아직 저장한 일정이 없어요</h2>
                 <p class="mt-2 text-slate-600">시뮬레이터에서 체류 시간을 비교하고 안전한 일정을 저장해 보세요.</p>
-                <RouterLink class="mt-5 inline-block rounded-lg bg-teal-800 px-5 py-2.5 font-bold text-white hover:bg-teal-900" to="/simulator">시뮬레이터로 이동</RouterLink>
+                <RouterLink class="trip-primary-action mt-5 inline-block rounded-lg bg-teal-800 px-5 py-2.5 font-bold text-white hover:bg-teal-900" to="/simulator">시뮬레이터로 이동</RouterLink>
             </section>
 
             <div v-else-if="trips.length" class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -163,3 +163,10 @@ onMounted(async () => {
         </div>
     </main>
 </template>
+
+<style scoped>
+.trip-primary-action,
+.trip-primary-action:hover {
+    color: #FFFFFF;
+}
+</style>
