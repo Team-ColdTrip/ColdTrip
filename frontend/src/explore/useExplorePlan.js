@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { coolers } from './prototypeOptions.js'
+import { coolers, customCooler } from './coolers.js'
 import { cities } from './plan.js'
 
 function localDate() {
@@ -62,11 +62,16 @@ export const useExplorePlan = defineStore('explore-plan', {
             }
         },
         setCooler(id) {
-            const option = coolers.find((item) => item.id === id)
+            const option = id === customCooler.id ? customCooler : coolers.find(item => item.id === id)
             if (!option) return
             this.coolerTouched = true
             if (this.plan.cooler === id) return
-            Object.assign(this.plan, { cooler: id, packMinutes: option.minutes, packC: option.temp, halfMinutes: option.half })
+            Object.assign(this.plan, {
+                cooler: id,
+                packMinutes: option.minutes ?? this.plan.packMinutes,
+                packC: option.temp ?? this.plan.packC,
+                halfMinutes: option.half,
+            })
         },
         /** 로그인 사용자의 기본 보냉 키트를 사용자가 직접 바꾸지 않았을 때만 적용한다. */
         applyCoolerPreference(id) {

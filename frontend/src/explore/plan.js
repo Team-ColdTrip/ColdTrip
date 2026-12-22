@@ -10,6 +10,16 @@ function validMinutes(value, min = 0) {
     return Number.isInteger(value) && value >= min && value <= maxTripMinutes
 }
 
+export function validateCoolingConditions(plan) {
+    if (!validMinutes(plan.packMinutes)) {
+        return '냉매 유지 시간은 0분부터 44,640분까지 정수로 입력해 주세요.'
+    }
+    if (!Number.isFinite(plan.packC)) {
+        return '냉매 온도를 숫자로 입력해 주세요.'
+    }
+    return ''
+}
+
 function localTimestamp(value) {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return NaN
     // 현지 시각끼리의 순서와 차이만 확인한다. 브라우저 시간대와 DST를 적용하지 않는다.
@@ -47,9 +57,11 @@ export function validateStep(step, plan) {
         if (!(departure < flight && recommended < deadline && deadline < flight)) {
             return '일정을 모두 입력하고 권장 도착 → 수속 마감 → 항공편 출발 순서를 확인해 주세요.'
         }
-        if (!validMinutes(plan.flightToHomeMinutes, 1) || !validMinutes(plan.packMinutes)) {
-            return '항공편 출발부터 귀가까지는 1분 이상, 냉매 유지 시간은 0분 이상 입력해 주세요.'
+        if (!validMinutes(plan.flightToHomeMinutes, 1)) {
+            return '항공편 출발부터 귀가까지는 1분 이상 입력해 주세요.'
         }
+        const coolingError = validateCoolingConditions(plan)
+        if (coolingError) return coolingError
         if ([plan.totalUsd, plan.additionalJpy].some((amount) => !Number.isFinite(amount) || amount < 0)) {
             return '구매액은 0 이상의 숫자로 입력해 주세요.'
         }

@@ -6,3 +6,5 @@ export const coolers = [
     { id: 'tumbler', icon: '▤', name: '휴대용 보냉 텀블러 · 미니 냉장통', detail: '텀블러형 케이스나 휴대용 냉장통을 사용하는 조건입니다.', minutes: 480, temp: 5, half: 120, terms: /텀블러|냉장통/ },
 ]
 
+export const customCooler = { id: 'custom', name: '직접 설정', detail: '사용할 냉매의 유지 시간과 온도를 입력해요.', half: 60 }
+

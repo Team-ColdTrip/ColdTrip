@@ -54,17 +54,17 @@ async function editRequest(mutator) {
     const request = structuredClone(toRaw(comparedRequest.value ?? activeRequest.value))
     mutator(request)
     error.value = ''
-    comparedRequest.value = request
-    return recalculateCurrent()
+    return recalculateCurrent(request)
 }
 
-function changeCooler(id) {
+async function changeCooler(id) {
     const gear = coolers.find(item => item.id === id)
-    if (!gear) return Promise.resolve(false)
-    personalization.value = { ...(personalization.value ?? {}), cooler: id }
-    return editRequest(request => {
+    if (!gear) return false
+    const changed = await editRequest(request => {
         request.conditions = { ...request.conditions, packMinutes: gear.minutes, packC: gear.temp, halfMinutes: gear.half }
     })
+    if (changed) personalization.value = { ...(personalization.value ?? {}), cooler: id }
+    return changed
 }
 
 function trimOutdoor(minutes) {

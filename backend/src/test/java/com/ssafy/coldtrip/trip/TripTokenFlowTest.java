@@ -1,6 +1,7 @@
 package com.ssafy.coldtrip.trip;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -15,6 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.ssafy.coldtrip.user.domain.User;
 import com.ssafy.coldtrip.user.mapper.UserMapper;
@@ -200,6 +202,44 @@ class TripTokenFlowTest {
         mockMvc.perform(bearer(get(URL + "/1"), token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.version").value(1))
                 .andExpect(jsonPath("$.data.request.route.itinerary.stops[0].stayMinutes").value(25));
+    }
+
+    @Test
+    void customCoolantRoundTripsThroughTripStorageAndRecalculation() throws Exception {
+        String token = tokenFor(2L);
+        String request = INPUT.replace("\"packC\": 5, \"packMinutes\": 240", "\"packC\": -2.5, \"packMinutes\": 137");
+        String personalization = "{\"medicine\":\"insulin\",\"opened\":false,\"quantity\":1,\"cooler\":\"custom\"}";
+        String create = """
+                {"title":"Custom coolant","request":%s,"personalization":%s}
+                """.formatted(request, personalization);
+        mockMvc.perform(bearer(post(URL), token).contentType(APPLICATION_JSON).content(create))
+                .andExpect(status().isCreated());
+        String savedResponse = mockMvc.perform(bearer(get(URL + "/1"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.personalization.cooler").value("custom"))
+                .andExpect(jsonPath("$.data.request.conditions.packMinutes").value(137))
+                .andExpect(jsonPath("$.data.request.conditions.packC").value(-2.5))
+                .andExpect(jsonPath("$.data.request.conditions.halfMinutes").value(60))
+                .andReturn().getResponse().getContentAsString();
+
+        Object restored = JsonPath.read(savedResponse, "$.data.request");
+        String restoredRequest = JsonPath.parse(restored).jsonString();
+        String recalculation = mockMvc.perform(bearer(post("/api/v1/simulations"), token)
+                        .contentType(APPLICATION_JSON).content(restoredRequest))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String preset = mockMvc.perform(bearer(post("/api/v1/simulations"), token)
+                        .contentType(APPLICATION_JSON).content(INPUT))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Object savedSamples = JsonPath.read(savedResponse, "$.data.report.samples");
+        assertThat(savedSamples).isEqualTo(JsonPath.read(recalculation, "$.data.samples"));
+        assertThat(savedSamples).isNotEqualTo(JsonPath.read(preset, "$.data.samples"));
+
+        String advice = "{\"plan\":" + restoredRequest + "," + personalization.substring(1);
+        mockMvc.perform(bearer(post("/api/v1/reports/advice"), token).contentType(APPLICATION_JSON).content(advice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.gear.summary").value(containsString("직접 설정한 냉매")));
     }
 
     private void assertIsolatedList(String token, long expectedId) throws Exception {

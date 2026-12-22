@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { cities } from './plan.js'
+import { cities, maxTripMinutes } from './plan.js'
+import { customCooler } from './coolers.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
@@ -28,9 +29,23 @@ const date = computed(() => draft.plan.departureAt.slice(0, 10))
 const time = computed(() => draft.plan.departureAt.slice(11, 16))
 const formatTemp = value => Number.isFinite(value) ? value.toFixed(1) : '—'
 const modeOptions = [
-    { id: 'BRING_RETURN', icon: '▤', title: '집에서 쓰던 약 챙겨가기', description: '집에서 챙긴 약을 들고 이동하는 일정입니다. 이미 지참한 시간도 입력할 수 있어요.' },
-    { id: 'PICKUP_RETURN', icon: '⚕', title: '현지 병원·약국에서 받아오기', description: '현지에서 약을 받는 경유지를 지정하고 수령 후부터 귀가까지의 보냉 시간을 확인해요.' },
+    { id: 'BRING_RETURN', photo: 'bring', photoAlt: '약 파우치를 넣은 여행 가방', title: '집에서 쓰던 약 챙겨가기', description: '집에서 챙긴 약을 들고 이동하는 일정입니다. 이미 지참한 시간도 입력할 수 있어요.' },
+    { id: 'PICKUP_RETURN', photo: 'pickup', photoAlt: '약국에서 약 봉투를 건네는 모습', title: '현지 병원·약국에서 받아오기', description: '현지에서 약을 받는 경유지를 지정하고 수령 후부터 귀가까지의 보냉 시간을 확인해요.' },
 ]
+const coolerChoices = [...coolers.filter(option => option.id !== 'tumbler'), customCooler]
+const customSelected = computed(() => draft.plan.cooler === customCooler.id)
+const medicinePhotoAlts = {
+    tirzepatide: '보라색 뚜껑이 달린 주사펜 예시',
+    semaglutide: '파란색 뚜껑이 달린 주사펜 예시',
+    insulin: '인슐린 주사펜과 약병 예시',
+    other: '냉장 주사제 약병과 포장 예시',
+}
+const coolerPhotoAlts = {
+    none: '단열재가 없는 천 가방',
+    ice: '보냉백 옆에 놓인 아이스팩',
+    medical: '지퍼형 의료용 파우치와 젤 냉매',
+    custom: '냉매 팩과 온도계, 타이머',
+}
 const quantityLimits = { min: 1, max: 99 }
 
 async function loadWeather() {
@@ -161,7 +176,8 @@ function fillFromText(input) {
     <div v-else-if="step === 2" class="travel-question travel-mode-grid">
         <button v-for="option in modeOptions" :key="option.id" type="button" class="travel-card travel-mode-card"
                 :aria-pressed="draft.plan.mode === option.id" @click="draft.setMode(option.id)">
-            <span class="travel-card-icon" aria-hidden="true">{{ option.icon }}</span>
+            <img class="travel-option-photo" :src="`/images/explore/${option.photo}.webp`" :alt="option.photoAlt"
+                 width="388" height="388" loading="lazy">
             <span v-if="draft.plan.mode === option.id" class="travel-selected">선택됨</span>
             <strong>{{ option.title }}</strong>
             <span>{{ option.description }}</span>
@@ -172,7 +188,9 @@ function fillFromText(input) {
         <div class="travel-choice-grid">
             <button v-for="medicine in medicines" :key="medicine.id" type="button" class="travel-card travel-med-card"
                     :aria-pressed="draft.plan.medicine === medicine.id" @click="draft.plan.medicine = medicine.id">
-                <strong>♢ {{ medicine.name }}</strong>
+                <img class="travel-option-photo" :src="`/images/explore/${medicine.id}.webp`" :alt="medicinePhotoAlts[medicine.id]"
+                     width="388" height="388" loading="lazy">
+                <strong>{{ medicine.name }}</strong>
                 <span>{{ medicine.detail }}</span>
                 <span v-if="draft.plan.medicine === medicine.id" class="travel-card-tick" aria-hidden="true">✓</span>
             </button>
@@ -197,15 +215,34 @@ function fillFromText(input) {
         <p class="travel-caption">약 정보는 여행 계획에 표시합니다. 시뮬레이션은 제품별 보관 지침 대신 설정한 2~8°C 모형을 기준으로 계산합니다.</p>
     </div>
 
-    <div v-else class="travel-question travel-choice-grid">
-        <button v-for="option in coolers" :key="option.id" type="button" class="travel-card travel-cooler-card"
-                :aria-pressed="draft.plan.cooler === option.id" @click="draft.setCooler(option.id)">
-            <span class="travel-card-icon" aria-hidden="true">{{ option.icon }}</span>
-            <strong>{{ option.name }}</strong>
-            <span>{{ option.detail }}</span>
-            <small>계산 가정 · 냉매 {{ option.minutes }}분<span v-if="option.minutes"> · {{ option.temp }}°C</span></small>
-            <span v-if="draft.plan.cooler === option.id" class="travel-card-tick" aria-hidden="true">✓</span>
-        </button>
+    <div v-else class="travel-question">
+        <div class="travel-choice-grid">
+            <button v-for="option in coolerChoices" :key="option.id" type="button" class="travel-card travel-cooler-card"
+                    :aria-pressed="draft.plan.cooler === option.id" @click="draft.setCooler(option.id)">
+                <img class="travel-option-photo" :src="`/images/explore/${option.id}.webp`" :alt="coolerPhotoAlts[option.id]"
+                     width="388" height="388" loading="lazy">
+                <strong>{{ option.name }}</strong>
+                <span>{{ option.detail }}</span>
+                <small v-if="option.id !== customCooler.id">
+                    계산 가정 · 냉매 {{ option.minutes }}분<span v-if="option.minutes"> · {{ option.temp }}°C</span>
+                </small>
+                <span v-if="draft.plan.cooler === option.id" class="travel-card-tick" aria-hidden="true">✓</span>
+            </button>
+        </div>
+
+        <fieldset class="travel-panel travel-custom-cooling" :class="{ 'travel-custom-cooling-hidden': !customSelected }"
+                  :disabled="!customSelected" :aria-hidden="!customSelected">
+            <legend class="sr-only">직접 설정한 냉매 조건</legend>
+            <label>
+                냉매 유지 시간 (분)
+                <input v-model.number="draft.plan.packMinutes" type="number" min="0" :max="maxTripMinutes" step="1" required>
+            </label>
+            <label>
+                냉매 온도 (°C)
+                <input v-model.number="draft.plan.packC" type="number" step="any" required>
+            </label>
+            <p class="travel-caption">온도 차가 절반이 되는 시간을 {{ customCooler.half }}분으로 가정해 계산해요.</p>
+        </fieldset>
     </div>
 <p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
 <PlaceAddDialog :open="endpointDialogOpen" :city-code="draft.plan.cityCode"

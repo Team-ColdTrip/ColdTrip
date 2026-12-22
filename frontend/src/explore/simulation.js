@@ -1,7 +1,8 @@
 import { apiClient } from '../api/client.js'
 
-export async function requestSimulation(request, accessToken) {
+export async function requestSimulation(request, accessToken, signal) {
     const response = await apiClient.post('/simulations', request, {
+        signal,
         timeout: 15000,
         headers: { Authorization: 'Bearer ' + accessToken },
     })

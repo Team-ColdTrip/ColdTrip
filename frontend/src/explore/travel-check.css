@@ -75,9 +75,7 @@
 .travel-mode-card, .travel-med-card, .travel-cooler-card { min-width: 0; padding: 24px; display: grid; align-content: start; gap: 9px; }
 .travel-mode-card { min-height: 216px; }
 .travel-mode-card strong, .travel-cooler-card strong, .travel-med-card strong { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
-.travel-mode-card > span:last-child, .travel-cooler-card > span:not(.travel-card-icon, .travel-card-tick) { color: var(--travel-muted); font-size: 14px; line-height: 1.7; }
-.travel-card-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 6px; border-radius: 11px; background: #EFF6FF; color: var(--travel-blue); font-size: 22px; }
-.travel-mode-card:nth-child(2) .travel-card-icon { background: #CCFBF1; color: #0F766E; }
+.travel-mode-card > span:last-child, .travel-cooler-card > span:not(.travel-card-tick) { color: var(--travel-muted); font-size: 14px; line-height: 1.7; }
 .travel-selected { position: absolute; right: 23px; top: 32px; background: var(--travel-blue); color: #FFFFFF; padding: 4px 10px; font-size: 12px; border-radius: 20px; }
 .travel-card-tick { position: absolute; top: 23px; right: 24px; color: var(--travel-blue); font-weight: 800; }
 .travel-med-card { min-height: 112px; }
@@ -200,3 +198,39 @@
 .travel-result { width: min(100% - 48px, 1152px); margin: 22px auto; scroll-margin-top: 20px; }
 
 .travel-report-body { width: min(100% - 48px, 1152px); margin-inline: auto; }
+
+.travel-option-photo {
+    display: block;
+    width: 100%;
+    height: clamp(112px, 20vw, 176px);
+    object-fit: contain;
+    border-radius: 10px;
+    background: #E5E7EC;
+}
+
+.travel-card-tick {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: white;
+}
+
+.travel-custom-cooling {
+    min-width: 0;
+    margin-top: 16px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 12px;
+}
+
+.travel-custom-cooling-hidden { visibility: hidden; }
+.travel-custom-cooling label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.travel-custom-cooling input {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--travel-edge);
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+.travel-custom-cooling .travel-caption { grid-column: 1 / -1; margin: 0; }

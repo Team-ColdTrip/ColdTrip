@@ -1,5 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, ref, toRaw } from 'vue'
 import { requestComparison } from '../api/simulations.js'
+import { requestSimulation } from '../explore/simulation.js'
 import { getTrip } from '../api/trips.js'
 import { useAuthStore } from '../stores/auth.js'
 import { readCurrentReport } from './currentReport.js'
@@ -145,12 +146,12 @@ export function useSimulator() {
         }
     }
 
-    async function runComparison(request) {
+    async function runSimulation(request, submit) {
         const controller = new AbortController()
         pending = controller
         busy.value = true
         try {
-            const result = await requestComparison(request, auth.accessToken, controller.signal)
+            const result = await submit(request, auth.accessToken, controller.signal)
             if (pending !== controller) return false
             report.value = structuredClone(toRaw(result))
             comparedRequest.value = request
@@ -189,12 +190,13 @@ export function useSimulator() {
                 ? createBusanRequest(stay.value)
                 : createTokyoRequest(stay.value)
         }
-        return runComparison(request)
+        return runSimulation(request, requestComparison)
     }
 
-    async function recalculateCurrent() {
-        if (busy.value || !comparedRequest.value) return false
-        return runComparison(structuredClone(toRaw(comparedRequest.value)))
+    async function recalculateCurrent(request = comparedRequest.value) {
+        if (busy.value || !request) return false
+        const submit = request.before ? requestComparison : requestSimulation
+        return runSimulation(structuredClone(toRaw(request)), submit)
     }
 
     function loadTokyoExample() {
