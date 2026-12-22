@@ -11,7 +11,7 @@ import { useSimulator } from '../simulator/useSimulator.js'
 
 const { stay, report, comparedRequest, error, scenario,
     loadingPlan, savedPlan, coachIndex, canSave, personalization, recalculateCurrent,
-    loadSavedPlan, applyAlternative } = useSimulator()
+    loadSavedPlan, loadCurrentReport, applyAlternative } = useSimulator()
 const route = useRoute()
 const router = useRouter()
 const busan = computed(() => scenario.value === 'BUSAN')
@@ -133,8 +133,12 @@ function restart() {
     return router.push({ path: '/explore', query: { city: scenario.value } })
 }
 
-watch(() => route.query.planId, value => {
-    const planId = Number(value)
+watch(() => [route.query.planId, route.query.current], ([planIdValue, current]) => {
+    if (current === '1') {
+        loadCurrentReport()
+        return
+    }
+    const planId = Number(planIdValue)
     if (Number.isInteger(planId) && planId > 0) loadSavedPlan(planId)
 }, { immediate: true })
 </script>

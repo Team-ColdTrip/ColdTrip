@@ -2,6 +2,7 @@ import { computed, getCurrentScope, onScopeDispose, ref, toRaw } from 'vue'
 import { requestComparison } from '../api/simulations.js'
 import { getTrip } from '../api/trips.js'
 import { useAuthStore } from '../stores/auth.js'
+import { readCurrentReport } from './currentReport.js'
 import { createBusanRequest } from './busanExample.js'
 import { createTokyoRequest, exampleReport } from './tokyoExample.js'
 
@@ -88,6 +89,25 @@ export function useSimulator() {
         return '저장한 계획을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
     }
 
+    function loadCurrentReport() {
+        const current = readCurrentReport()
+        clearReport()
+        savedPlan.value = null
+        if (!current) {
+            error.value = '현재 리포트를 찾을 수 없어요. 여행 안전 체크에서 다시 계산해 주세요.'
+            return false
+        }
+        comparedRequest.value = structuredClone(current.request)
+        report.value = current.report
+        personalization.value = current.personalization
+        scenario.value = current.request.cityCode
+        stay.value = stopStay(current.request, 'route', 0) ?? 10
+        example.value = false
+        fixturePlan.value = false
+        dirty.value = false
+        error.value = ''
+        return true
+    }
     async function loadSavedPlan(planId) {
         clearReport()
         savedPlan.value = null
@@ -291,6 +311,6 @@ export function useSimulator() {
     return {
         stay, report, comparedRequest, busy, error, example, scenario, fixturePlan, savedPlan, loadingPlan,
         beforeMinutes, afterMinutes, coachIndex, canSave, personalization, clearReport, compare, recalculateCurrent,
-        loadTokyoExample, loadBusanExample, loadSavedPlan, applyAlternative,
+        loadTokyoExample, loadBusanExample, loadSavedPlan, loadCurrentReport, applyAlternative,
     }
 }

@@ -16,9 +16,8 @@ const router = createRouter({
             component: () => import('../views/SimulatorView.vue'),
             beforeEnter: to => {
                 const planId = to.query.planId
-                return typeof planId === 'string' && /^[1-9]\d*$/.test(planId)
-                    ? true
-                    : { name: 'explore' }
+                const savedPlan = typeof planId === 'string' && /^[1-9]\d*$/.test(planId)
+                return savedPlan || to.query.current === '1' ? true : { name: 'explore' }
             },
         },
         { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
