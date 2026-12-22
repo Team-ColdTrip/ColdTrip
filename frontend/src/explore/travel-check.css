@@ -241,8 +241,6 @@
     gap: 8px;
 }
 
-/* The hidden fields reserve the same card height before selection. */
-.travel-custom-cooling-hidden { visibility: hidden; }
 .travel-custom-cooling label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
 .travel-custom-cooling input {
     min-width: 0;

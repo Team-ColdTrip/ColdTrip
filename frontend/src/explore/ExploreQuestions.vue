@@ -33,7 +33,6 @@ const modeOptions = [
     { id: 'PICKUP_RETURN', photo: 'pickup', photoAlt: '약국에서 약 봉투를 건네는 모습', title: '현지 병원·약국에서 받아오기', description: '현지에서 약을 받는 경유지를 지정하고 수령 후부터 귀가까지의 보냉 시간을 확인해요.' },
 ]
 const coolerChoices = [...coolers.filter(option => option.id !== 'tumbler'), customCooler]
-const customSelected = computed(() => draft.plan.cooler === customCooler.id)
 const medicinePhotoAlts = {
     tirzepatide: '보라색 뚜껑이 달린 주사펜 예시',
     semaglutide: '파란색 뚜껑이 달린 주사펜 예시',
@@ -220,7 +219,6 @@ function fillFromText(input) {
                  :class="{ 'travel-cooler-option-selected': draft.plan.cooler === option.id }">
             <button type="button" class="travel-cooler-card"
                     :aria-pressed="draft.plan.cooler === option.id"
-                    :aria-expanded="option.id === customCooler.id ? customSelected : undefined"
                     :aria-controls="option.id === customCooler.id ? 'travel-custom-cooling' : undefined"
                     @click="draft.setCooler(option.id)">
                 <img class="travel-option-photo" :src="'/images/explore/' + option.id + '.webp'" :alt="coolerPhotoAlts[option.id]"
@@ -234,8 +232,7 @@ function fillFromText(input) {
             </button>
 
             <fieldset v-if="option.id === customCooler.id" id="travel-custom-cooling" class="travel-custom-cooling"
-                      :class="{ 'travel-custom-cooling-hidden': !customSelected }"
-                      :disabled="!customSelected" :aria-hidden="!customSelected">
+                      @focusin="draft.setCooler(option.id)">
                 <legend class="sr-only">직접 설정한 냉매 조건</legend>
                 <label>
                     냉매 유지 시간 (분)
