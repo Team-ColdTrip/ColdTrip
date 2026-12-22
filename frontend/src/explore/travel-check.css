@@ -106,6 +106,26 @@
 .travel-route-tabs button[aria-pressed='true'] { border-color: var(--travel-blue); color: var(--travel-blue); }
 .travel-route-scroll { min-height: 0; padding: 15px 17px; overflow: auto; }
 .travel-route-cards, .travel-catalog { display: grid; align-content: start; gap: 13px; }
+/* 검색 전 안내와 검색 결과가 같은 최소 높이를 가져 화면 밀림을 줄인다. */
+.travel-catalog { min-height: 340px; }
+.travel-catalog-guide {
+    min-height: 260px;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px dashed var(--travel-edge);
+    border-radius: 11px;
+    background: #F8FAFC;
+    text-align: center;
+    color: var(--travel-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.travel-catalog-guide img { display: block; width: min(100%, 240px); height: auto; }
+.travel-catalog-guide p { margin: 0; }
+.travel-catalog-guide strong { color: #0F172A; }
 .travel-stop-card { padding: 12px; background: var(--travel-bg); border: 1px solid #E2E8F0; border-radius: 12px; }
 .travel-stop-head { display: flex; align-items: flex-start; gap: 10px; }
 .travel-stop-number { display: grid; place-items: center; flex: 0 0 23px; height: 23px; border-radius: 50%; background: var(--travel-blue); color: #FFFFFF; font-size: 12px; font-weight: 800; }
@@ -121,7 +141,6 @@
 .travel-stop-duration input::-webkit-inner-spin-button, .travel-stop-duration input::-webkit-outer-spin-button { appearance: none; }
 .travel-stop-duration .travel-pickup-button { margin-left: auto; padding: 4px 6px; font-size: 11px; }
 .travel-stop-duration button[aria-pressed='true'] { color: #0F766E; background: var(--travel-mint); border-color: #CCFBF1; }
-.travel-catalog-tools { display: grid; gap: 8px; }
 .travel-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .travel-filters button { padding: 4px 8px; border: 1px solid #CBD5E1; border-radius: 18px; color: #475569; font-size: 11px; }
 .travel-filters button[aria-pressed='true'] { border-color: var(--travel-blue); background: var(--travel-blue); color: #FFFFFF; }

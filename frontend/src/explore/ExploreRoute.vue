@@ -43,7 +43,8 @@ const matches = computed(() => {
         .filter((place) => group.value === 'all' || kindOf(place) === group.value)
         .filter((place) => contentType.value === 'all' || Number(place.contentType) === Number(contentType.value))
 })
-const suggestions = computed(() => tab.value === 'catalog' ? matches.value.slice(0, 32) : catalog.value)
+const searched = computed(() => phase.value !== 'idle')
+const suggestions = computed(() => tab.value === 'catalog' ? (searched.value ? matches.value.slice(0, 32) : []) : catalog.value)
 const hasCurrentQuery = computed(() => Array.from(term.value).length >= 2)
 const plannedDuration = computed(() => {
     const { departureAt, flightAt, flightToHomeMinutes } = draft.plan
@@ -77,6 +78,7 @@ async function openCatalog(target = 'stop', waypointId = null) {
     if (tab.value !== 'catalog') {
         resetSearch()
         query.value = ''
+        activePlace.value = null
     }
     role.value = target
     targetWaypointId.value = target === 'stop' ? waypointId : null
@@ -107,6 +109,7 @@ async function search() {
     pending = controller
     phase.value = 'loading'
     results.value = []
+    activePlace.value = null
     pendingPhotos?.abort()
     const selectedContentType = contentType.value === 'all' ? null : Number(contentType.value)
     const { incomplete } = await searchPlaces(term.value, controller.signal, (places, overseas) => {
@@ -269,13 +272,12 @@ function showPlace(place) {
                                :placeholder="role === 'destination' ? '귀국 공항 이름 또는 주소 검색' : cities[draft.plan.cityCode] + ' 장소 이름 또는 주소 검색'">
                         <button type="submit" class="travel-primary" :disabled="!hasCurrentQuery || phase === 'loading'">검색</button>
                     </form>
-                    <div class="travel-catalog-tools">
-                        <div class="travel-filters" aria-label="장소 유형">
-                            <button type="button" :aria-pressed="contentType === 'all'" @click="contentType = 'all'">전체</button>
-                            <button v-for="(label, value) in { 12: '관광지', 14: '문화시설', 15: '공연', 25: '여행코스', 38: '쇼핑', 32: '숙박', 39: '음식점' }"
-                                    :key="value" type="button" :aria-pressed="contentType === String(value)" @click="contentType = String(value)">{{ label }}</button>
-                        </div>
+                    <div v-if="!searched" class="travel-catalog-guide">
+                        <img src="/images/explore/search-guide.svg" alt="" width="240" height="160" loading="lazy">
+                        <p><strong>{{ slots[role] }}로 등록할 장소를 검색해 보세요.</strong><br>
+                            장소 이름이나 주소를 입력하고 검색하면 결과가 여기에 표시돼요.</p>
                     </div>
+                    <template v-else>
                     <p v-if="phase === 'loading'" class="travel-caption" role="status">장소를 찾고 있어요.</p>
                     <p v-if="phase === 'incomplete'" class="travel-caption" role="status">일부 검색에 실패했어요. 도착한 결과를 선택하거나 다시 검색할 수 있어요.</p>
                     <p v-if="!matches.length && phase !== 'loading'" class="travel-caption" role="status">표시할 장소가 없어요. 검색하거나 이름을 직접 입력해 주세요.</p>
@@ -314,6 +316,7 @@ function showPlace(place) {
                             </div>
                         </div>
                     </article>
+                    </template>
                 </div>
             </div>
         </section>
