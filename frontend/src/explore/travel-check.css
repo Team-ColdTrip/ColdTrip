@@ -60,6 +60,15 @@
 .travel-time label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .travel-time-options { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 12px; }
 .travel-time-options button { padding: 8px 15px; font-weight: 700; }
+.travel-endpoints { margin-top: 16px; }
+.travel-endpoint-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.travel-endpoint-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; min-height: 116px; padding: 16px; text-align: left; transition: border-color 160ms ease-out, background-color 160ms ease-out; }
+.travel-endpoint-choice:hover { border-color: #0F4C81; background: #F8FAFC; }
+.travel-endpoint-choice.selected { border-color: #0F766E; background: #F0FDFA; }
+.travel-endpoint-label { grid-column: 1 / -1; color: var(--travel-blue); font-size: 12px; font-weight: 800; }
+.travel-endpoint-choice strong, .travel-endpoint-choice small { min-width: 0; overflow-wrap: anywhere; }
+.travel-endpoint-choice small { color: var(--travel-muted); line-height: 1.55; }
+.travel-endpoint-action { grid-column: 2; grid-row: 2 / 4; align-self: center; color: var(--travel-blue); font-size: 12px; font-weight: 800; white-space: nowrap; }
 .travel-caption { margin: 5px 0 0; color: var(--travel-muted); font-size: 12px; line-height: 1.55; }
 .travel-choice-grid, .travel-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
 .travel-mode-grid { width: min(100%, 870px); }
@@ -159,6 +168,7 @@
     .travel-city-meta strong { font-size: 14px; }
     .travel-weather { padding: 3px 4px; font-size: 10px; }
     .travel-choice-grid, .travel-mode-grid, .travel-medicine-options { grid-template-columns: minmax(0, 1fr); }
+    .travel-endpoint-grid { grid-template-columns: minmax(0, 1fr); }
     .travel-mode-card, .travel-cooler-card { min-height: auto; }
     .travel-panel, .travel-mode-card, .travel-cooler-card, .travel-med-card { padding: 16px; }
     .travel-quick-form .travel-input-row { flex-wrap: wrap; }
