@@ -76,7 +76,7 @@ public class SecurityConfig {
                                 "/api/v1/places", "/api/v1/places/*",
                                 "/api/v1/place-reviews", "/api/v1/place-reviews/summary",
                                 "/api/v1/hotplaces", "/api/v1/hotplaces/*",
-                                "/api/v1/notices", "/api/v1/notices/*").permitAll()
+                                "/api/v1/notices", "/api/v1/notices/*", "/api/v1/news").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/notices").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/notices/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/notices/*").hasRole("ADMIN")

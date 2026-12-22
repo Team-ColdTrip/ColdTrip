@@ -32,8 +32,21 @@ public interface NewsMapper {
             SELECT id, city_code AS cityCode, title, url, source,
                    published_at AS publishedAt, collected_at AS collectedAt
             FROM travel_news
-            WHERE #{cityCode} IS NULL OR city_code = #{cityCode} OR city_code IS NULL
-            ORDER BY published_at DESC, id DESC
+            WHERE #{cityCode} IS NULL
+               OR city_code = #{cityCode}
+               OR url = CASE #{cityCode}
+                    WHEN 'BUSAN' THEN 'https://www.gov.uk/foreign-travel-advice/south-korea'
+                    WHEN 'TOKYO' THEN 'https://www.gov.uk/foreign-travel-advice/japan'
+                    WHEN 'OSAKA' THEN 'https://www.gov.uk/foreign-travel-advice/japan'
+                    WHEN 'FUKUOKA' THEN 'https://www.gov.uk/foreign-travel-advice/japan'
+                    WHEN 'BANGKOK' THEN 'https://www.gov.uk/foreign-travel-advice/thailand'
+                    WHEN 'PARIS' THEN 'https://www.gov.uk/foreign-travel-advice/france'
+               END
+               OR (city_code IS NULL AND url NOT LIKE 'https://www.gov.uk/foreign-travel-advice/%')
+            ORDER BY CASE WHEN #{cityCode} IS NOT NULL AND (
+                        city_code IS NOT NULL OR url LIKE 'https://www.gov.uk/foreign-travel-advice/%'
+                     ) THEN 0 ELSE 1 END,
+                     published_at DESC, id DESC
             LIMIT #{limit}
             """)
     List<NewsDto.Item> findLatest(@Param("cityCode") String cityCode, @Param("limit") int limit);

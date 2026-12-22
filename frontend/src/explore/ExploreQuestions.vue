@@ -6,6 +6,7 @@ import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
 
 defineProps({ step: { type: Number, required: true } })
+const emit = defineEmits(['quick-setup'])
 const draft = useExplorePlan()
 const timeOptions = ['08:00', '11:00', '13:00', '16:00']
 const examples = ['도쿄 가는데 마운자로 2개랑 일반 아이스팩 챙겨요', '파리 가는데 인슐린 3개 보냉 텀블러에 담아요']
@@ -50,8 +51,8 @@ function changeQuantity(by) {
     draft.plan.quantity = Math.min(quantityLimits.max, Math.max(quantityLimits.min, draft.plan.quantity + by))
 }
 
-function fillFromText() {
-    const text = sentence.value.trim()
+function fillFromText(input) {
+    const text = input.trim()
     const city = Object.entries(cities).find(([, name]) => text.includes(name))
     const medicine = medicines.find(({ terms }) => terms.test(text))
     const cooler = coolers.find(({ terms }) => terms.test(text))
@@ -78,17 +79,21 @@ function fillFromText() {
         draft.plan.quantity = count
         applied.push(count + '개')
     }
-    summary.value = applied.length ? '반영했어요 · ' + applied.join(', ') : '도시나 약 이름을 넣어 다시 입력해 주세요.'
+    if (applied.length) {
+        emit('quick-setup')
+        return
+    }
+    summary.value = '도시나 약 이름을 넣어 다시 입력해 주세요.'
 }
 </script>
 
 <template>
     <div v-if="step === 1" class="travel-question">
-        <form class="travel-panel travel-quick-form" @submit.prevent="fillFromText">
+        <form class="travel-panel travel-quick-form" @submit.prevent="fillFromText(sentence)">
             <div class="travel-quick-head">
                 <strong>✧ 한 문장으로 여행 조건 설정하기</strong>
                 <div class="travel-examples">
-                    <button v-for="example in examples" :key="example" type="button" @click="sentence = example">{{ example }}</button>
+                    <button v-for="example in examples" :key="example" type="button" @click="fillFromText(example)">{{ example }}</button>
                 </div>
             </div>
             <div class="travel-input-row">
