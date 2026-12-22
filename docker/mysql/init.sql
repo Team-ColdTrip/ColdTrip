@@ -139,6 +139,8 @@ CREATE TABLE IF NOT EXISTS travel_news (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     city_code VARCHAR(16),
     title VARCHAR(255) NOT NULL,
+    title_ko VARCHAR(255) NULL,
+    summary_ko TEXT NULL,
     url VARCHAR(700) COLLATE utf8mb4_bin NOT NULL,
     source VARCHAR(120) NOT NULL,
     published_at DATETIME(6),

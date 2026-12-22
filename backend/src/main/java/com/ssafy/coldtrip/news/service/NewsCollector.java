@@ -12,7 +12,6 @@ import com.ssafy.coldtrip.news.client.NewsFeedSourceCatalog;
 import com.ssafy.coldtrip.news.mapper.NewsMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /** 스케줄러와 수동 검증이 함께 호출하는 단일 뉴스 수집 흐름이다. */
@@ -34,7 +33,6 @@ public class NewsCollector {
         this.indexer = indexer;
     }
 
-    @Scheduled(cron = "0 0 */6 * * *", zone = "UTC")
     public CollectionSummary scheduledCollect() {
         CollectionSummary summary = collect();
         log.info("Travel news collection: fetched={}, unique={}, failedSources={}, indexFailed={}",

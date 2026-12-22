@@ -119,6 +119,15 @@ class NewsCollectorTest {
         }
 
         @Override
+        public List<NewsDto.Item> findPendingSummary(int limit) {
+            return List.of();
+        }
+
+        @Override
+        public int updateLocalized(long id, String titleKo, String summaryKo) {
+            return 1;
+        }
+        @Override
         public long count() {
             return rows.size();
         }

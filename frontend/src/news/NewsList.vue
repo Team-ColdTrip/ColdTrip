@@ -27,7 +27,7 @@ onBeforeUnmount(cancel)
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h2 id="travel-news-title" class="text-xl font-bold text-slate-900">여행·규정 소식</h2>
-                <p class="mt-1 text-sm text-slate-600">공개 기관이 새로 발행한 안내를 제목과 원문 링크로 확인해요.</p>
+                <p class="mt-1 text-sm text-slate-600">공개 기관의 최신 안내를 한국어로 간단히 읽고 원문을 확인해요.</p>
             </div>
 
             <label class="text-sm font-medium text-slate-700">
@@ -47,9 +47,10 @@ onBeforeUnmount(cancel)
         <ul v-else class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
             <li v-for="item in items" :key="item.id" class="py-4">
                 <a :href="item.url" target="_blank" rel="noreferrer" class="font-bold text-slate-900 underline decoration-slate-300 underline-offset-4 hover:text-teal-800">
-                    {{ item.title }}
+                    {{ item.titleKo || item.title }}
                 </a>
-                <p class="mt-1 text-xs text-slate-600">
+                <p v-if="item.summaryKo" class="mt-2 text-sm leading-relaxed text-slate-700">{{ item.summaryKo }}</p>
+                <p v-else class="mt-2 text-xs text-slate-500">한국어 요약이 아직 없어 원문 제목을 표시합니다.</p>                <p class="mt-1 text-xs text-slate-600">
                     {{ item.source }} · 발행 {{ formatDate(item.publishedAt) }} · 수집 {{ formatDate(item.collectedAt, true) }}
                 </p>
             </li>
