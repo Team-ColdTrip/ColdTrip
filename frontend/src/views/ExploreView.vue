@@ -3,18 +3,16 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NewsList from '../news/NewsList.vue'
 import { travelCity } from '../explore/travelCities.js'
-import ReportPanel from '../components/ReportPanel.vue'
 import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
 import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
 import { missingCoordinates, simulationRequest, validateStep } from '../explore/plan.js'
-import { findOutdoorTrimTarget } from '../report/reportActions.js'
-import { removeWaypoint } from '../explore/waypointActions.js'
 import { clearExploreDraft, restoreExploreDraft, saveExploreDraft } from '../explore/exploreDraft.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
 import { readCoolerPreference } from '../explore/coolerPreference.js'
 import { useAuthStore } from '../stores/auth.js'
+import { writeCurrentReport } from '../simulator/currentReport.js'
 import '../explore/travel-check.css'
 
 const steps = [
@@ -31,7 +29,6 @@ const validation = ref('')
 const routeEditor = ref(null)
 const calculation = useExploreReport(() => draft.plan)
 const { report, busy, failed, needsLogin } = calculation
-const resultSection = ref(null)
 const showSchedule = ref(false)
 const reportContext = computed(() => ({
     plan: simulationRequest(draft.plan),
@@ -40,9 +37,6 @@ const reportContext = computed(() => ({
     quantity: draft.plan.quantity,
     cooler: draft.plan.cooler,
 }))
-const reportStops = computed(() => draft.plan.waypoints.map(stop => ({
-    id: stop.id, place: stop.place, stayMinutes: stop.stayMinutes,
-})))
 
 const route = useRoute()
 const router = useRouter()
@@ -78,75 +72,6 @@ async function openStep(target) {
     await nextTick()
     document.getElementById('travel-step-heading')?.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })
-}
-
-async function recalculate() {
-    if (busy.value) return
-    const invalid = validateStep(3, draft.plan)
-    if (invalid) {
-        calculation.invalidate()
-        validation.value = invalid
-        return
-    }
-    if (await calculation.calculate(auth.accessToken)) {
-        await nextTick()
-    }
-}
-
-async function changeCooler(id) {
-    if (draft.plan.cooler === id) return
-    draft.setCooler(id)
-    await recalculate()
-}
-
-async function trimOutdoor(minutes) {
-    const target = findOutdoorTrimTarget(draft.plan.waypoints)
-    if (!target) return
-    target.stayMinutes = Math.max(10, target.stayMinutes - minutes)
-    await recalculate()
-}
-
-async function moveStop({ index, delta }) {
-    const stops = draft.plan.waypoints
-    const target = index + delta
-    if (target < 0 || target >= stops.length) return
-    const [moved] = stops.splice(index, 1)
-    stops.splice(target, 0, moved)
-    await recalculate()
-}
-
-async function removeStop(index) {
-    if (!removeWaypoint(draft.plan, index)) return
-    await recalculate()
-}
-
-async function changeStay({ index, delta }) {
-    const stop = draft.plan.waypoints[index]
-    if (!stop) return
-    stop.stayMinutes = Math.max(0, stop.stayMinutes + delta)
-    await recalculate()
-}
-
-async function addPlace(place) {
-    if (!Number.isFinite(place?.lat) || !Number.isFinite(place?.lng)) return
-    draft.plan.waypoints.push({ id: ++draft.nextWaypointId, place, stayMinutes: 30 })
-    await recalculate()
-}
-
-async function changeScenario(patch) {
-    draft.plan.modifiers = {
-        flightDelayHours: 0,
-        heatwaveDeltaC: 0,
-        securityDelayMinutes: 0,
-        ...draft.plan.modifiers,
-        ...patch,
-    }
-    await recalculate()
-}
-
-function restart() {
-    clearExploreDraft()
-    openStep(1)
 }
 
 function saveReportDraft() {
@@ -188,12 +113,22 @@ async function calculate() {
         return
     }
     if (await calculation.calculate(auth.accessToken)) {
-        clearExploreDraft()
-        await nextTick()
-        if (report.value) {
-            resultSection.value?.scrollIntoView({ block: 'start' })
-            resultSection.value?.focus({ preventScroll: true })
+        const stored = writeCurrentReport({
+            request: reportContext.value.plan,
+            report: report.value,
+            personalization: {
+                medicine: reportContext.value.medicine,
+                opened: reportContext.value.opened,
+                quantity: reportContext.value.quantity,
+                cooler: reportContext.value.cooler,
+            },
+        })
+        if (!stored) {
+            validation.value = '현재 리포트를 열지 못했어요. 브라우저 저장소를 허용한 뒤 다시 시도해 주세요.'
+            return
         }
+        clearExploreDraft()
+        await router.push({ path: '/simulator', query: { current: '1' } })
     } else if (needsLogin.value) {
         await goToLoginForReport()
     }
@@ -257,13 +192,7 @@ onMounted(async () => {
                 </button>
             </div>
         </div>
-        <div v-if="draft.step === 5 && report" ref="resultSection" class="travel-report-body" tabindex="-1" aria-live="polite">
-            <ReportPanel :report="report" :context="reportContext" :stops="reportStops" :editable="true"
-                         :show-save="true" :save-request="reportContext.plan"
-                         @change-cooler="changeCooler" @trim-outdoor="trimOutdoor"
-                         @move-stop="moveStop" @remove-stop="removeStop" @change-stay="changeStay"
-                         @add-place="addPlace" @scenario-change="changeScenario" @restart="restart" />
-        </div>
+
         <NewsList/>
     </main>
 </template>
