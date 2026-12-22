@@ -217,8 +217,7 @@ function fillFromText(input) {
 
     <div v-else class="travel-question travel-choice-grid travel-cooler-grid">
         <article v-for="option in coolerChoices" :key="option.id" class="travel-card travel-cooler-option"
-                 :class="{ 'travel-cooler-option-selected': draft.plan.cooler === option.id,
-                           'travel-cooler-option-collapsed': option.id === customCooler.id && !customSelected }">
+                 :class="{ 'travel-cooler-option-selected': draft.plan.cooler === option.id }">
             <button type="button" class="travel-cooler-card"
                     :aria-pressed="draft.plan.cooler === option.id"
                     :aria-expanded="option.id === customCooler.id ? customSelected : undefined"
