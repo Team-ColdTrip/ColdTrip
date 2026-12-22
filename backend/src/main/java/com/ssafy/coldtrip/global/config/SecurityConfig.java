@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import com.ssafy.coldtrip.global.exception.ErrorResponse;
 import com.ssafy.coldtrip.user.security.JwtTokenService;
+import java.util.List;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -16,12 +17,15 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import tools.jackson.databind.ObjectMapper;
 
@@ -73,17 +77,31 @@ public class SecurityConfig {
                                 "/api/v1/place-reviews", "/api/v1/place-reviews/summary",
                                 "/api/v1/hotplaces", "/api/v1/hotplaces/*",
                                 "/api/v1/notices", "/api/v1/notices/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/notices").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/notices/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/notices/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/places/resolve", "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/social/*/start", "/api/auth/social/exchange").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resource -> resource
                         .authenticationEntryPoint(unauthorized)
-                        .jwt(jwt -> jwt.decoder(tokens.decoder())))
+                        .jwt(jwt -> jwt.decoder(tokens.decoder()).jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler((request, response, exception) -> writeError(
                                 response, json, HttpStatus.FORBIDDEN, "ERR_FORBIDDEN", "요청에 접근할 수 없습니다.")))
                 .build();
+    }
+
+    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            List<String> roles = jwt.getClaimAsStringList("roles");
+            if (roles == null) return List.of();
+            return roles.stream().map(SimpleGrantedAuthority::new)
+                    .map(authority -> (GrantedAuthority) authority).toList();
+        });
+        return converter;
     }
 
     private static void writeError(HttpServletResponse response, ObjectMapper json, HttpStatus status,
