@@ -420,7 +420,7 @@
       border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; justify-content: center; background: var(--canvas);
     }
-    .gantt-row-label small { font-weight: 500; font-size: 11px; color: var(--ink-subtle); margin-top: 2px; }
+    .gantt-row-label small { font-weight: 500; font-size: 12px; color: var(--ink-subtle); margin-top: 2px; }
     .gantt-track {
       grid-column: 2 / -1; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr));
       align-items: center; border-bottom: 1px solid var(--border); padding: 7px 0;
@@ -444,9 +444,9 @@
       overflow: hidden; display: flex; flex-direction: column; min-height: 0; min-width: 0;
     }
     .shot-chrome {
-      height: 26px; background: var(--wash); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 6px; padding: 0 10px;
-      font-size: 11px; color: var(--ink-subtle); flex-shrink: 0;
+      height: 28px; background: var(--wash); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 6px; padding: 0 12px;
+      font-size: 12px; color: var(--ink-subtle); flex-shrink: 0;
     }
     .shot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
     .shot-img-wrap { flex: 1; min-height: 0; overflow: hidden; background: var(--canvas); position: relative; }
@@ -455,8 +455,8 @@
       padding: 9px 12px; border-top: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; font-size: 12px; flex-shrink: 0;
     }
-    .shot-cap strong { color: var(--ink); }
-    .shot-cap span { color: var(--ink-subtle); font-size: 11px; }
+    .shot-cap strong { color: var(--ink); font-size: 12.5px; }
+    .shot-cap span { color: var(--ink-subtle); font-size: 12px; }
 
     /* Real Official Icon Architecture Layout (Slide 8) */
     .arch-grid {
@@ -500,11 +500,11 @@
     .arch-ico.amber { background: #B45309; border-color: #B45309; color: #fff; }
     .arch-ico.teal { background: var(--teal); border-color: var(--teal); color: #fff; }
     .arch-tile-txt { min-width: 0; }
-    .arch-tile-txt strong { display: block; font-size: 13px; color: var(--ink); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .arch-tile-txt span { display: block; font-size: 11px; color: var(--ink-muted); line-height: 1.3; margin-top: 1px; }
+    .arch-tile-txt strong { display: block; font-size: 13.5px; color: var(--ink); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .arch-tile-txt span { display: block; font-size: 12px; color: var(--ink-muted); line-height: 1.3; margin-top: 1px; }
     .arch-arrow-col {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 4px; color: var(--cobalt); font-size: 10px; font-weight: 800;
+      gap: 4px; color: var(--cobalt); font-size: 11.5px; font-weight: 800;
     }
     .arch-arrow-line { font-size: 20px; line-height: 1; font-weight: 800; }
     .arch-data-col { display: flex; flex-direction: column; gap: 10px; justify-content: space-between; min-height: 0; }
@@ -519,14 +519,14 @@
     .arch-db-head { display: flex; align-items: center; gap: 9px; }
     .arch-db-head img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
     .arch-db-head strong { display: block; font-size: 14px; color: var(--ink); }
-    .arch-db-head small { display: block; font-size: 10.5px; color: var(--ink-muted); }
-    .arch-db-card p { margin: 0; font-size: 11.5px; color: var(--ink-2); line-height: 1.38; }
+    .arch-db-head small { display: block; font-size: 11.5px; color: var(--ink-muted); }
+    .arch-db-card p { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.38; }
     .arch-cicd {
       background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 13px;
       padding: 10px 14px; display: flex; align-items: center; gap: 10px;
     }
     .arch-cicd-badge {
-      background: #1E293B; color: #fff; font-size: 11.5px; font-weight: 800;
+      background: #1E293B; color: #fff; font-size: 12px; font-weight: 800;
       padding: 8px 12px; border-radius: 8px; white-space: nowrap; flex-shrink: 0;
     }
     .arch-cicd-step {
@@ -534,8 +534,8 @@
       border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; min-width: 0;
     }
     .arch-cicd-step img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
-    .arch-cicd-step strong { display: block; font-size: 12.5px; color: var(--ink); }
-    .arch-cicd-step span { display: block; font-size: 10.5px; color: var(--ink-muted); }
+    .arch-cicd-step strong { display: block; font-size: 13px; color: var(--ink); }
+    .arch-cicd-step span { display: block; font-size: 11.5px; color: var(--ink-muted); }
     .arch-cicd-arr { color: var(--ink-subtle); font-weight: 800; font-size: 15px; flex-shrink: 0; }
 
     /* Pattern header cards (Slide 11) */
@@ -555,7 +555,7 @@
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .pattern-head h3 { margin: 0; font-size: 17.5px; font-weight: 700; }
-    .pattern-head small { display: block; font-size: 11.5px; color: rgba(255,255,255,0.84); margin-top: 2px; }
+    .pattern-head small { display: block; font-size: 12.5px; color: rgba(255,255,255,0.88); margin-top: 2px; }
     .pattern-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
 
     /* Flow Pills (replacing code blocks on Slides 12, 17, 18) */
@@ -582,7 +582,7 @@
       border-radius: 10px; padding: 11px 10px; text-align: center;
     }
     .pipe-node strong { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; }
-    .pipe-node span { display: block; font-size: 11.5px; color: var(--ink-subtle); }
+    .pipe-node span { display: block; font-size: 12.5px; color: var(--ink-subtle); }
     .pipe-node.primary { background: var(--cobalt-soft); border-color: var(--cobalt-line); }
     .pipe-node.primary strong { color: var(--cobalt); }
     .pipe-node.safe { background: var(--teal-soft); border-color: var(--teal-line); }
@@ -620,7 +620,7 @@
 
     /* Tag label (subtle reference tag instead of noisy inline code) */
     .ref-tag {
-      display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--cobalt-dark);
+      display: inline-block; font-size: 12px; font-weight: 600; color: var(--cobalt-dark);
       background: var(--cobalt-soft); border-radius: 5px; padding: 1px 6px; margin-left: 2px;
     }
     .ref-tag.teal { color: var(--teal); background: var(--teal-soft); }
@@ -712,7 +712,7 @@
             </div>
             <h1 class="cover-title">Cold<span>Trip</span></h1>
             <p class="cover-tagline">약이 얼거나 상할 걱정 없이 떠나는 여행</p>
-            <p class="cover-desc">판정은 <strong>Java 계산 엔진</strong>이 맡고, 설명은 <strong>AI와 공식 규정</strong>으로 검증하며, 장애가 나도 <strong>저장된 일정과 다음 행동</strong>이 남는 여행 안전 동반자입니다.</p>
+            <p class="cover-desc">판정은 <strong>Java 엔진</strong>, 설명은 <strong>근거 검증 AI</strong> — 장애에도 <strong>저장 일정과 다음 행동</strong>이 남는 안전 동반자입니다.</p>
           </div>
 
           <div class="cover-team-card">
@@ -806,21 +806,21 @@
                 <div class="icon-badge danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
                 <h3 class="card-title" style="margin:0;">상하거나 얼어 버리는 위험</h3>
               </div>
-              <p class="card-sub">마운자로·위고비·인슐린은 <strong>2~8℃ 보관</strong>이 필수입니다. 여름철 야외 체류뿐 아니라 <strong>일반 아이스팩 접촉으로 0℃ 아래로 어는 사고</strong>도 흔합니다.</p>
+              <p class="card-sub">마운자로·인슐린은 <strong>2~8℃ 보관</strong>이 필수입니다. 야외 고온뿐 아니라 <strong>아이스팩 접촉 동결(0℃↓)</strong>도 변질을 일으킵니다.</p>
             </div>
             <div class="card">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
                 <div class="icon-badge amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.2 2.5 6.8 3.6-2.9 2.9-2.8-.6-1.4 1.4 3.4 2 2 3.4 1.4-1.4-.6-2.8 2.9-2.9 3.6 6.8 2.5-1.2c.5-.2.8-.6.7-1.1z"/></svg></div>
                 <h3 class="card-title" style="margin:0;">복잡한 반입 · 보안검색 규정</h3>
               </div>
-              <p class="card-sub">냉매 기내 반입, 영문 처방 증빙, 위탁 수하물 동결 금지, 해외 수령 면세 한도까지 여행자가 공식 자료를 직접 찾아 교차 확인해야 합니다.</p>
+              <p class="card-sub">냉매 반입·영문 처방·위탁 금지·면세 한도까지 여행자가 공식 자료를 직접 찾아 확인해야 합니다.</p>
             </div>
             <div class="card">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
                 <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
                 <h3 class="card-title" style="margin:0;">바뀌는 날씨와 연착 변수</h3>
               </div>
-              <p class="card-sub">출발 전 짠 일정이라도 당일 기온·환율·연착에 따라 안전 여부가 달라지지만, 기존 일정표는 변동을 다시 점검해 주지 않습니다.</p>
+              <p class="card-sub">당일 기온·환율·연착에 따라 안전 여부가 바뀌지만, 기존 일정표는 변동을 다시 점검하지 못합니다.</p>
             </div>
           </div>
 
@@ -867,15 +867,15 @@
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;margin-top:18px;">
                 <div style="background:rgba(255,255,255,0.13);border-radius:10px;padding:12px 14px;">
                   <div style="font-size:22px;font-weight:800;" class="tnum">30초</div>
-                  <div style="font-size:11.5px;color:#E0F2FE;">이내 위험 비교</div>
+                  <div style="font-size:12px;color:#E0F2FE;">이내 위험 비교</div>
                 </div>
                 <div style="background:rgba(255,255,255,0.13);border-radius:10px;padding:12px 14px;">
                   <div style="font-size:22px;font-weight:800;" class="tnum">4중</div>
-                  <div style="font-size:11.5px;color:#E0F2FE;">동결·열·공항·면세</div>
+                  <div style="font-size:12px;color:#E0F2FE;">동결·열·공항·면세</div>
                 </div>
                 <div style="background:rgba(255,255,255,0.13);border-radius:10px;padding:12px 14px;">
                   <div style="font-size:22px;font-weight:800;" class="tnum">0건</div>
-                  <div style="font-size:11.5px;color:#E0F2FE;">AI 임의 수치 생성</div>
+                  <div style="font-size:12px;color:#E0F2FE;">AI 임의 수치 생성</div>
                 </div>
               </div>
             </div>
@@ -1052,7 +1052,7 @@
             <div class="card">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                 <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">안전한 회원 인증</h3><div style="font-size:11.5px;color:var(--ink-subtle);">JWT · 소셜 로그인 (Google 검증)</div></div>
+                <div><h3 class="card-title" style="margin:0;">안전한 회원 인증</h3><div style="font-size:12px;color:var(--ink-subtle);">JWT · 소셜 로그인 (Google 검증)</div></div>
               </div>
               <ul class="bullet-list" style="margin-top:6px;">
                 <li>이메일 가입·로그인 및 3사 소셜 연동 구조</li>
@@ -1064,7 +1064,7 @@
             <div class="card">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                 <div class="icon-badge teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">실시간 외부 연동 · 캐시</h3><div style="font-size:11.5px;color:var(--ink-subtle);">Redis 차등 TTL · 3초 예산</div></div>
+                <div><h3 class="card-title" style="margin:0;">실시간 외부 연동 · 캐시</h3><div style="font-size:12px;color:var(--ink-subtle);">Redis 차등 TTL · 3초 예산</div></div>
               </div>
               <ul class="bullet-list teal" style="margin-top:6px;">
                 <li>국내·해외 장소 검색 및 사진 일괄 조회</li>
@@ -1076,7 +1076,7 @@
             <div class="card">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                 <div class="icon-badge danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">콜드체인 판정 · 스냅샷</h3><div style="font-size:11.5px;color:var(--ink-subtle);">4중 제약 · 동시 수정 보호</div></div>
+                <div><h3 class="card-title" style="margin:0;">콜드체인 판정 · 스냅샷</h3><div style="font-size:12px;color:var(--ink-subtle);">4중 제약 · 동시 수정 보호</div></div>
               </div>
               <ul class="bullet-list" style="margin-top:6px;">
                 <li>연착·폭염·보안 지연 가정(만약에?) 재계산</li>
@@ -1088,7 +1088,7 @@
             <div class="card">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                 <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">근거 검증 Spring AI</h3><div style="font-size:11.5px;color:var(--ink-subtle);">대화형 설정 · RAG · 대안 추천</div></div>
+                <div><h3 class="card-title" style="margin:0;">근거 검증 Spring AI</h3><div style="font-size:12px;color:var(--ink-subtle);">대화형 설정 · RAG · 대안 추천</div></div>
               </div>
               <ul class="bullet-list" style="margin-top:6px;">
                 <li>한 문장 여행 조건 추출 &amp; 누락 항목 되묻기</li>
@@ -1100,7 +1100,7 @@
             <div class="card">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                 <div class="icon-badge amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="6" rx="2"/><rect x="2" y="13" width="20" height="6" rx="2"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">자동 수집 · 요약 배치</h3><div style="font-size:11.5px;color:var(--ink-subtle);">Spring Batch 장애 격리</div></div>
+                <div><h3 class="card-title" style="margin:0;">자동 수집 · 요약 배치</h3><div style="font-size:12px;color:var(--ink-subtle);">Spring Batch 장애 격리</div></div>
               </div>
               <ul class="bullet-list" style="margin-top:6px;">
                 <li>GOV.UK 여행 안전 소식 자동 수집 · 한국어 요약</li>
@@ -1112,7 +1112,7 @@
             <div class="card" style="background:var(--cobalt-soft);border-color:var(--cobalt-line);">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                 <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">데이터 · 화면 완성도</h3><div style="font-size:11.5px;color:var(--cobalt);">630곳 · 4블록 안전 리포트</div></div>
+                <div><h3 class="card-title" style="margin:0;">데이터 · 화면 완성도</h3><div style="font-size:12px;color:var(--cobalt);">630곳 · 4블록 안전 리포트</div></div>
               </div>
               <ul class="bullet-list" style="margin-top:6px;">
                 <li>6개 도시별 <strong>105곳</strong> 큐레이션 &amp; 병원 공식 좌표</li>
@@ -1130,7 +1130,7 @@
               <span class="pill pill-amber">F05: 현장 후기 연동</span>
               <span class="pill pill-slate">제외/후속: F10 · F13 · F14</span>
             </div>
-            <span style="font-size:11.5px;color:var(--ink-subtle);white-space:nowrap;">docs/w20-scope-decision.md</span>
+            <span style="font-size:12px;color:var(--ink-subtle);white-space:nowrap;">docs/w20-scope-decision.md</span>
           </div>
         </div>
         <div class="slide-footer"><span>ColdTrip 핵심 구현 모듈 &amp; EnjoyTrip 명세서 충족 현황</span><span class="slide-page">06 / 20</span></div>
@@ -1219,7 +1219,7 @@
               <div class="arch-zone cobalt">
                 <div class="arch-zone-head cobalt">
                   <span style="display:inline-flex;align-items:center;gap:8px;"><img src="assets/icons/springboot.svg" alt="Spring" />Spring Boot 4.2 Server</span>
-                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#DBEAFE;"><img src="assets/icons/java.svg" alt="Java" style="width:18px;height:18px;" />Java 21 · Gradle</span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#DBEAFE;"><img src="assets/icons/java.svg" alt="Java" style="width:18px;height:18px;" />Java 21 · Gradle</span>
                 </div>
                 <div class="arch-zone-body" style="gap:10px;">
                   <!-- Security strip -->
@@ -1238,7 +1238,7 @@
                         <div class="arch-ico" style="background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger);">℃</div>
                         <strong style="font-size:13.5px;">콜드체인 판정 엔진</strong>
                       </div>
-                      <span style="font-size:11.5px;color:var(--ink-muted);line-height:1.38;">2~8℃ 냉각 곡선 · 4중 위험 판정<br/>연착 · 폭염 · 보안 지연 시나리오</span>
+                      <span style="font-size:12px;color:var(--ink-muted);line-height:1.38;">2~8℃ 냉각 곡선 · 4중 위험 판정<br/>연착 · 폭염 · 보안 지연 시나리오</span>
                     </div>
 
                     <div class="arch-tile" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
@@ -1246,7 +1246,7 @@
                         <div class="arch-ico" style="background:var(--cobalt-soft);border-color:var(--cobalt-line);color:var(--cobalt);">🔒</div>
                         <strong style="font-size:13.5px;">일정 스냅샷 · 보호</strong>
                       </div>
-                      <span style="font-size:11.5px;color:var(--ink-muted);line-height:1.38;">저장 결과 보존 · 조건 변동 감지<br/>동시 수정 버전 충돌(409) 방어</span>
+                      <span style="font-size:12px;color:var(--ink-muted);line-height:1.38;">저장 결과 보존 · 조건 변동 감지<br/>동시 수정 버전 충돌(409) 방어</span>
                     </div>
 
                     <div class="arch-tile tint-teal" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
@@ -1254,7 +1254,7 @@
                         <div class="arch-ico"><img src="assets/icons/openai.svg" alt="Spring AI" /></div>
                         <strong style="font-size:13.5px;color:var(--teal);">Spring AI 2.1.0</strong>
                       </div>
-                      <span style="font-size:11.5px;color:#115E59;line-height:1.38;">한 문장 추출 · 리포트 진단 · Q&amp;A<br/>실내 대안 Tool · 숫자/출처 검증</span>
+                      <span style="font-size:12px;color:#115E59;line-height:1.38;">한 문장 추출 · 리포트 진단 · Q&amp;A<br/>실내 대안 Tool · 숫자/출처 검증</span>
                     </div>
 
                     <div class="arch-tile tint-amber" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;">
@@ -1262,7 +1262,7 @@
                         <div class="arch-ico"><img src="assets/icons/springbatch.svg" alt="Spring Batch" /></div>
                         <strong style="font-size:13.5px;color:var(--amber);">Spring Batch</strong>
                       </div>
-                      <span style="font-size:11.5px;color:#78350F;line-height:1.38;">뉴스 수집·요약 (6시간 주기)<br/>후기 요약 (1분 · 3건 이상 변경)</span>
+                      <span style="font-size:12px;color:#78350F;line-height:1.38;">뉴스 수집·요약 (6시간 주기)<br/>후기 요약 (1분 · 3건 이상 변경)</span>
                     </div>
                   </div>
 
@@ -1789,15 +1789,15 @@
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:8px;">가장 기억에 남는 문제 해결</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">사용 중인 AI 라우터가 임베딩을 지원하지 않는 제약을 <strong>채팅·임베딩 이원화</strong>로 풀고, 운영·테스트 프로필을 분리해 안정적인 CI 검증 환경을 만들었습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">라우터 임베딩 미지원 제약을 <strong>채팅·임베딩 이원화</strong>로 풀고, 운영·테스트 프로필을 분리해 검증 환경을 안정화했습니다.</p>
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:8px;">배운 점</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">AI를 무조건 믿기보다 <strong>검증 가능한 출력 틀과 허용 범위</strong>를 서버에 두어야 실서비스가 된다는 점을 체감했습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">AI를 믿기보다 <strong>검증 가능한 출력 틀과 허용 범위</strong>를 서버에 두어야 실서비스 품질이 확보됩니다.</p>
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-slate" style="align-self:flex-start;margin-bottom:8px;">앞으로 발전시키고 싶은 점</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">실내 체류 시 온도 완화 계산을 정교화하고, 메모리 벡터 저장소를 영구 벡터 DB로 확장하고 싶습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">실내 체류 온도 완화 계산과 영구 벡터 DB 도입으로 검색·예측 정밀도를 높이고 싶습니다.</p>
               </div>
             </div>
 
@@ -1811,15 +1811,15 @@
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:8px;">가장 기억에 남는 문제 해결</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">외부 API·Redis 지연이 화면을 멈추지 않게 <strong>3초 예산과 폴백</strong>을 설계하고, 무한스크롤 현장 후기와 동선 검색 연동을 완성했습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">외부 API·Redis 지연을 <strong>3초 예산과 폴백</strong>으로 격리하고, 무한스크롤 후기와 동선 검색 연동을 완성했습니다.</p>
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:8px;">배운 점</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">사용자처럼 직접 클릭해 보면 코드에서 안 보이던 막힘과 중복 안내가 드러난다는 점, 디자인 가이드의 힘을 배웠습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">직접 사용자 흐름을 밟아야 막히는 지점이 보이며, 디자인 가이드와 테스트가 완성도를 지킨다는 점을 배웠습니다.</p>
               </div>
               <div class="card-soft" style="flex:1;display:flex;flex-direction:column;justify-content:center;">
                 <span class="pill pill-slate" style="align-self:flex-start;margin-bottom:8px;">앞으로 발전시키고 싶은 점</span>
-                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">Kakao·Naver 실계정 왕복 검증과 해외 병원 실시간 검색 API, 공유게시판 후속 개발을 이어가고 싶습니다.</p>
+                <p class="card-sub" style="font-size:15px;color:var(--ink-2);">Kakao·Naver 실계정 검증, 해외 병원 실시간 검색 API, 공유게시판 후속 개발을 이어가고 싶습니다.</p>
               </div>
             </div>
           </div>
@@ -1832,53 +1832,94 @@
       </section>
 
       <!-- SLIDE 15: 10 AI 사용 보고서 — 전체 전략 & 6대 활용 영역 -->
-      <section class="slide" data-title="10 AI 사용 보고서 — 전략" data-notes="저희 AI 전략의 출발점은 명확합니다. 수치와 위험 판정은 Java가 맡고, 데이터 수집·전처리와 근거 기반 설명·입력 보조만 AI에 위임합니다. 데이터 축 3가지와 추론·Agent 축 3가지를 한눈에 정리했습니다. (약 30초)">
+      <section class="slide" data-title="10 AI 사용 보고서 — 전략" data-notes="저희 AI 전략의 출발점은 명확합니다. 수치와 위험 판정은 Java가 맡고, 데이터 수집·전처리 3종과 추론·Agent 3종으로 역할을 분리했습니다. 각 카드 하단에 실제 입력에서 출력으로 바뀌는 흐름과 핵심 수치를 함께 담았습니다. (약 30초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
         </div>
         <div class="slide-header">
           <h2 class="slide-title">AI 사용 보고서 — 활용 전략 &amp; 전체 구조</h2>
-          <p class="slide-subtitle">데이터 수집·전처리부터 프롬프트·Agent 설계까지, 역할이 분리된 6가지 AI 파이프라인</p>
+          <p class="slide-subtitle">수치·판정은 Java, 수집·요약·설명은 AI — 역할이 분리된 6가지 파이프라인</p>
         </div>
         <div class="slide-body" style="gap:16px;">
-          <div class="grid-3x2" style="flex:1;">
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;">
-              <span class="pill pill-amber" style="align-self:flex-start;margin-bottom:10px;">데이터 · 수집</span>
-              <h3 class="card-title">해외 안전 뉴스 한국어 요약</h3>
-              <p class="card-sub">GOV.UK 공식 피드를 6시간마다 수집하고, 본문 HTML 정제 후 한국어 제목·요약을 저장합니다.</p>
+          <div class="grid-3x2" style="flex:1;grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill pill-amber">데이터 · 수집</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ink-subtle);" class="tnum">6시간 주기</span>
+                </div>
+                <h3 class="card-title" style="margin:0 0 6px;">해외 안전 뉴스 한국어 요약</h3>
+                <p class="card-sub" style="font-size:13.5px;">GOV.UK 공식 피드 본문을 정제해 여행자용 한국어 제목·요약으로 저장합니다.</p>
+              </div>
+              <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--amber);">공식 영문 본문 → 한국어 요약</div>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;">
-              <span class="pill pill-amber" style="align-self:flex-start;margin-bottom:10px;">데이터 · 전처리</span>
-              <h3 class="card-title">현장 후기 분류 &amp; AI 요약</h3>
-              <p class="card-sub">개인정보를 <span class="ref-tag">[가림]</span> 처리한 뒤, 후기 3건 이상 변경된 장소만 최근 5건을 요약합니다.</p>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill pill-amber">데이터 · 전처리</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ink-subtle);" class="tnum">1분 · ≥3건</span>
+                </div>
+                <h3 class="card-title" style="margin:0 0 6px;">현장 후기 분류 &amp; AI 요약</h3>
+                <p class="card-sub" style="font-size:13.5px;">개인정보를 가린 뒤 변경된 장소만 최근 5건 후기를 요약해 검색 카드에 연동합니다.</p>
+              </div>
+              <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--amber);">회원 후기 5건 → 주의 태그 · 요약</div>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;">
-              <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:10px;">데이터 · RAG</span>
-              <h3 class="card-title">공식 규정 · 뉴스 벡터 검색</h3>
-              <p class="card-sub">공식 지침 5건과 저장 뉴스를 임베딩해, 질문·도시·장비에 맞는 근거만 발췌합니다.</p>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill pill-teal">데이터 · RAG</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ink-subtle);" class="tnum">1536차원</span>
+                </div>
+                <h3 class="card-title" style="margin:0 0 6px;">공식 규정 · 뉴스 벡터 검색</h3>
+                <p class="card-sub" style="font-size:13.5px;">공식 지침 5건과 저장 뉴스를 임베딩해 도시·장비·질문에 맞는 근거만 발췌합니다.</p>
+              </div>
+              <div style="background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--teal);">질문 · 조건 → 공식 출처 발췌</div>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;">
-              <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:10px;">프롬프트 · 입력</span>
-              <h3 class="card-title">한 문장 여행 조건 추출</h3>
-              <p class="card-sub">자연어에서 출발·경유·도착·시각을 구조화하고, 모호한 값은 비워 되묻습니다. (5/8→8/8)</p>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill pill-cobalt">프롬프트 · 입력</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--teal);" class="tnum">5/8 → 8/8</span>
+                </div>
+                <h3 class="card-title" style="margin:0 0 6px;">한 문장 여행 조건 추출</h3>
+                <p class="card-sub" style="font-size:13.5px;">자연어에서 출발·경유·도착·시각을 구조화하고, 모호한 값은 비워 되묻습니다.</p>
+              </div>
+              <div style="background:var(--cobalt-soft);border:1px solid var(--cobalt-line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--cobalt);">자유 문장 → 구조화 조건 JSON</div>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;">
-              <span class="pill pill-cobalt" style="align-self:flex-start;margin-bottom:10px;">프롬프트 · 검증</span>
-              <h3 class="card-title">안전 리포트 진단 &amp; Q&amp;A</h3>
-              <p class="card-sub">Java 계산 사실과 공식 출처 안에서만 답하고, 허용되지 않은 숫자·출처를 걸러냅니다.</p>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill pill-cobalt">프롬프트 · 검증</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ink-subtle);" class="tnum">10초 상한</span>
+                </div>
+                <h3 class="card-title" style="margin:0 0 6px;">안전 리포트 진단 &amp; Q&amp;A</h3>
+                <p class="card-sub" style="font-size:13.5px;">Java 계산 사실과 공식 출처 안에서만 답하고, 허용되지 않은 숫자를 걸러냅니다.</p>
+              </div>
+              <div style="background:var(--cobalt-soft);border:1px solid var(--cobalt-line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--cobalt);">계산 사실 · 출처 → 진단 · 3문장 답변</div>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;">
-              <span class="pill pill-teal" style="align-self:flex-start;margin-bottom:10px;">Agent · Tool</span>
-              <h3 class="card-title">AI 실내 대안 코치</h3>
-              <p class="card-sub">실내 후보 검색 Tool → Java 재평가 Tool을 연쇄 실행해 전후 차이를 설명합니다.</p>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill pill-teal">Agent · Tool</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ink-subtle);">연쇄 실행</span>
+                </div>
+                <h3 class="card-title" style="margin:0 0 6px;">AI 실내 대안 코치</h3>
+                <p class="card-sub" style="font-size:13.5px;">실내 후보 검색 Tool과 Java 재평가 Tool을 차례로 실행해 전후 차이를 설명합니다.</p>
+              </div>
+              <div style="background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;color:var(--teal);">야외 경유지 → 실내 대안 · 재평가</div>
             </div>
           </div>
 
-          <div class="card" style="padding:16px 20px;background:var(--canvas);display:flex;flex-direction:column;gap:10px;">
+          <div class="card" style="padding:16px 20px;background:var(--canvas);display:flex;flex-direction:column;gap:10px;flex-shrink:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <strong style="font-size:14.5px;color:var(--ink);">모든 AI 호출에 공통 적용되는 4단계 안전 파이프라인</strong>
-              <span style="font-size:12.5px;color:var(--cobalt);font-weight:700;">수치·판정은 Java · 설명·요약은 AI</span>
+              <span style="font-size:12.5px;color:var(--cobalt);font-weight:700;">채팅 · 임베딩 제공자 분리 (OpenAI 호환)</span>
             </div>
             <div class="pipeline-strip">
               <div class="pipe-node primary"><strong>1. Java 계산 · 정제</strong><span>사실 데이터 · PII 마스킹</span></div>
@@ -1895,53 +1936,71 @@
       </section>
 
       <!-- SLIDE 16: 10 AI 보고서 ①/③ — 데이터 수집 · 전처리 · RAG 관리 -->
-      <section class="slide canvas-bg" data-title="10 AI 보고서 ① 데이터·RAG" data-notes="첫 번째로 AI가 활용하는 데이터를 어떻게 수집·전처리·관리하는지 보여드리겠습니다. 공식 규정 5건은 임베딩으로 벡터화하고, 해외 뉴스는 HTML을 제거해 12,000자 안에서 요약하며, 현장 후기는 개인정보를 가린 뒤 변경된 장소만 요약합니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="10 AI 보고서 ① 데이터·RAG" data-notes="첫 번째로 AI가 활용하는 데이터를 어떻게 수집·전처리·관리하는지 보여드리겠습니다. 공식 규정 5건은 임베딩으로 벡터화하고, 해외 뉴스는 HTML을 정제해 12,000자 안에서 요약하며, 현장 후기는 개인정보를 가린 뒤 변경된 장소만 요약합니다. 각 카드 아래에 실제 처리 예시도 넣었습니다. (약 35초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT · ① / ③</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
         </div>
         <div class="slide-header">
           <h2 class="slide-title">AI 데이터 수집 · 전처리 · RAG 관리</h2>
-          <p class="slide-subtitle">깨끗하고 검증된 근거만 AI에게 전달하는 3단계 데이터 파이프라인</p>
+          <p class="slide-subtitle">깨끗하고 검증된 근거만 AI에게 전달하는 3가지 데이터 파이프라인</p>
         </div>
         <div class="slide-body" style="gap:16px;">
-          <div class="grid-3" style="flex:1;">
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;gap:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div class="icon-badge teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">① 공식 규정 벡터화</h3><div style="font-size:12px;color:var(--teal);font-weight:600;">SimpleVectorStore (RAG)</div></div>
+          <div class="grid-3" style="flex:1;min-height:0;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:20px;">
+              <div style="display:flex;flex-direction:column;gap:12px;flex:1;">
+                <div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+                  <div class="icon-badge teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">① 공식 규정 벡터화</h3><div style="font-size:12.5px;color:var(--teal);font-weight:700;">SimpleVectorStore (RAG)</div></div>
+                </div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num teal">1</div><div class="step-text"><strong>공신력 있는 5개 출처 엄선</strong><span>NHS SPS · 국토교통부 · CDC · FAA · TSA</span></div></div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num teal">2</div><div class="step-text"><strong>1536차원 임베딩 저장</strong><span>도시·약 종류·장비 키워드로 검색</span></div></div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num teal">3</div><div class="step-text"><strong>채팅 · 임베딩 이원화</strong><span>지원 범위에 맞춰 제공자 독립 분리</span></div></div>
               </div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">1</div><div class="step-text"><strong>공신력 있는 5개 출처 엄선</strong><span>NHS SPS · 국토교통부 · CDC · FAA · TSA</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">2</div><div class="step-text"><strong>1536차원 임베딩 저장</strong><span>도시·약 종류·장비 키워드로 검색</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num teal">3</div><div class="step-text"><strong>채팅 · 임베딩 이원화</strong><span>모델별 강점과 지원 범위에 맞춰 제공자 독립 분리</span></div></div>
+              <div style="background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:10px;padding:12px 14px;">
+                <div style="font-size:12px;font-weight:800;color:var(--teal);margin-bottom:4px;">실제 색인 근거 예시 · NHS SPS</div>
+                <div style="font-size:12.5px;color:#115E59;line-height:1.45;">“냉매는 제조사 설명대로 준비하고, 약과 직접 닿지 않게 관리합니다.”</div>
+              </div>
             </div>
 
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;gap:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div class="icon-badge amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">② 여행 뉴스 수집 · 정제</h3><div style="font-size:12px;color:var(--amber);font-weight:600;">Spring Batch (6시간 주기)</div></div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:20px;">
+              <div style="display:flex;flex-direction:column;gap:12px;flex:1;">
+                <div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+                  <div class="icon-badge amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">② 여행 뉴스 수집 · 정제</h3><div style="font-size:12.5px;color:var(--amber);font-weight:700;">Spring Batch (6시간 주기)</div></div>
+                </div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num amber">1</div><div class="step-text"><strong>허용 피드만 안전 수집</strong><span>GOV.UK Atom · URL 중복 자동 제거</span></div></div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num amber">2</div><div class="step-text"><strong>본문 노이즈 전처리</strong><span>HTML·제어문자 제거 · 12,000자 상한</span></div></div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num amber">3</div><div class="step-text"><strong>실패 격리 &amp; 원문 보존</strong><span>요약 실패 시 원문·링크 유지 후 재색인</span></div></div>
               </div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num amber">1</div><div class="step-text"><strong>허용 피드만 안전 수집</strong><span>GOV.UK Atom · URL 중복 자동 제거</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num amber">2</div><div class="step-text"><strong>본문 노이즈 전처리</strong><span>HTML·제어문자 제거 · 최대 12,000자 제한</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num amber">3</div><div class="step-text"><strong>실패 격리 &amp; 원문 보존</strong><span>요약 실패 시에도 원문·링크 유지 · 재색인</span></div></div>
+              <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:10px;padding:12px 14px;">
+                <div style="font-size:12px;font-weight:800;color:var(--amber);margin-bottom:4px;">전처리 파이프라인 예시</div>
+                <div style="font-size:12.5px;color:#78350F;line-height:1.45;">HTML 정제 → <strong>순수 본문 12,000자</strong> → 한국어 제목·요약</div>
+              </div>
             </div>
 
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;gap:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-                <div><h3 class="card-title" style="margin:0;">③ 현장 후기 보호 · 관리</h3><div style="font-size:12px;color:var(--cobalt);font-weight:600;">Spring Batch (1분 주기)</div></div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:20px;">
+              <div style="display:flex;flex-direction:column;gap:12px;flex:1;">
+                <div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+                  <div class="icon-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                  <div><h3 class="card-title" style="margin:0;">③ 현장 후기 보호 · 관리</h3><div style="font-size:12.5px;color:var(--cobalt);font-weight:700;">Spring Batch (1분 주기)</div></div>
+                </div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num">1</div><div class="step-text"><strong>민감정보 사전 마스킹</strong><span>이메일·전화번호를 [가림]으로 치환</span></div></div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num">2</div><div class="step-text"><strong>SHA-256 지문 &amp; 3건 기준</strong><span>후기 변경 장소만 최근 5건 요약 재생성</span></div></div>
+                <div class="step-row" style="flex:1;align-items:center;padding:12px 13px;"><div class="step-num">3</div><div class="step-text"><strong>실제 후기만 요약 반영</strong><span>숫자·이메일(@) 섞인 출력 저장 차단</span></div></div>
               </div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num">1</div><div class="step-text"><strong>민감정보 사전 마스킹</strong><span>이메일·전화번호를 [가림]으로 치환</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num">2</div><div class="step-text"><strong>SHA-256 지문 &amp; 3건 기준</strong><span>후기 변경 장소만 최근 5건 요약 재생성</span></div></div>
-              <div class="step-row" style="padding:10px 12px;"><div class="step-num">3</div><div class="step-text"><strong>실제 후기만 요약 반영</strong><span>실제 회원 후기만 통계와 AI 요약 입력에 사용</span></div></div>
+              <div style="background:var(--cobalt-soft);border:1px solid var(--cobalt-line);border-radius:10px;padding:12px 14px;">
+                <div style="font-size:12px;font-weight:800;color:var(--cobalt);margin-bottom:4px;">전송 전 개인정보 가림 예시</div>
+                <div style="font-size:12.5px;color:var(--cobalt-dark);line-height:1.45;">“a@b.com · 010-1234-5678” → <strong>“[가림] · [가림]”</strong> 치환</div>
+              </div>
             </div>
           </div>
 
-          <div class="grid-4">
-            <div class="kpi-card" style="padding:16px;"><div class="kpi-num teal" style="font-size:28px;">5건</div><div class="kpi-label">공식 규정 임베딩</div><div class="kpi-note">NHS·국토부·CDC·FAA·TSA</div></div>
-            <div class="kpi-card" style="padding:16px;"><div class="kpi-num" style="font-size:28px;">20건</div><div class="kpi-label">뉴스 색인 자동 복원</div><div class="kpi-note">재기동 시 백그라운드 복구</div></div>
-            <div class="kpi-card" style="padding:16px;"><div class="kpi-num teal" style="font-size:28px;">11건</div><div class="kpi-label">라이브 후기 AI 요약</div><div class="kpi-note">실제 Batch + GMS 생성</div></div>
-            <div class="kpi-card" style="padding:16px;"><div class="kpi-num" style="font-size:28px;">0건</div><div class="kpi-label">미변경 장소 재호출</div><div class="kpi-note">지문 일치 시 LLM 생략</div></div>
+          <div class="grid-4" style="flex-shrink:0;">
+            <div class="kpi-card" style="padding:15px;"><div class="kpi-num teal" style="font-size:28px;">5건</div><div class="kpi-label">공식 규정 임베딩</div><div class="kpi-note">NHS·국토부·CDC·FAA·TSA</div></div>
+            <div class="kpi-card" style="padding:15px;"><div class="kpi-num" style="font-size:28px;">20건</div><div class="kpi-label">뉴스 색인 자동 복원</div><div class="kpi-note">재기동 시 백그라운드 복구</div></div>
+            <div class="kpi-card" style="padding:15px;"><div class="kpi-num teal" style="font-size:28px;">11건</div><div class="kpi-label">라이브 후기 AI 요약</div><div class="kpi-note">실제 Batch + GMS 생성</div></div>
+            <div class="kpi-card" style="padding:15px;"><div class="kpi-num" style="font-size:28px;">0건</div><div class="kpi-label">미변경 장소 재호출</div><div class="kpi-note">지문 일치 시 LLM 생략</div></div>
           </div>
         </div>
         <div class="slide-footer"><span>SpringAiConfig · regulations.json · NewsBatchJobRunner · ReviewSummaryBatch</span><span class="slide-page">16 / 20</span></div>
@@ -1957,24 +2016,24 @@
           <h2 class="slide-title">프롬프트 엔지니어링 — 오검색 · 시간 오인 개선</h2>
           <p class="slide-subtitle">“집에서 숙소로 11시 도착” 오류를 규칙·대조 예시로 해결해 동일 8건 평가 <strong class="tnum">5/8 → 8/8</strong> 달성</p>
         </div>
-        <div class="slide-body" style="gap:16px;">
+        <div class="slide-body" style="gap:14px;">
           <div class="grid-2" style="gap:18px;">
-            <div class="card" style="display:flex;flex-direction:column;justify-content:flex-start;gap:10px;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:9px;padding:18px 20px;">
               <h3 class="card-title" style="margin:0;">적용한 4단계 해석 규칙</h3>
-              <div class="step-row" style="padding:10px 13px;"><div class="step-num">1</div><div class="step-text"><strong>시간 역할 먼저 분리</strong><span>도착 예정 시각을 출발 시각으로 역산하지 않음</span></div></div>
-              <div class="step-row" style="padding:10px 13px;"><div class="step-num">2</div><div class="step-text"><strong>실제 방문 순서 정렬</strong><span>“긴자 말고 우에노” 같은 부정·취소 표현 제외</span></div></div>
-              <div class="step-row" style="padding:10px 13px;"><div class="step-num teal">3</div><div class="step-text"><strong>고유 장소명만 통과</strong><span>집·우리 집·숙소·병원 같은 일반 명사는 비워 둠</span></div></div>
-              <div class="step-row" style="padding:10px 13px;"><div class="step-num">4</div><div class="step-text"><strong>6개 도시 · 미언급 구분</strong><span>모르는 값은 추측하지 않고 앱이 다시 질문</span></div></div>
+              <div class="step-row" style="padding:9px 12px;"><div class="step-num">1</div><div class="step-text"><strong>시간 역할 먼저 분리</strong><span>도착 예정 시각을 출발 시각으로 역산하지 않음</span></div></div>
+              <div class="step-row" style="padding:9px 12px;"><div class="step-num">2</div><div class="step-text"><strong>실제 방문 순서 정렬</strong><span>“긴자 말고 우에노” 같은 부정·취소 표현 제외</span></div></div>
+              <div class="step-row" style="padding:9px 12px;"><div class="step-num teal">3</div><div class="step-text"><strong>고유 장소명만 통과</strong><span>집·우리 집·숙소·병원 같은 일반 명사는 비워 둠</span></div></div>
+              <div class="step-row" style="padding:9px 12px;"><div class="step-num">4</div><div class="step-text"><strong>원문 포함 여부 2차 검사</strong><span>모르는 값은 추측하지 않고 서버 검증 후 되묻기</span></div></div>
             </div>
 
-            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:18px 20px;">
               <h3 class="card-title" style="margin:0;">대표 개선 사례 (실제 입력)</h3>
               <div style="background:var(--wash);border-radius:9px;padding:11px 14px;font-size:13.5px;font-weight:700;color:var(--ink);">“오사카에서 집에서 숙소까지 오전 11시 도착 예정이야”</div>
-              <div class="compare-bubble bad"><strong>✕ 변경 전:</strong> 출발 <u>‘집’</u> · 도착 <u>‘숙소’</u> · 출발시각 <u>11:00</u><br /><span style="font-size:12px;">지도에 엉뚱한 상호를 검색하고 도착 시각을 출발로 오인</span></div>
-              <div class="compare-bubble good"><strong>✓ 변경 후:</strong> 출발 <u>미확정</u> · 도착 <u>미확정</u> · 시각 <u>미확정</u><br /><span style="font-size:12px;">앱이 “어디서 출발하세요?”처럼 한 항목씩 정확히 되묻기</span></div>
+              <div class="compare-bubble bad"><strong>✕ 변경 전:</strong> 출발 <strong>‘집’</strong> · 도착 <strong>‘숙소’</strong> · 출발시각 <strong>11:00</strong><br /><span style="font-size:12px;">엉뚱한 상호를 검색하고 도착 시각을 출발로 오인</span></div>
+              <div class="compare-bubble good"><strong>✓ 변경 후:</strong> 출발 <strong>미확정</strong> · 도착 <strong>미확정</strong> · 시각 <strong>미확정</strong><br /><span style="font-size:12px;">앱이 “어디서 출발하세요?”처럼 한 항목씩 정확히 질문</span></div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                <div class="kpi-card" style="padding:11px;background:var(--danger-soft);border-color:var(--danger-line);"><div class="kpi-num" style="color:var(--danger);font-size:26px;">5 / 8</div><div class="kpi-label">변경 전</div></div>
-                <div class="kpi-card" style="padding:11px;background:var(--teal-soft);border-color:var(--teal-line);"><div class="kpi-num teal" style="font-size:26px;">8 / 8</div><div class="kpi-label">변경 후 (3건 해소)</div></div>
+                <div class="kpi-card" style="padding:10px;background:var(--danger-soft);border-color:var(--danger-line);"><div class="kpi-num" style="color:var(--danger);font-size:26px;">5 / 8</div><div class="kpi-label">변경 전</div></div>
+                <div class="kpi-card" style="padding:10px;background:var(--teal-soft);border-color:var(--teal-line);"><div class="kpi-num teal" style="font-size:26px;">8 / 8</div><div class="kpi-label">변경 후 (3건 해소)</div></div>
               </div>
             </div>
           </div>
@@ -1982,77 +2041,90 @@
           <table class="deck-table" style="font-size:13px;">
             <thead>
               <tr>
-                <th style="width:8%;text-align:center;">번호</th>
-                <th style="width:42%;">동일 테스트 입력 (GMS gpt-6-luna 8건)</th>
+                <th style="width:9%;text-align:center;">번호</th>
+                <th style="width:41%;">동일 테스트 입력 (GMS gpt-6-luna 8건)</th>
                 <th style="width:24%;">변경 전 결과</th>
-                <th class="highlight" style="width:26%;">변경 후 결과</th>
+                <th style="width:26%;background:var(--cobalt-soft);color:var(--cobalt-dark);">변경 후 결과</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td style="text-align:center;padding:12px 14px;" class="tnum"><strong>1</strong></td><td style="padding:12px 14px;">오사카 여행, 오전 11시 집에서 출발 · 오후 3시 숙소 도착</td><td style="color:var(--danger);padding:12px 14px;">집 / 숙소 / 11:00</td><td class="highlight" style="padding:12px 14px;"><span class="check-yes">✓</span> — / — / 11:00 (오추출 해소)</td></tr>
-              <tr><td style="text-align:center;padding:12px 14px;" class="tnum"><strong>2</strong></td><td style="padding:12px 14px;">오사카에서 집에서 숙소까지 오전 11시 도착 예정</td><td style="color:var(--danger);padding:12px 14px;">집 / 숙소 / 11:00</td><td class="highlight" style="padding:12px 14px;"><span class="check-yes">✓</span> — / — / — (시간 오인 해소)</td></tr>
-              <tr><td style="text-align:center;padding:12px 14px;" class="tnum"><strong>5</strong></td><td style="padding:12px 14px;">재질문 “어디에서 출발하세요?” → 답변 “우리 집”</td><td style="color:var(--danger);padding:12px 14px;">우리 집 추출</td><td class="highlight" style="padding:12px 14px;"><span class="check-yes">✓</span> 미확정 유지 (재질문)</td></tr>
-              <tr><td style="text-align:center;padding:12px 14px;" class="tnum">3·4·6·7·8</td><td style="padding:12px 14px;">하카타→캐널시티·오호리→텐진 / 긴자 말고 우에노 / 난바역 / 부산→서면</td><td style="padding:12px 14px;">정확 추출</td><td class="highlight" style="padding:12px 14px;"><span class="check-yes">✓</span> 동일 유지 (부정·순서 보존)</td></tr>
+              <tr><td style="text-align:center;padding:9px 14px;" class="tnum"><strong>1</strong></td><td style="padding:9px 14px;">오사카 여행, 오전 11시 집 출발 · 오후 3시 숙소 도착</td><td style="color:var(--danger);padding:9px 14px;">집 / 숙소 / 11:00</td><td class="highlight" style="padding:9px 14px;"><span class="check-yes">✓</span> — / — / 11:00 (오추출 해소)</td></tr>
+              <tr><td style="text-align:center;padding:9px 14px;" class="tnum"><strong>2</strong></td><td style="padding:9px 14px;">오사카에서 집에서 숙소까지 오전 11시 도착 예정</td><td style="color:var(--danger);padding:9px 14px;">집 / 숙소 / 11:00</td><td class="highlight" style="padding:9px 14px;"><span class="check-yes">✓</span> — / — / — (시간 오인 해소)</td></tr>
+              <tr><td style="text-align:center;padding:9px 14px;" class="tnum"><strong>5</strong></td><td style="padding:9px 14px;">재질문 “어디에서 출발?” → 답변 “우리 집”</td><td style="color:var(--danger);padding:9px 14px;">우리 집 추출</td><td class="highlight" style="padding:9px 14px;"><span class="check-yes">✓</span> 미확정 유지 (재질문)</td></tr>
+              <tr><td style="text-align:center;padding:9px 14px;" class="tnum"><strong>3 · 6</strong></td><td style="padding:9px 14px;">다중 경유(하카타→텐진) · 부정(긴자 말고 우에노)</td><td style="padding:9px 14px;">정확 추출</td><td class="highlight" style="padding:9px 14px;"><span class="check-yes">✓</span> 동일 유지 (순서·부정 보존)</td></tr>
+              <tr><td style="text-align:center;padding:9px 14px;" class="tnum"><strong>4 · 7 · 8</strong></td><td style="padding:9px 14px;">도착 단답 · 역 이름 단답 · 직행 출발 시각</td><td style="padding:9px 14px;">정확 추출</td><td class="highlight" style="padding:9px 14px;"><span class="check-yes">✓</span> 동일 유지 (단답 역할 분리)</td></tr>
             </tbody>
           </table>
-          <div style="font-size:12px;color:var(--ink-subtle);">※ 개발용 소규모 8건 사례 비교이며 전체 정확도 추정치가 아닙니다. 모델 밖에서 원문 포함 여부를 한 번 더 검증합니다.</div>
+          <div style="font-size:12px;color:var(--ink-subtle);">※ 개발용 소규모 8건 사례 비교이며 전체 정확도 추정치가 아닙니다. 좌표는 모델이 절대 생성하지 않습니다.</div>
         </div>
         <div class="slide-footer"><span>QuickSetupController · docs/quick-setup-prompt-evaluation.md</span><span class="slide-page">17 / 20</span></div>
       </section>
 
       <!-- SLIDE 18: 10 AI 보고서 ③/③ — 실제 AI 검증 화면 & 구조화·최적화 -->
-      <section class="slide canvas-bg" data-title="10 AI 보고서 ③ 검증·최적화" data-notes="마지막 AI 보고입니다. 왼쪽은 실제 라이브 서버에서 국토교통부 공식 출처를 인용해 검증 통과한 AI 실내 대안 코치 화면입니다. 오른쪽 네 가지 안전·비용 최적화 전략으로 실제 서비스에서 신뢰성과 비용을 모두 지켰습니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="10 AI 보고서 ③ 검증·최적화" data-notes="마지막 AI 보고입니다. 왼쪽은 실제 라이브 서버에서 국토교통부 공식 출처를 인용해 검증 통과한 AI 실내 대안 코치 화면입니다. 오른쪽 네 가지 전략으로 출력 형식, 중복 비용, 비회원 악용, 타임아웃 폴백을 모두 통제했습니다. (약 35초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT · ③ / ③</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
         </div>
         <div class="slide-header">
           <h2 class="slide-title">라이브 AI 검증 &amp; 비용 · 안전 최적화</h2>
-          <p class="slide-subtitle">실제 연쇄 Tool 실행 화면과 4가지 운영 최적화 전략</p>
+          <p class="slide-subtitle">실제 연쇄 Tool 실행 결과와 운영 환경을 위한 4가지 최적화 기준</p>
         </div>
         <div class="slide-body">
-          <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.18fr 1fr;gap:20px;">
+          <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.12fr 1fr;gap:20px;">
             <!-- Left: Crisp Zoomed Route Coach Screenshot -->
             <div class="shot-card" style="height:100%;">
-              <div class="shot-chrome"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span style="margin-left:4px;">실제 라이브 응답 — AI 실내 대안 코치 (Agent Tool 연쇄 실행)</span></div>
+              <div class="shot-chrome"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span style="margin-left:4px;">실제 라이브 응답 — AI 실내 대안 코치 (후보 검색 → Java 재평가)</span></div>
               <div class="shot-img-wrap" style="background:#FFFFFF;">
                 <img src="assets/route-coach-crop.png" alt="AI 실내 대안 코치 검증 완료 화면 확대" style="object-fit:contain;object-position:center center;padding:8px;" />
               </div>
               <div class="shot-cap"><strong>검증 완료 (status=OK) · 부산시립미술관</strong><span>국토교통부 공식 출처 인용 · 임의 수치 0개</span></div>
             </div>
 
-            <!-- Right: 4 Uniform Top-Left-Aligned Optimization Cards -->
+            <!-- Right: 4 Rich, Balanced Top-Left Optimization Cards -->
             <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:15px 18px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-                  <h3 class="card-title" style="margin:0;font-size:16.5px;">정형 JSON 출력 강제</h3>
-                  <span class="pill pill-cobalt">Structured Output</span>
+              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:15px 18px;">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                    <h3 class="card-title" style="margin:0;font-size:16.5px;">정형 JSON 출력 강제</h3>
+                    <span class="pill pill-cobalt">Structured Output</span>
+                  </div>
+                  <p class="card-sub" style="font-size:13.5px;">응답 틀을 스키마로 자동 전달해 파싱 오류를 원천 차단합니다.</p>
                 </div>
-                <p class="card-sub" style="font-size:13.5px;">Java record 응답 틀을 JSON Schema로 자동 전달해 파싱 오류를 줄이고, 필수 항목(<span class="ref-tag">진단</span> <span class="ref-tag">가이드</span> <span class="ref-tag">출처ID</span>)만 수신합니다.</p>
+                <div style="background:var(--cobalt-soft);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--cobalt-dark);"><strong>출력 항목:</strong> 한줄 진단 · 행동 가이드 · 출처 ID 목록</div>
               </div>
 
-              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:15px 18px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-                  <h3 class="card-title" style="margin:0;font-size:16.5px;">지문 비교로 중복 호출 차단</h3>
-                  <span class="pill pill-teal">미변경 0원</span>
+              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:15px 18px;">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                    <h3 class="card-title" style="margin:0;font-size:16.5px;">지문 비교로 중복 호출 차단</h3>
+                    <span class="pill pill-teal">미변경 0원</span>
+                  </div>
+                  <p class="card-sub" style="font-size:13.5px;">후기 지문이 지난 배치와 같은 장소는 AI를 다시 부르지 않습니다.</p>
                 </div>
-                <p class="card-sub" style="font-size:13.5px;">후기 3건 미만 장소는 건너뛰고, SHA-256 지문이 같은 장소는 다음 배치에서 AI를 다시 부르지 않습니다.</p>
+                <div style="background:var(--teal-soft);border-radius:7px;padding:6px 10px;font-size:12px;color:#115E59;"><strong>실행 조건:</strong> 후기 3건 이상 · 변경 장소 최대 15곳/회</div>
               </div>
 
-              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:15px 18px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-                  <h3 class="card-title" style="margin:0;font-size:16.5px;">비회원 호출 비용 상한</h3>
-                  <span class="pill pill-amber">분당 30회</span>
+              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:15px 18px;">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                    <h3 class="card-title" style="margin:0;font-size:16.5px;">비회원 호출 비용 상한</h3>
+                    <span class="pill pill-amber">분당 30회</span>
+                  </div>
+                  <p class="card-sub" style="font-size:13.5px;">동시 실행과 분당 호출 수를 제한해 비용 급증을 막습니다.</p>
                 </div>
-                <p class="card-sub" style="font-size:13.5px;">한 문장 분석에 동시 3건 · 분당 30회 상한을 두고, 초과 시 프론트 규칙 분석으로 자연스럽게 전환합니다.</p>
+                <div style="background:var(--amber-soft);border-radius:7px;padding:6px 10px;font-size:12px;color:#78350F;"><strong>초과 시:</strong> 동시 3건 · 분당 30회 → 규칙 분석 전환</div>
               </div>
 
-              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:15px 18px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-                  <h3 class="card-title" style="margin:0;font-size:16.5px;">서버 재검증 &amp; 10초 폴백</h3>
-                  <span class="pill pill-slate">근거 검증 · 폴백</span>
+              <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:15px 18px;">
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                    <h3 class="card-title" style="margin:0;font-size:16.5px;">서버 재검증 &amp; 10초 폴백</h3>
+                    <span class="pill pill-slate">근거 검증 · 폴백</span>
+                  </div>
+                  <p class="card-sub" style="font-size:13.5px;">허용 숫자·출처가 맞지 않거나 10초를 넘기면 즉시 대체합니다.</p>
                 </div>
-                <p class="card-sub" style="font-size:13.5px;">허용 숫자·출처 ID가 틀리거나 10초를 넘으면 응답을 버리고, Java 계산 결과와 안전 대체 문구를 남깁니다.</p>
+                <div style="background:var(--wash);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--ink-2);"><strong>실패 시:</strong> Java 계산값 + 결정론 안전 문구 유지</div>
               </div>
             </div>
           </div>
