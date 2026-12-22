@@ -4,6 +4,7 @@ import { cities } from './plan.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
+import { parseQuickSetup, quickSetupSteps } from './quickSetup.js'
 
 defineProps({ step: { type: Number, required: true } })
 const emit = defineEmits(['quick-setup'])
@@ -52,38 +53,32 @@ function changeQuantity(by) {
 }
 
 function fillFromText(input) {
-    const text = input.trim()
-    const city = Object.entries(cities).find(([, name]) => text.includes(name))
-    const medicine = medicines.find(({ terms }) => terms.test(text))
-    const cooler = coolers.find(({ terms }) => terms.test(text))
-    const count = Number(text.match(/(\d+)\s*개/)?.[1])
-    const mode = /현지에서|수령|받아오/.test(text) ? 'PICKUP_RETURN' : /지참|챙겨/.test(text) ? 'BRING_RETURN' : null
+    const result = parseQuickSetup(input, {
+        cityCatalog: cities, medicineCatalog: medicines, coolerCatalog: coolers,
+    })
+    if (result.city) draft.setCity(result.city)
+    if (result.medicine) draft.plan.medicine = result.medicine
+    if (result.cooler) draft.setCooler(result.cooler)
+    if (result.mode) draft.setMode(result.mode)
+    if (result.quantity) draft.plan.quantity = result.quantity
+
+    const steps = quickSetupSteps(result)
     const applied = []
-    if (city) {
-        draft.setCity(city[0])
-        applied.push(city[1])
-    }
-    if (medicine) {
-        draft.plan.medicine = medicine.id
-        applied.push(medicine.name)
-    }
-    if (cooler) {
-        draft.setCooler(cooler.id)
-        applied.push(cooler.name)
-    }
-    if (mode) {
-        draft.setMode(mode)
-        applied.push(mode === 'PICKUP_RETURN' ? '수령' : '지참')
-    }
-    if (count >= quantityLimits.min && count <= quantityLimits.max) {
-        draft.plan.quantity = count
-        applied.push(count + '개')
-    }
-    if (applied.length) {
-        emit('quick-setup')
+    if (result.city) applied.push(result.cityLabel)
+    if (result.mode) applied.push(result.mode === 'PICKUP_RETURN' ? '현지 수령' : '지참')
+    if (result.medicine) applied.push(result.medicineLabel)
+    if (result.quantity) applied.push(result.quantity + '개')
+    if (result.cooler) applied.push(result.coolerLabel)
+    const missing = steps.filter(item => !item.recognized)
+    if (!applied.length) {
+        summary.value = '인식한 조건이 없어요. 도시나 약 이름을 넣어 다시 입력해 주세요.'
         return
     }
-    summary.value = '도시나 약 이름을 넣어 다시 입력해 주세요.'
+    summary.value = missing.length
+        ? '적용한 항목 · ' + applied.join(' / ') + ' · 추가로 확인 · ' + missing.map(item => item.label).join(' / ')
+        : '모든 조건을 적용했어요. ' + applied.join(' / ')
+    const target = missing[0]?.step ?? 5
+    emit('quick-setup', target)
 }
 </script>
 
@@ -101,7 +96,6 @@ function fillFromText(input) {
                        placeholder="예: 도쿄 가는데 마운자로 2개랑 보냉백 챙겨가요">
                 <button type="submit" class="travel-primary" :disabled="!sentence.trim()">✧ 한 번에 설정</button>
             </div>
-            <p v-if="summary" class="travel-caption" role="status">{{ summary }}</p>
         </form>
 
         <div class="travel-city-grid">
@@ -181,4 +175,5 @@ function fillFromText(input) {
             <span v-if="draft.plan.cooler === option.id" class="travel-card-tick" aria-hidden="true">✓</span>
         </button>
     </div>
+<p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
 </template>
