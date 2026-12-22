@@ -223,7 +223,7 @@ onMounted(async () => {
                 <h1 id="travel-step-heading" tabindex="-1">{{ shownStep.title }}</h1>
                 <p>{{ shownStep.detail }}</p>
             </header>
-            <ExploreQuestions :step="draft.step" @quick-setup="openStep(5)"/>
+            <ExploreQuestions :step="draft.step" @quick-setup="openStep"/>
         </div>
 
         <div v-else class="travel-route-body">
