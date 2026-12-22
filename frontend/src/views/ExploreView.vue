@@ -150,6 +150,7 @@ async function calculate() {
                  aria-labelledby="travel-result-heading" aria-live="polite">
             <h2 id="travel-result-heading" class="text-lg font-bold">시뮬레이션 결과</h2>
             <p v-if="report.degradedMode" class="mt-2 text-sm text-amber-900">일부 데이터에 대체값을 사용했어요.</p>
+            <p v-if="report.weather" class="mt-2 text-sm text-slate-600">계산에 사용한 현지 최고기온 {{ report.weather.temperatureCelsius.toFixed(1) }}℃<span v-if="report.weather.degradedMode"> · 대체값</span></p>
             <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 <div><dt class="text-slate-600">종합 판정</dt><dd class="font-semibold">{{ verdictLabels[report.verdict] }}</dd></div>
                 <div><dt class="text-slate-600">공항 여유</dt><dd class="font-semibold">{{ report.airportMarginMin }}분</dd></div>

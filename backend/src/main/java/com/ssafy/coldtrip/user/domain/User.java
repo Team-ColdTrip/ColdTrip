@@ -11,6 +11,7 @@ public class User {
     private String passwordHash;
     private String provider;
     private String providerSubject;
+    private String role = "MEMBER";
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -54,5 +55,9 @@ public class User {
 
     public String getProvider() {
         return provider;
+    }
+
+    public String getRole() {
+        return role == null ? "MEMBER" : role;
     }
 }

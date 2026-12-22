@@ -91,8 +91,9 @@ public class TourApiPlaceClient {
             if (!id.isBlank() && !title.isBlank() && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
                     && lat != 0 && lng != 0) {
                 String address = (item.path("addr1").asString("") + " " + item.path("addr2").asString("")).strip();
+                int itemContentType = item.path("contenttypeid").asInt(0);
                 places.add(new PlaceSearchResult(null, title, null, lat, lng, "TOUR_API", address, id,
-                        photo(item)));
+                        photo(item), itemContentType == 0 ? null : itemContentType));
             }
         }
         return places;

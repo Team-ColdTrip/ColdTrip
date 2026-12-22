@@ -11,7 +11,6 @@ public interface NoticeMapper {
     NoticeDto.Notice find(@Param("id") long id);
     void insert(@Param("authorId") long authorId, @Param("title") String title, @Param("content") String content);
     long lastId();
-    int update(@Param("id") long id, @Param("authorId") long authorId,
-               @Param("title") String title, @Param("content") String content);
-    int delete(@Param("id") long id, @Param("authorId") long authorId);
+    int update(@Param("id") long id, @Param("title") String title, @Param("content") String content);
+    int delete(@Param("id") long id);
 }

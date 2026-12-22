@@ -60,6 +60,7 @@ watch(() => route.query.planId, value => {
             <p v-if="loadingPlan" class="rounded-xl bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-900" role="status">저장한 계획과 동선을 불러오는 중…</p>
             <section v-if="report" aria-live="polite">
                 <p v-if="report.degradedMode || report.before?.degradedMode" class="mb-4 text-amber-900">일부 데이터에 대체값을 사용했습니다.</p>
+                <p v-if="report.weather" class="mb-3 text-sm text-slate-600">계산에 사용한 현지 최고기온 {{ report.weather.temperatureCelsius.toFixed(1) }}℃<span v-if="report.weather.degradedMode"> · 대체값</span></p>
                 <p v-if="example" class="mb-3 font-semibold text-teal-900">화면 예시 · 실제 계산 전입니다.</p>
                 <AirportDeadlineNotice :report="report" />
                 <TemperatureCurve :samples="report.samples" :before="report.before?.samples ?? []" />
