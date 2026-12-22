@@ -8,6 +8,7 @@ import PlaceLocationMap from '../components/PlaceLocationMap.vue'
 import { placeDetail } from '../api/places.js'
 import { reviewsApi } from '../api/reviews.js'
 import { useAuthStore } from '../stores/auth.js'
+import { hotplaceQueryFromPlace } from '../reviews/hotplaceEntry.js'
 
 const route = useRoute()
 const account = useAuthStore()
@@ -50,6 +51,7 @@ const assessment = computed(() => place.value?.assessment ?? (preset.value ? {
 } : null))
 const currentCount = computed(() => reviews.value.length || place.value?.reviewStats?.count || 0)
 const mine = review => account.profile && String(account.profile.id) === String(review.memberId)
+const hotplaceQuery = computed(() => hotplaceQueryFromPlace(place.value, preset.value))
 
 function fallbackDetail(item) {
     return {
@@ -171,7 +173,10 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++ })
     <main class="reviews-page">
         <div class="review-detail-top">
             <RouterLink :to="{ path: '/reviews', query: route.query }">← 장소 찾기 목록으로</RouterLink>
-            <RouterLink to="/explore" class="reviews-primary">내 여행 안전 체크하기</RouterLink>
+            <div class="review-detail-actions">
+                <RouterLink :to="{ path: '/hotplaces', query: hotplaceQuery }" class="reviews-primary">핫플레이스로 등록</RouterLink>
+                <RouterLink to="/explore" class="reviews-primary">내 여행 안전 체크하기</RouterLink>
+            </div>
         </div>
         <p v-if="loadingPlace" class="reviews-loading" role="status">장소 정보를 불러오고 있어요…</p>
         <section v-else-if="placeError" class="reviews-empty" role="alert">
