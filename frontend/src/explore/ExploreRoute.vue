@@ -14,6 +14,7 @@ const draft = useExplorePlan()
 const tab = ref('route')
 const query = ref('')
 const group = ref('all')
+const contentType = ref('all')
 const role = ref('stop')
 const searchInput = ref(null)
 const results = ref([])
@@ -37,7 +38,9 @@ const matches = computed(() => {
     const word = term.value.toLowerCase()
     const found = [...catalog.value.filter(({ title, address }) => (title + ' ' + address).toLowerCase().includes(word)), ...results.value]
     const distinct = new Map(found.map((place) => [placeKey(place), place]))
-    return Array.from(distinct.values()).filter((place) => group.value === 'all' || kindOf(place) === group.value)
+    return Array.from(distinct.values())
+        .filter((place) => group.value === 'all' || kindOf(place) === group.value)
+        .filter((place) => contentType.value === 'all' || Number(place.contentType) === Number(contentType.value))
 })
 const suggestions = computed(() => tab.value === 'catalog' ? matches.value.slice(0, 32) : catalog.value)
 const hasCurrentQuery = computed(() => Array.from(term.value).length >= 2)
@@ -76,6 +79,7 @@ async function openCatalog(target = 'stop') {
     }
     role.value = target
     group.value = target === 'destination' ? 'AIRPORT' : 'all'
+    contentType.value = 'all'
     tab.value = 'catalog'
     await nextTick()
     searchInput.value?.focus({ preventScroll: true })
@@ -101,12 +105,13 @@ async function search() {
     phase.value = 'loading'
     results.value = []
     pendingPhotos?.abort()
+    const selectedContentType = contentType.value === 'all' ? null : Number(contentType.value)
     const { incomplete } = await searchPlaces(term.value, controller.signal, (places, overseas) => {
         if (pending !== controller) return
         const page = places.map((place) => reactive(place))
         results.value.push(...page)
         if (overseas && page.length) void addPhotos(page)
-    })
+    }, selectedContentType)
     if (pending !== controller) return
     pending = undefined
     phase.value = incomplete ? 'incomplete' : 'ready'
@@ -236,9 +241,9 @@ function showPlace(place) {
                     </form>
                     <div class="travel-catalog-tools">
                         <div class="travel-filters" aria-label="장소 유형">
-                            <button type="button" :aria-pressed="group === 'all'" @click="group = 'all'">전체</button>
-                            <button v-for="(label, value) in { MEDICAL: '병원·약국', STAY: '숙소', OUTDOOR: '관광·야외', AIRPORT: '공항' }"
-                                    :key="value" type="button" :aria-pressed="group === value" @click="group = value">{{ label }}</button>
+                            <button type="button" :aria-pressed="contentType === 'all'" @click="contentType = 'all'">전체</button>
+                            <button v-for="(label, value) in { 12: '관광지', 14: '문화시설', 15: '공연', 25: '여행코스', 38: '쇼핑', 32: '숙박', 39: '음식점' }"
+                                    :key="value" type="button" :aria-pressed="contentType === String(value)" @click="contentType = String(value)">{{ label }}</button>
                         </div>
                     </div>
                     <p v-if="phase === 'loading'" class="travel-caption" role="status">장소를 찾고 있어요.</p>

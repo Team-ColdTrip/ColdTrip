@@ -9,11 +9,11 @@ import hotelPhoto from '../assets/places/hotel.jpg'
 import attractionPhoto from '../assets/places/attraction.jpg'
 
 export const cityCards = {
-    TOKYO: { country: '일본', image: tokyo, exampleTemperature: '33' },
-    OSAKA: { country: '일본', image: osaka, exampleTemperature: '31.5' },
-    BANGKOK: { country: '태국', image: bangkok, exampleTemperature: '36.5' },
-    PARIS: { country: '프랑스', image: paris, exampleTemperature: '24' },
-    BUSAN: { country: '대한민국', image: busan, exampleTemperature: '28.5' },
+    TOKYO: { country: '일본', image: tokyo },
+    OSAKA: { country: '일본', image: osaka },
+    BANGKOK: { country: '태국', image: bangkok },
+    PARIS: { country: '프랑스', image: paris },
+    BUSAN: { country: '대한민국', image: busan },
     FUKUOKA: { country: '일본' },
 }
 

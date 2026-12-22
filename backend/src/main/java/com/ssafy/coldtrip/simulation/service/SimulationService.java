@@ -49,7 +49,7 @@ public class SimulationService implements SimulateTrip {
         var curve = temperatureService.calculate(request.conditions(), weather.temperatureCelsius(), minutes);
         boolean fallback = timeline.degradedMode() || weather.degradedMode() || customs.degradedMode();
         var overall = verdict(timeline.airportRisk(), curve, customs);
-        return SimulationResponse.from(overall, timeline, curve, customs, fallback, before);
+        return SimulationResponse.from(overall, timeline, curve, customs, fallback, weather, before);
     }
 
     /** 수령은 경유지 출발부터, 지참은 이전 휴대 시간까지 센다. 항공편을 놓친 경우에도 예정 귀가 구간을 가정한다. */
