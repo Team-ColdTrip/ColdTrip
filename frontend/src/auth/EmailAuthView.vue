@@ -54,6 +54,7 @@ const statusMessage = computed(() => {
 })
 const socialMessage = computed(() => {
     if (route.query.social === 'cancelled') return '소셜 로그인이 취소됐어요.'
+    if (route.query.social === 'expired') return '로그인 요청이 만료됐어요. 같은 브라우저에서 다시 시도해 주세요.'
     if (route.query.social === 'failed') return '소셜 로그인에 실패했어요. 다시 시도해 주세요.'
     return ''
 })

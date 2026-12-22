@@ -6,6 +6,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 
 import com.ssafy.coldtrip.global.response.ApiResponse;
@@ -79,7 +81,12 @@ public class SocialLoginController {
         var session = request.getSession();
         synchronized (WebUtils.getSessionMutex(session)) {
             session.removeAttribute(PENDING_EXCHANGE);
-            session.setAttribute(PENDING_LOGIN, new PendingLogin(provider, state, verifier, Instant.now()));
+            Map<String, PendingLogin> pendingLogins = pendingLogins(session);
+            pendingLogins.put(state, new PendingLogin(provider, state, verifier, Instant.now()));
+            while (pendingLogins.size() > 5) {
+                pendingLogins.remove(pendingLogins.keySet().iterator().next());
+            }
+            session.setAttribute(PENDING_LOGIN, pendingLogins);
         }
         return new ApiResponse<>(new AuthorizationResponse(client.authorizationUri(provider, state, verifier)));
     }
@@ -91,7 +98,10 @@ public class SocialLoginController {
         SocialProvider provider = SocialProvider.fromKey(key);
         HttpSession session = request.getSession(false);
         PendingLogin pending = consume(session, provider, state);
-        if (pending == null || !client.enabled(provider)) {
+        if (pending == null) {
+            return redirect("/login?social=expired");
+        }
+        if (!client.enabled(provider)) {
             return redirect("/login?social=failed");
         }
         if ("access_denied".equals(error)) {
@@ -149,18 +159,31 @@ public class SocialLoginController {
         }
 
         synchronized (WebUtils.getSessionMutex(session)) {
-            if (!(session.getAttribute(PENDING_LOGIN) instanceof PendingLogin pending)
-                    || pending.provider() != provider || !pending.state().equals(state)) {
+            Map<String, PendingLogin> pendingLogins = pendingLogins(session);
+            PendingLogin pending = pendingLogins.remove(state);
+            session.setAttribute(PENDING_LOGIN, pendingLogins);
+            if (pending == null || pending.provider() != provider) {
                 LOG.warn("OAuth callback rejected: provider={}, no matching login request in session", provider);
                 return null;
             }
-            session.removeAttribute(PENDING_LOGIN);
             if (!pending.issuedAt().plus(STATE_LIFETIME).isAfter(Instant.now())) {
                 LOG.warn("OAuth callback rejected: provider={}, login request expired", provider);
                 return null;
             }
             return pending;
         }
+    }
+
+    private static Map<String, PendingLogin> pendingLogins(HttpSession session) {
+        var result = new LinkedHashMap<String, PendingLogin>();
+        if (session.getAttribute(PENDING_LOGIN) instanceof Map<?, ?> stored) {
+            stored.forEach((key, value) -> {
+                if (key instanceof String state && value instanceof PendingLogin pending) {
+                    result.put(state, pending);
+                }
+            });
+        }
+        return result;
     }
 
     private static String randomToken() {

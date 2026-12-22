@@ -3,6 +3,7 @@ package com.ssafy.coldtrip.user;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -263,9 +264,9 @@ class AccountFlowTest {
         mockMvc.perform(post(socialPath + "/start")).andExpect(status().isForbidden());
         mockMvc.perform(guest.apply(post(socialPath + "/start"))).andExpect(status().isOk());
         mockMvc.perform(get(socialPath + "/callback").param("state", capturedState.get()).param("code", "sample"))
-                .andExpect(status().isSeeOther()).andExpect(header().string("Location", "/login?social=failed"));
+                .andExpect(status().isSeeOther()).andExpect(header().string("Location", "/login?social=expired"));
         mockMvc.perform(get(socialPath + "/callback").session(guest.session()).param("state", "wrong").param("code", "sample"))
-                .andExpect(status().isSeeOther()).andExpect(header().string("Location", "/login?social=failed"));
+                .andExpect(status().isSeeOther()).andExpect(header().string("Location", "/login?social=expired"));
         verifyNoInteractions(mapper);
 
         var account = User.social("google", "google-user", "소셜 여행자");
@@ -299,10 +300,37 @@ class AccountFlowTest {
                         .content(exchangeBody(exchangeCode))).andExpect(status().isUnauthorized());
         mockMvc.perform(get(socialPath + "/callback").session(browser.session())
                         .param("state", capturedState.get()).param("code", "sample"))
-                .andExpect(status().isSeeOther()).andExpect(header().string("Location", "/login?social=failed"));
+                .andExpect(status().isSeeOther()).andExpect(header().string("Location", "/login?social=expired"));
         verify(socialClient).login(eq(SocialProvider.GOOGLE), eq("sample"), eq(capturedState.get()), anyString());
     }
 
+    @Test
+    void socialLoginKeepsRequestsFromTwoTabs() throws Exception {
+        var states = new ArrayList<String>();
+        doReturn(true).when(socialClient).enabled(SocialProvider.GOOGLE);
+        doAnswer(invocation -> {
+            states.add(invocation.getArgument(1));
+            return URI.create("https://accounts.google.com/o/oauth2/v2/auth");
+        }).when(socialClient).authorizationUri(eq(SocialProvider.GOOGLE), anyString(), anyString());
+        var account = User.social("google", "google-user", "소셜 여행자");
+        ReflectionTestUtils.setField(account, "id", USER_ID);
+        doReturn(new SocialLoginClient.SocialProfile("google-user", "소셜 여행자"))
+                .when(socialClient).login(eq(SocialProvider.GOOGLE), anyString(), anyString(), anyString());
+        when(mapper.findBySocialIdentity("google", "google-user")).thenReturn(account);
+        when(mapper.findById(USER_ID)).thenReturn(account);
+        when(mapper.isActive(USER_ID, 0L)).thenReturn(true);
+        var browser = csrf(null);
+        String socialPath = AUTH + "/social/google";
+        mockMvc.perform(browser.apply(post(socialPath + "/start"))).andExpect(status().isOk());
+        mockMvc.perform(browser.apply(post(socialPath + "/start"))).andExpect(status().isOk());
+
+        for (int index = 0; index < states.size(); index++) {
+            mockMvc.perform(get(socialPath + "/callback").session(browser.session())
+                            .param("state", states.get(index)).param("code", "sample-" + index))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/login#socialCode=")));
+        }
+    }
     private AtomicReference<String> mockGoogleAuthorization() {
         var capturedState = new AtomicReference<String>();
         doReturn(true).when(socialClient).enabled(SocialProvider.GOOGLE);
