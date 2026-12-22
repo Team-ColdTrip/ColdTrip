@@ -5,6 +5,7 @@ import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
 import { parseQuickSetup, quickSetupSteps } from './quickSetup.js'
+import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 
 defineProps({ step: { type: Number, required: true } })
 const emit = defineEmits(['quick-setup'])
@@ -15,6 +16,12 @@ const sentence = ref('')
 const summary = ref('')
 const weatherByCity = ref({})
 const weatherFailed = ref(false)
+const endpointDialogOpen = ref(false)
+const endpointTarget = ref('origin')
+const endpointOptions = [
+    { key: 'origin', label: '출발지', emptyTitle: '출발지 선택', detail: '여행을 시작하는 장소를 검색하거나 지도에서 지정해 주세요.' },
+    { key: 'destination', label: '도착지', emptyTitle: '도착지 선택', detail: '귀국 공항이나 동선의 마지막 장소를 지정해 주세요.' },
+]
 let weatherSequence = 0
 let weatherController
 const date = computed(() => draft.plan.departureAt.slice(0, 10))
@@ -50,6 +57,16 @@ onBeforeUnmount(() => { weatherSequence++; weatherController?.abort() })
 
 function changeQuantity(by) {
     draft.plan.quantity = Math.min(quantityLimits.max, Math.max(quantityLimits.min, draft.plan.quantity + by))
+}
+
+function openEndpoint(target) {
+    endpointTarget.value = target
+    endpointDialogOpen.value = true
+}
+
+function selectEndpoint(place) {
+    draft.plan[endpointTarget.value] = place
+    endpointDialogOpen.value = false
 }
 
 function fillFromText(input) {
@@ -124,6 +141,21 @@ function fillFromText(input) {
             </div>
             <p class="travel-caption">도시 카드 기온은 백엔드 예보 조회값이며, 실패 시 대체 기온으로 표시합니다.<span v-if="weatherFailed"> 일부 도시는 대체값이에요.</span></p>
         </section>
+        <section class="travel-panel travel-endpoints" aria-labelledby="travel-endpoints-title">
+            <strong id="travel-endpoints-title">출발지와 도착지</strong>
+            <p class="travel-caption">장소를 검색하거나 지도에서 직접 위치를 지정할 수 있어요.</p>
+            <div class="travel-endpoint-grid">
+                <button v-for="endpoint in endpointOptions" :key="endpoint.key" type="button"
+                        class="travel-card travel-endpoint-choice" :class="{ selected: draft.plan[endpoint.key] }"
+                        :aria-label="endpoint.label + (draft.plan[endpoint.key] ? ' 변경: ' + draft.plan[endpoint.key].title : ' 선택')"
+                        @click="openEndpoint(endpoint.key)">
+                    <span class="travel-endpoint-label">{{ endpoint.label }}</span>
+                    <strong>{{ draft.plan[endpoint.key]?.title ?? endpoint.emptyTitle }}</strong>
+                    <small>{{ draft.plan[endpoint.key]?.address ?? endpoint.detail }}</small>
+                    <span class="travel-endpoint-action">{{ draft.plan[endpoint.key] ? '변경' : '장소 찾기' }}</span>
+                </button>
+            </div>
+        </section>
     </div>
 
     <div v-else-if="step === 2" class="travel-question travel-mode-grid">
@@ -176,4 +208,7 @@ function fillFromText(input) {
         </button>
     </div>
 <p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
+<PlaceAddDialog :open="endpointDialogOpen" :city-code="draft.plan.cityCode"
+                :title="endpointTarget === 'origin' ? '출발지 선택' : '도착지 선택'"
+                @close="endpointDialogOpen = false" @add="selectEndpoint" />
 </template>

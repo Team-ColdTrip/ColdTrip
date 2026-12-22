@@ -45,12 +45,12 @@ export function readExploreDraft(storage = defaultStorage()) {
     }
 }
 
-/** 복원 성공 시 Pinia의 여행 계획 store에 그대로 되돌린다. */
+/** 저장된 입력은 복원하되, 여행 안전 체크는 언제나 첫 질문에서 시작한다. */
 export function restoreExploreDraft(draft, storage = defaultStorage()) {
+    draft.step = 1
     const saved = readExploreDraft(storage)
     if (!saved) return false
     draft.plan = saved.plan
-    draft.step = 5
     draft.nextWaypointId = Number.isInteger(saved.nextWaypointId) ? saved.nextWaypointId : 0
     draft.automaticPickup = saved.automaticPickup ?? null
     return true

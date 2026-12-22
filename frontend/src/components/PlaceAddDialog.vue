@@ -8,6 +8,7 @@ const props = defineProps({
     cityCode: { type: String, default: '' },
     center: { type: Object, default: null },
     allowCitySelect: { type: Boolean, default: false },
+    title: { type: String, default: '' },
 })
 const emit = defineEmits(['close', 'add'])
 const mode = ref('search')
@@ -188,7 +189,7 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
         <div v-if="open" class="place-dialog-backdrop" @keydown.esc="close" @click.self="close">
             <section class="place-dialog" role="dialog" aria-modal="true" aria-labelledby="place-dialog-title">
                 <header class="place-dialog-head">
-                    <h3 id="place-dialog-title">{{ cityCode ? `${cityCode} 여행 장소 추가` : '후기를 남길 장소 추가' }}</h3>
+                    <h3 id="place-dialog-title">{{ title || (cityCode ? `${cityCode} 여행 장소 추가` : '후기를 남길 장소 추가') }}</h3>
                     <button type="button" aria-label="장소 추가 닫기" @click="close">닫기</button>
                 </header>
                 <label v-if="allowCitySelect" class="place-dialog-city">지역
