@@ -48,7 +48,6 @@ export const useExplorePlan = defineStore('explore-plan', {
             if (this.plan.cityCode === city) return
             if (!Object.hasOwn(cities, city)) return
             this.plan.cityCode = city
-            this.plan.origin = null
             this.plan.destination = null
             this.plan.waypoints = [{ id: ++this.nextWaypointId, place: null, stayMinutes: 30 }]
             this.plan.pickupId = null

@@ -47,9 +47,9 @@
 .travel-primary { border: 1px solid transparent; background: var(--travel-blue, #0F4C81); color: #FFFFFF; }
 .travel-primary:not(:disabled):hover { background: #0B3A63; }
 .travel-secondary { background: #FFFFFF; border: 1px solid #CBD5E1; color: #334155; }
-.travel-city-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.travel-city-card { min-width: 0; }
-.travel-city-card img, .travel-city-placeholder { display: block; width: 100%; height: 142px; object-fit: cover; }
+.travel-city-grid { display: grid; grid-template-columns: repeat(6, minmax(144px, 1fr)); gap: 4px; overflow-x: auto; padding: 4px; scroll-snap-type: x proximity; }
+.travel-city-card { min-width: 0; width: 100%; zoom: .82; scroll-snap-align: start; }
+.travel-city-card img, .travel-city-placeholder { display: block; width: 100%; aspect-ratio: 250 / 116; object-fit: cover; }
 .travel-city-placeholder { display: grid; place-items: center; background: linear-gradient(145deg, #CBD5E1, #CCFBF1); color: var(--travel-blue); font-size: 22px; font-weight: 800; }
 .travel-choice-check {
     position: absolute;
@@ -191,10 +191,6 @@
 .travel-place-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
 .travel-place-actions button.travel-place-action-primary { background: var(--travel-blue); border-color: var(--travel-blue); color: #FFFFFF; }
 .travel-map-link { color: var(--travel-blue); font-size: 12px; font-weight: 700; }
-.travel-route-settings { margin-top: 13px; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; color: #334155; font-size: 13px; }
-.travel-route-settings[open] { padding-bottom: 17px; }
-.travel-carry-label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-.travel-carry-label input { max-width: 100px; }
 .travel-alert { margin: 10px 0; padding: 9px 12px; border-radius: 9px; background: #FFFFFF4dc; color: #92400E; font-size: 13px; }
 .travel-alert a { color: #0F4C81; font-weight: 750; text-decoration: underline; }
 .travel-navigation { margin-top: auto; background: transparent; border: 0; }
@@ -202,6 +198,7 @@
 .travel-report-button { background: #0F766E; }
 .travel-report-button:not(:disabled):hover { background: #0F766E; }
 @media (max-width: 800px) {
+    .travel-destination .travel-route-grid > :last-child { grid-row: 1; }
     .travel-route-grid { height: auto; grid-template-columns: minmax(0, 1fr); }
     .travel-route-panel { min-height: 270px; max-height: 410px; }
     .travel-route-grid > :last-child { height: 380px; }
@@ -213,8 +210,7 @@
     .travel-progress-top button { font-size: 10px; padding: 6px 5px; }
     .travel-progress-count { font-size: 10px; }
     .travel-step-body { padding: 25px 14px; }
-    .travel-city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-    .travel-city-card img, .travel-city-placeholder { height: 94px; }
+    .travel-city-card img, .travel-city-placeholder { aspect-ratio: 148 / 77; }
     .travel-city-meta { padding: 9px; }
     .travel-city-meta strong { font-size: 14px; }
     .travel-weather { padding: 3px 4px; font-size: 10px; }
@@ -233,14 +229,6 @@
 .travel-result-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .place-photo-credit { display: flex; flex-wrap: wrap; gap: 1px 4px; color: #526175; font-size: 9px; line-height: 1.25; overflow-wrap: anywhere; }
 .place-photo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.travel-route-estimate { display: grid; justify-items: end; gap: 4px; flex: none; font-size: 13px; color: var(--travel-muted); }
-.travel-route-estimate button { text-decoration: underline; text-underline-offset: 3px; }
-.travel-route-estimate strong { color: #0F172A; }
-@media (max-width: 800px) {
-}
-@media (max-width: 600px) {
-    .travel-route-estimate { display: flex; justify-items: start; align-items: center; gap: 10px; }
-}
 .travel-result { width: min(100% - 48px, 1152px); margin: 22px auto; scroll-margin-top: 20px; }
 
 .travel-report-body { width: min(100% - 48px, 1152px); margin-inline: auto; }

@@ -9,12 +9,12 @@ test('홈 도시 카드는 모두 지원 도시이며 체크 주소를 만든다
         assert.equal(travelCity(city.code), city.code)
         assert.ok(city.name.length > 0)
         assert.ok(city.tip.length > 0)
-        assert.equal(startHref(city.code), '/explore?city=' + city.code)
+        assert.equal(startHref(city.code), '/explore?city=' + city.code + '&start=destination')
     }
 })
 
 test('지원하지 않는 도시 코드도 주소로 만들 수 있다', () => {
-    assert.equal(startHref('TOKYO'), '/explore?city=TOKYO')
+    assert.equal(startHref('TOKYO'), '/explore?city=TOKYO&start=destination')
 })
 import fs from 'node:fs'
 import path from 'node:path'

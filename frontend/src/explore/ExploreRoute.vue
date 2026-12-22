@@ -8,14 +8,14 @@ import { cities, hasCoordinates, maxStops, maxTripMinutes } from './plan.js'
 import { catalogFor, defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 
-const emit = defineEmits(['toggle-schedule'])
+const props = defineProps({ endpoint: { type: String, default: '' } })
 const router = useRouter()
 const draft = useExplorePlan()
-const tab = ref('route')
+const tab = ref(props.endpoint ? 'catalog' : 'route')
 const query = ref('')
 const group = ref('all')
 const contentType = ref('all')
-const role = ref('stop')
+const role = ref(props.endpoint || 'stop')
 const searchInput = ref(null)
 const results = ref([])
 const phase = ref('idle')
@@ -46,14 +46,9 @@ const matches = computed(() => {
 const searched = computed(() => phase.value !== 'idle')
 const suggestions = computed(() => tab.value === 'catalog' ? (searched.value ? matches.value.slice(0, 32) : []) : [])
 const hasCurrentQuery = computed(() => Array.from(term.value).length >= 2)
-const plannedDuration = computed(() => {
-    const { departureAt, flightAt, flightToHomeMinutes } = draft.plan
-    const minutes = Math.round((Date.parse(flightAt + ':00Z') - Date.parse(departureAt + ':00Z')) / 60000) + flightToHomeMinutes
-    return Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes / 60) + '시간 ' + minutes % 60 + '분' : '시간 미입력'
-})
 const addDisabled = computed(() => role.value === 'stop' && targetWaypointId.value === null && draft.plan.waypoints.length >= maxStops)
-const slots = { origin: '출발지', stop: '경유지', destination: '목적지' }
-const actions = { origin: '출발지로 선택', stop: '경유지로 추가', destination: '목적지로 선택' }
+const slots = { origin: '출발지', stop: '경유지', destination: '도착지' }
+const actions = { origin: '출발지로 선택', stop: '경유지로 추가', destination: '도착지로 선택' }
 
 function resetSearch() {
     pending?.abort()
@@ -157,7 +152,7 @@ function addPlace(place, target) {
     targetWaypointId.value = null
     activePlace.value = place
     invalidated.value = slots[target] + ' · ' + place.title + '을(를) 선택했어요.'
-    tab.value = 'route'
+    if (!props.endpoint) tab.value = 'route'
 }
 
 function addWaypointSlot() {
@@ -191,19 +186,15 @@ function showPlace(place) {
 </script>
 
 <template>
-    <div class="travel-route-heading">
+    <div v-if="!endpoint" class="travel-route-heading">
         <div>
             <h1 id="travel-step-heading" tabindex="-1">{{ cities[draft.plan.cityCode] }}에서 들를 곳과 숙소를 확인해 보세요</h1>
             <p>지도 핀이나 장소 이름을 눌러 위치를 확인하고, 동선에서 머무는 시간을 조정하세요.</p>
         </div>
-        <div class="travel-route-estimate">
-            <span>총 예상 소요 <strong>{{ plannedDuration }}</strong></span>
-            <button type="button" class="travel-map-link" @click="emit('toggle-schedule')">계산 조건</button>
-        </div>
     </div>
     <div class="travel-route-grid">
         <section class="travel-route-panel" aria-label="동선과 장소 검색">
-            <div class="travel-route-tabs">
+            <div v-if="!endpoint" class="travel-route-tabs">
                 <button type="button" :aria-pressed="tab === 'route'" @click="tab = 'route'">내 이동 순서 ({{ routePlaces.length }})</button>
                 <button type="button" :aria-pressed="tab === 'catalog'" @click="openCatalog()">장소·병원 추가하기</button>
             </div>
@@ -266,11 +257,16 @@ function showPlace(place) {
                     </div>
                 </div>
                 <div v-else class="travel-catalog">
+                    <p v-if="endpoint" class="travel-caption" role="status">
+                        {{ slots[endpoint] }} · {{ draft.plan[endpoint]?.title || '선택 전' }}
+                        <slot v-if="draft.plan[endpoint]" name="endpoint-detail" />
+                    </p>
                     <form class="travel-input-row" @submit.prevent="search">
                         <input ref="searchInput" v-model="query" type="search" :aria-label="slots[role] + ' 검색'"
-                               :placeholder="role === 'destination' ? '귀국 공항 이름 또는 주소 검색' : cities[draft.plan.cityCode] + ' 장소 이름 또는 주소 검색'">
+                               :placeholder="slots[role] + ' 이름 또는 주소 검색'">
                         <button type="submit" class="travel-primary" :disabled="!hasCurrentQuery || phase === 'loading'">검색</button>
                     </form>
+                    <button v-if="endpoint && activePlace" type="button" class="travel-secondary" @click="addPlace(activePlace, endpoint)">{{ activePlace.title }} · {{ actions[endpoint] }}</button>
                     <div v-if="!searched" class="travel-catalog-guide">
                         <img src="/images/explore/search-guide.svg" alt="" width="240" height="160" loading="lazy">
                         <p><strong>{{ slots[role] }}로 등록할 장소를 검색해 보세요.</strong><br>
@@ -295,7 +291,7 @@ function showPlace(place) {
                             <button type="button" class="travel-map-link" :aria-label="place.title + ' 지도에서 보기'" @click="showPlace(place)">⌖ 지도에서 보기</button>
                             <button type="button" class="travel-map-link" :disabled="detailBusy === placeKey(place)" @click="openDetail(place)">{{ detailBusy === placeKey(place) ? '여는 중…' : '상세 보기' }}</button>
                             <div class="travel-place-actions">
-                                <button v-for="(label, target) in actions" :key="target" type="button"
+                                <button v-for="(label, target) in (endpoint ? { [endpoint]: actions[endpoint] } : actions)" :key="target" type="button"
                                         :class="{ 'travel-place-action-primary': target === role }"
                                         :disabled="target === 'stop' && addDisabled" :aria-label="place.title + ' ' + label"
                                         @click="addPlace(place, target)">{{ label }}</button>
@@ -306,6 +302,6 @@ function showPlace(place) {
                 </div>
             </div>
         </section>
-        <RouteMap :places="routePlaces" :suggestions="suggestions" :active-place="activePlace" @select="showPlace"/>
+        <RouteMap :places="endpoint ? [draft.plan[endpoint]].filter(Boolean) : routePlaces" :suggestions="endpoint && !searched ? catalog : suggestions" :active-place="activePlace" @select="showPlace"/>
     </div>
 </template>

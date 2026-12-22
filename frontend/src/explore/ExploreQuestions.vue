@@ -6,7 +6,7 @@ import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
 import { parseQuickSetup, quickSetupSteps } from './quickSetup.js'
-import PlaceAddDialog from '../components/PlaceAddDialog.vue'
+import ExploreRoute from './ExploreRoute.vue'
 
 defineProps({ step: { type: Number, required: true } })
 const emit = defineEmits(['quick-setup'])
@@ -17,12 +17,13 @@ const sentence = ref('')
 const summary = ref('')
 const weatherByCity = ref({})
 const weatherFailed = ref(false)
-const endpointDialogOpen = ref(false)
-const endpointTarget = ref('origin')
-const endpointOptions = [
-    { key: 'origin', label: '출발지', emptyTitle: '출발지 선택', detail: '여행을 시작하는 장소를 검색하거나 지도에서 지정해 주세요.' },
-    { key: 'destination', label: '도착지', emptyTitle: '도착지 선택', detail: '귀국 공항이나 동선의 마지막 장소를 지정해 주세요.' },
-]
+const originCity = computed(() => {
+    const place = draft.plan.origin
+    return place?.cityCode || (place?.source === 'PRESET' ? place.externalId?.split('-')[0] : null)
+})
+const originWeather = computed(() => weatherByCity.value[originCity.value])
+// Presets without a local forecast use the same fallback as StubExternalDataAdapter.
+const fallbackTemperature = 28
 let weatherSequence = 0
 let weatherController
 const date = computed(() => draft.plan.departureAt.slice(0, 10))
@@ -43,7 +44,7 @@ const customPackC = computed({
     },
 })
 const modeOptions = [
-    { id: 'BRING_RETURN', photo: 'bring', photoAlt: '약 파우치를 넣은 여행 가방', title: '집에서 쓰던 약 챙겨가기', description: '집에서 챙긴 약을 들고 이동하는 일정입니다. 이미 지참한 시간도 입력할 수 있어요.' },
+    { id: 'BRING_RETURN', photo: 'bring', photoAlt: '약 파우치를 넣은 여행 가방', title: '집에서 쓰던 약 챙겨가기', description: '집에서 챙긴 약을 들고 이동하는 일정입니다.' },
     { id: 'PICKUP_RETURN', photo: 'pickup', photoAlt: '약국에서 약 봉투를 건네는 모습', title: '현지 병원·약국에서 받아오기', description: '현지에서 약을 받는 경유지를 지정하고 수령 후부터 귀가까지의 보냉 시간을 확인해요.' },
 ]
 const coolerChoices = [...coolers.filter(option => option.id !== 'tumbler'), customCooler]
@@ -87,16 +88,6 @@ function changeQuantity(by) {
     draft.plan.quantity = Math.min(quantityLimits.max, Math.max(quantityLimits.min, draft.plan.quantity + by))
 }
 
-function openEndpoint(target) {
-    endpointTarget.value = target
-    endpointDialogOpen.value = true
-}
-
-function selectEndpoint(place) {
-    draft.plan[endpointTarget.value] = place
-    endpointDialogOpen.value = false
-}
-
 function fillFromText(input) {
     const result = parseQuickSetup(input, {
         cityCatalog: cities, medicineCatalog: medicines, coolerCatalog: coolers,
@@ -123,7 +114,7 @@ function fillFromText(input) {
         ? '적용한 항목 · ' + applied.join(' / ') + ' · 추가로 확인 · ' + missing.map(item => item.label).join(' / ')
         : '모든 조건을 적용했어요. ' + applied.join(' / ')
     const target = missing[0]?.step ?? 5
-    emit('quick-setup', target)
+    emit('quick-setup', target + 1)
 }
 </script>
 
@@ -143,6 +134,25 @@ function fillFromText(input) {
             </div>
         </form>
 
+        <ExploreRoute key="origin" endpoint="origin">
+            <template #endpoint-detail>
+                · <strong>{{ formatTemp(originWeather?.temperatureCelsius ?? fallbackTemperature) }}℃</strong>
+                {{ originWeather && !originWeather.degradedMode ? '최고 예보' : '대체 기온' }}
+            </template>
+        </ExploreRoute>
+        <section class="travel-panel travel-time">
+            <div class="travel-quick-head">
+                <div><strong>동선 출발 시각</strong><p class="travel-caption">출발지의 현지 날짜와 가까운 시간대를 선택해 주세요.</p></div>
+                <label>출발 날짜 <input type="date" :value="date" @change="draft.setDeparture($event.target.value, time)"></label>
+            </div>
+            <div class="travel-time-options">
+                <button v-for="value in timeOptions" :key="value" type="button" class="travel-card"
+                        :aria-pressed="time === value" @click="draft.setDeparture(date, value)">{{ value }}</button>
+                <label>직접 선택 <input type="time" :value="time" @change="draft.setDeparture(date, $event.target.value)"></label>
+            </div>
+        </section>
+    </div>
+    <div v-else-if="step === 2" class="travel-question travel-destination">
         <div class="travel-city-grid">
             <button v-for="(card, code) in cityCards" :key="code" type="button" class="travel-card travel-city-card"
                     :aria-pressed="draft.plan.cityCode === code" @click="draft.setCity(code)">
@@ -151,43 +161,16 @@ function fillFromText(input) {
                 <span v-if="draft.plan.cityCode === code" class="travel-choice-check" aria-hidden="true">✓</span>
                 <span class="travel-city-meta">
                     <span><strong>{{ cities[code] }}</strong><small>{{ card.country }}</small></span>
-                    <span v-if="weatherByCity[code]" class="travel-weather" :title="weatherByCity[code].degradedMode ? '외부 조회 실패로 대체 기온 사용' : '현지 최고 예보'">☀ {{ formatTemp(weatherByCity[code].temperatureCelsius) }}℃<small v-if="weatherByCity[code].degradedMode"> 대체</small></span>
-                    <span v-else class="travel-weather">날씨 확인 중</span>
+                    <span v-if="weatherByCity[code]" class="travel-weather" :title="weatherByCity[code].degradedMode ? '외부 조회 실패로 대체 기온 사용' : '현지 최고 예보'">{{ formatTemp(weatherByCity[code].temperatureCelsius) }}℃ <small>{{ weatherByCity[code].degradedMode ? '대체 기온' : '최고 예보' }}</small></span>
+                    <span v-else class="travel-weather">{{ weatherFailed ? '기온 정보 없음' : '날씨 확인 중' }}</span>
                 </span>
             </button>
         </div>
 
-        <section class="travel-panel travel-time">
-            <div class="travel-quick-head">
-                <div><strong>동선 출발 시각</strong><p class="travel-caption">여행지의 현지 날짜와 가까운 시간대를 선택해 주세요.</p></div>
-                <label>출발 날짜 <input type="date" :value="date" @change="draft.setDeparture($event.target.value, time)"></label>
-            </div>
-            <div class="travel-time-options">
-                <button v-for="value in timeOptions" :key="value" type="button" class="travel-card"
-                        :aria-pressed="time === value" @click="draft.setDeparture(date, value)">{{ value }}</button>
-                <label>직접 선택 <input type="time" :value="time" @change="draft.setDeparture(date, $event.target.value)"></label>
-            </div>
-            <p class="travel-caption">도시 카드 기온은 백엔드 예보 조회값이며, 실패 시 대체 기온으로 표시합니다.<span v-if="weatherFailed"> 일부 도시는 대체값이에요.</span></p>
-        </section>
-        <section class="travel-panel travel-endpoints" aria-labelledby="travel-endpoints-title">
-            <strong id="travel-endpoints-title">출발지와 도착지</strong>
-            <p class="travel-caption">장소를 검색하거나 지도에서 직접 위치를 지정할 수 있어요.</p>
-            <div class="travel-endpoint-grid">
-                <button v-for="endpoint in endpointOptions" :key="endpoint.key" type="button"
-                        class="travel-card travel-endpoint-choice" :class="{ selected: draft.plan[endpoint.key] }"
-                        :aria-label="endpoint.label + (draft.plan[endpoint.key] ? ' 변경: ' + draft.plan[endpoint.key].title : ' 선택')"
-                        @click="openEndpoint(endpoint.key)">
-                    <span class="travel-endpoint-label">{{ endpoint.label }}</span>
-                    <span v-if="draft.plan[endpoint.key]" class="travel-choice-check travel-choice-check-inline" aria-hidden="true">✓</span>
-                    <strong>{{ draft.plan[endpoint.key]?.title ?? endpoint.emptyTitle }}</strong>
-                    <small>{{ draft.plan[endpoint.key]?.address ?? endpoint.detail }}</small>
-                    <span class="travel-endpoint-action">{{ draft.plan[endpoint.key] ? '변경' : '장소 찾기' }}</span>
-                </button>
-            </div>
-        </section>
+        <p class="travel-caption">예보를 가져올 수 없는 도시는 대체 기온으로 표시해요.</p>
+        <ExploreRoute key="destination" endpoint="destination" />
     </div>
-
-    <div v-else-if="step === 2" class="travel-question travel-mode-grid">
+    <div v-else-if="step === 3" class="travel-question travel-mode-grid">
         <button v-for="option in modeOptions" :key="option.id" type="button" class="travel-card travel-mode-card"
                 :aria-pressed="draft.plan.mode === option.id" @click="draft.setMode(option.id)">
             <div class="travel-option-media">
@@ -202,7 +185,7 @@ function fillFromText(input) {
         </button>
     </div>
 
-    <div v-else-if="step === 3" class="travel-question">
+    <div v-else-if="step === 4" class="travel-question">
         <div class="travel-choice-grid">
             <button v-for="medicine in medicines" :key="medicine.id" type="button" class="travel-card travel-med-card"
                     :aria-pressed="draft.plan.medicine === medicine.id" @click="draft.plan.medicine = medicine.id">
@@ -275,7 +258,4 @@ function fillFromText(input) {
         </article>
     </div>
 <p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
-<PlaceAddDialog :open="endpointDialogOpen" :city-code="draft.plan.cityCode"
-                :title="endpointTarget === 'origin' ? '출발지 선택' : '도착지 선택'"
-                @close="endpointDialogOpen = false" @add="selectEndpoint" />
 </template>

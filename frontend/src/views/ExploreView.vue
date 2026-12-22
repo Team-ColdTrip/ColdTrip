@@ -5,7 +5,6 @@ import NewsList from '../news/NewsList.vue'
 import { travelCity } from '../explore/travelCities.js'
 import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
-import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
 import { saveTrip } from '../api/trips.js'
 import { cities, missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../explore/plan.js'
@@ -17,7 +16,8 @@ import { writeCurrentReport } from '../simulator/currentReport.js'
 import '../explore/travel-check.css'
 
 const steps = [
-    { label: '여행지 · 시각', title: '어디로, 몇 시쯤 출발하시나요?', detail: '여행지 기온과 비행·이동 시간을 바탕으로 약 온도를 미리 계산해 드려요.' },
+    { label: '출발지 · 시각', title: '어디에서 몇 시에 출발하시나요?', detail: '출발 장소와 출발지의 현지 시각을 선택해 주세요.' },
+    { label: '도착지', title: '도착지를 선택해 주세요', detail: '여행할 도시를 고르고 동선의 마지막 장소를 검색해 주세요.' },
     { label: '약 준비 방식', title: '약은 어떻게 준비하실 예정인가요?', detail: '약을 지참하는지 현지에서 수령하는지에 맞춰 보냉이 필요한 구간을 계산해요.' },
     { label: '약 종류 · 상태', title: '어떤 약을, 어떤 상태로 가져가시나요?', detail: '여행 계획에 약 종류와 개봉 여부를 기록해 주세요.' },
     { label: '보냉 파우치', title: '어떤 보냉 가방을 쓰실 계획인가요?', detail: '사용할 보냉 장비를 선택하면 시뮬레이션 조건을 채워 드려요.' },
@@ -31,7 +31,6 @@ const routeEditor = ref(null)
 const calculation = useExploreReport(() => draft.plan)
 const { report, failed, needsLogin } = calculation
 const busy = computed(() => saving.value || calculation.busy.value)
-const showSchedule = ref(false)
 const reportContext = computed(() => ({
     plan: simulationRequest(draft.plan),
     medicine: draft.plan.medicine,
@@ -42,9 +41,12 @@ const reportContext = computed(() => ({
 
 const route = useRoute()
 const router = useRouter()
+const stepOrder = route.query.start === 'destination' && travelCity(route.query.city)
+    ? [2, 1, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6]
+const position = computed(() => stepOrder.indexOf(draft.step))
 const restoredReportDraft = route.query.resume === 'report' && Boolean(auth.accessToken) && restoreExploreDraft(draft)
 if (!restoredReportDraft) clearExploreDraft()
-draft.step = restoredReportDraft ? 5 : 1
+draft.step = restoredReportDraft ? 6 : stepOrder[0]
 const saving = ref(false)
 
 // 로그인 사용자가 설정한 기본 보냉 키트를, 직접 바꾸지 않았고 복원된 초안도 없을 때만 적용한다.
@@ -71,7 +73,7 @@ watch(() => draft.plan, () => {
 }, { deep: true })
 
 async function openStep(target) {
-    if (target === 5 && draft.step === 4) {
+    if (target === 6 && draft.step === 5) {
         validation.value = validateCoolingConditions(draft.plan)
         if (validation.value) return
     }
@@ -103,7 +105,7 @@ async function calculate() {
     if (busy.value) return
     const coolingError = validateCoolingConditions(draft.plan)
     if (draft.plan.cooler === 'custom' && coolingError) {
-        await openStep(4)
+        await openStep(5)
         validation.value = coolingError
         return
     }
@@ -114,7 +116,6 @@ async function calculate() {
             if (index === 2 && (!draft.plan.origin || !draft.plan.destination)) {
                 await routeEditor.value?.openCatalog(draft.plan.origin ? 'destination' : 'origin')
             }
-            if (index >= 3) showSchedule.value = true
             validation.value = priors
             return
         }
@@ -182,20 +183,20 @@ onMounted(async () => {
             <div class="travel-progress-inner">
                 <div class="travel-progress-top">
                     <ol>
-                        <li v-for="(item, index) in steps" :key="item.label">
-                            <button type="button" :aria-current="index + 1 === draft.step ? 'step' : undefined"
-                                    :class="{ complete: index + 1 < draft.step }" :disabled="busy" @click="openStep(index + 1)">
-                                <span v-if="index + 1 < draft.step" aria-hidden="true">✓</span> {{ item.label }}
+                        <li v-for="(id, index) in stepOrder" :key="id">
+                            <button type="button" :aria-current="index === position ? 'step' : undefined"
+                                    :class="{ complete: index < position }" :disabled="busy" @click="openStep(id)">
+                                <span v-if="index < position" aria-hidden="true">✓</span> {{ steps[id - 1].label }}
                             </button>
                         </li>
                     </ol>
-                    <span class="travel-progress-count">{{ draft.step }} / {{ steps.length }}</span>
+                    <span class="travel-progress-count">{{ position + 1 }} / {{ steps.length }}</span>
                 </div>
-                <div class="travel-progress-track" aria-hidden="true"><span :style="{ width: draft.step / steps.length * 100 + '%' }"></span></div>
+                <div class="travel-progress-track" aria-hidden="true"><span :style="{ width: (position + 1) / steps.length * 100 + '%' }"></span></div>
             </div>
         </nav>
 
-        <div v-if="draft.step < 5" class="travel-step-body">
+        <div v-if="draft.step < 6" class="travel-step-body">
             <header class="travel-step-heading">
                 <h1 id="travel-step-heading" tabindex="-1">{{ shownStep.title }}</h1>
                 <p>{{ shownStep.detail }}</p>
@@ -205,24 +206,16 @@ onMounted(async () => {
         </div>
 
         <div v-else class="travel-route-body" :inert="saving">
-            <ExploreRoute ref="routeEditor" @toggle-schedule="showSchedule = !showSchedule"/>
-            <section v-if="showSchedule" class="travel-route-settings" aria-label="공항 수속·귀가 시각과 계산 조건">
-                <h2 class="font-semibold">공항 수속·귀가 시각과 계산 조건</h2>
-                <ExploreSchedule v-model="draft.plan"/>
-                <label v-if="draft.plan.mode === 'BRING_RETURN'" class="travel-carry-label">
-                    동선 출발 전 이미 지참한 시간 (분)
-                    <input v-model.number="draft.plan.carriedMinutes" type="number" min="0" step="1">
-                </label>
-            </section>
+            <ExploreRoute ref="routeEditor"/>
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
             <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
         </div>
 
         <div class="travel-navigation">
             <div>
-                <button type="button" class="travel-secondary" :disabled="draft.step === 1 || busy"
-                        @click="openStep(draft.step - 1)">← 이전 질문</button>
-                <button v-if="draft.step < 5" type="button" class="travel-primary" @click="openStep(draft.step + 1)">다음으로 →</button>
+                <button type="button" class="travel-secondary" :disabled="position === 0 || busy"
+                        @click="openStep(stepOrder[position - 1])">← 이전 질문</button>
+                <button v-if="draft.step < 6" type="button" class="travel-primary" @click="openStep(stepOrder[position + 1])">다음으로 →</button>
                 <button v-else type="button" class="travel-primary travel-report-button" :disabled="busy" @click="calculate">
                     {{ saving ? '일정 저장 중…' : busy ? '계산 중…' : '내 맞춤 안전 리포트 보기 →' }}
                 </button>
