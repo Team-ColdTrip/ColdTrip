@@ -71,6 +71,7 @@ public class SecurityConfig {
                                 "/api/auth/social/providers", "/api/auth/social/*/callback",
                                 "/api/v1/places", "/api/v1/places/*",
                                 "/api/v1/place-reviews", "/api/v1/place-reviews/summary",
+                                "/api/v1/hotplaces", "/api/v1/hotplaces/*",
                                 "/api/v1/notices", "/api/v1/notices/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/places/resolve", "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/social/*/start", "/api/auth/social/exchange").permitAll()
