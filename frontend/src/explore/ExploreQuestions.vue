@@ -5,16 +5,13 @@ import { customCooler } from './coolers.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
 import { useExplorePlan } from './useExplorePlan.js'
 import { loadCityWeather } from '../api/places.js'
-import { parseQuickSetup, quickSetupSteps } from './quickSetup.js'
+import QuickSetup from './QuickSetup.vue'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 
 defineProps({ step: { type: Number, required: true } })
-const emit = defineEmits(['quick-setup'])
+const emit = defineEmits(['quick-setup', 'reviewing'])
 const draft = useExplorePlan()
 const timeOptions = ['08:00', '11:00', '13:00', '16:00']
-const examples = ['도쿄 가는데 마운자로 2개랑 일반 아이스팩 챙겨요', '파리 가는데 인슐린 3개 보냉 텀블러에 담아요']
-const sentence = ref('')
-const summary = ref('')
 const weatherByCity = ref({})
 const weatherFailed = ref(false)
 const endpointDialogOpen = ref(false)
@@ -97,51 +94,11 @@ function selectEndpoint(place) {
     endpointDialogOpen.value = false
 }
 
-function fillFromText(input) {
-    const result = parseQuickSetup(input, {
-        cityCatalog: cities, medicineCatalog: medicines, coolerCatalog: coolers,
-    })
-    if (result.city) draft.setCity(result.city)
-    if (result.medicine) draft.plan.medicine = result.medicine
-    if (result.cooler) draft.setCooler(result.cooler)
-    if (result.mode) draft.setMode(result.mode)
-    if (result.quantity) draft.plan.quantity = result.quantity
-
-    const steps = quickSetupSteps(result)
-    const applied = []
-    if (result.city) applied.push(result.cityLabel)
-    if (result.mode) applied.push(result.mode === 'PICKUP_RETURN' ? '현지 수령' : '지참')
-    if (result.medicine) applied.push(result.medicineLabel)
-    if (result.quantity) applied.push(result.quantity + '개')
-    if (result.cooler) applied.push(result.coolerLabel)
-    const missing = steps.filter(item => !item.recognized)
-    if (!applied.length) {
-        summary.value = '인식한 조건이 없어요. 도시나 약 이름을 넣어 다시 입력해 주세요.'
-        return
-    }
-    summary.value = missing.length
-        ? '적용한 항목 · ' + applied.join(' / ') + ' · 추가로 확인 · ' + missing.map(item => item.label).join(' / ')
-        : '모든 조건을 적용했어요. ' + applied.join(' / ')
-    const target = missing[0]?.step ?? 5
-    emit('quick-setup', target)
-}
 </script>
 
 <template>
     <div v-if="step === 1" class="travel-question">
-        <form class="travel-panel travel-quick-form" @submit.prevent="fillFromText(sentence)">
-            <div class="travel-quick-head">
-                <strong>✧ 한 문장으로 여행 조건 설정하기</strong>
-                <div class="travel-examples">
-                    <button v-for="example in examples" :key="example" type="button" @click="fillFromText(example)">{{ example }}</button>
-                </div>
-            </div>
-            <div class="travel-input-row">
-                <input v-model="sentence" aria-label="한 문장 여행 조건" type="text"
-                       placeholder="예: 도쿄 가는데 마운자로 2개랑 보냉백 챙겨가요">
-                <button type="submit" class="travel-primary" :disabled="!sentence.trim()">✧ 한 번에 설정</button>
-            </div>
-        </form>
+        <QuickSetup @reviewing="emit('reviewing', $event)" @apply="emit('quick-setup', $event)" />
 
         <div class="travel-city-grid">
             <button v-for="(card, code) in cityCards" :key="code" type="button" class="travel-card travel-city-card"
@@ -274,7 +231,6 @@ function fillFromText(input) {
             </div>
         </article>
     </div>
-<p v-if="summary" class="travel-caption quick-setup-summary" role="status">{{ summary }}</p>
 <PlaceAddDialog :open="endpointDialogOpen" :city-code="draft.plan.cityCode"
                 :title="endpointTarget === 'origin' ? '출발지 선택' : '도착지 선택'"
                 @close="endpointDialogOpen = false" @add="selectEndpoint" />

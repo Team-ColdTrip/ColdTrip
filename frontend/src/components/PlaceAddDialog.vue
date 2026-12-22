@@ -7,6 +7,7 @@ import { icon, map as createMap, marker, tileLayer } from 'leaflet'
 import { searchNearbyPlaces, searchPlaces } from '../api/places.js'
 
 const props = defineProps({
+    initialQuery: { type: String, default: '' },
     open: { type: Boolean, default: false },
     cityCode: { type: String, default: '' },
     center: { type: Object, default: null },
@@ -179,7 +180,7 @@ watch(() => props.open, async open => {
         return
     }
     mode.value = 'search'
-    query.value = ''
+    query.value = props.initialQuery
     results.value = []
     error.value = ''
     selectedCity.value = props.cityCode || 'ETC'
@@ -188,6 +189,7 @@ watch(() => props.open, async open => {
     manualPoint.value = null
     await nextTick()
     input.value?.focus()
+    if (props.open && query.value) void search()
 })
 watch([mode, selectedCity, query, category], ([value]) => {
     controller?.abort()

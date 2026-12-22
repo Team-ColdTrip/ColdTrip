@@ -70,6 +70,19 @@ watch(() => draft.plan, () => {
     validation.value = ''
 }, { deep: true })
 
+const quickSteps = ref(null)
+const reviewing = ref(false)
+
+function applyQuickSetup(steps) {
+    quickSteps.value = steps
+    openStep(steps[0])
+}
+
+function advance() {
+    const target = quickSteps.value?.find(step => step > draft.step) ?? draft.step + 1
+    openStep(target)
+}
+
 async function openStep(target) {
     if (target === 5 && draft.step === 4) {
         validation.value = validateCoolingConditions(draft.plan)
@@ -184,7 +197,7 @@ onMounted(async () => {
                     <ol>
                         <li v-for="(item, index) in steps" :key="item.label">
                             <button type="button" :aria-current="index + 1 === draft.step ? 'step' : undefined"
-                                    :class="{ complete: index + 1 < draft.step }" :disabled="busy" @click="openStep(index + 1)">
+                                    :class="{ complete: index + 1 < draft.step }" :disabled="busy || reviewing" @click="openStep(index + 1)">
                                 <span v-if="index + 1 < draft.step" aria-hidden="true">✓</span> {{ item.label }}
                             </button>
                         </li>
@@ -200,7 +213,10 @@ onMounted(async () => {
                 <h1 id="travel-step-heading" tabindex="-1">{{ shownStep.title }}</h1>
                 <p>{{ shownStep.detail }}</p>
             </header>
-            <ExploreQuestions :step="draft.step" @quick-setup="openStep"/>
+            <p v-if="quickSteps" class="travel-question travel-panel mb-4" role="status">
+                조건을 적용했어요. {{ draft.step === 1 ? '여행지와 출발 시각, 출발지와 도착지를 확인해 주세요.' : '다음 항목을 확인해 주세요. ' + shownStep.label }}
+            </p>
+            <ExploreQuestions :step="draft.step" @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
         </div>
 
@@ -222,7 +238,7 @@ onMounted(async () => {
             <div>
                 <button type="button" class="travel-secondary" :disabled="draft.step === 1 || busy"
                         @click="openStep(draft.step - 1)">← 이전 질문</button>
-                <button v-if="draft.step < 5" type="button" class="travel-primary" @click="openStep(draft.step + 1)">다음으로 →</button>
+                <button v-if="draft.step < 5" type="button" class="travel-primary" :disabled="reviewing" @click="advance">다음으로 →</button>
                 <button v-else type="button" class="travel-primary travel-report-button" :disabled="busy" @click="calculate">
                     {{ saving ? '일정 저장 중…' : busy ? '계산 중…' : '내 맞춤 안전 리포트 보기 →' }}
                 </button>
