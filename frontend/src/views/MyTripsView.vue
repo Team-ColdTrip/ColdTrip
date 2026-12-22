@@ -103,12 +103,12 @@ onMounted(async () => {
                                 </div>
                             </form>
                             <template v-else>
-                                <button class="trip-select -m-2 block w-[calc(100%+1rem)] rounded-xl p-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700" type="button"
+                                <button class="trip-select -m-2 block w-[calc(100%+1rem)] rounded-xl p-2 text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700" type="button"
                                         :aria-pressed="selected?.id === trip.id" :disabled="busyId === trip.id"
                                         :aria-label="trip.title + ' 일정 선택'" @click="selectTrip(trip.id)">
                                     <span class="block break-words text-base font-bold">{{ trip.title }}</span>
-                                    <p class="mt-1 text-xs text-slate-500">v{{ trip.version }} · {{ formatDate(trip.createdAt) }}</p>
-                                    <p class="mt-1 text-xs font-semibold" :class="selected?.id === trip.id ? 'text-teal-800' : 'text-slate-400'">{{ selected?.id === trip.id ? '선택된 일정이에요' : '눌러서 저장 결과 보기' }}</p>
+                                    <span class="mt-1 block text-xs text-slate-500">v{{ trip.version }} · {{ formatDate(trip.createdAt) }}</span>
+                                    <span class="mt-1 block text-xs font-semibold" :class="selected?.id === trip.id ? 'text-teal-800' : 'text-slate-400'">{{ selected?.id === trip.id ? '선택된 일정이에요' : '눌러서 저장 결과 보기' }}</span>
                                 </button>
                                 <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                                     <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">리포트 보기</RouterLink>
