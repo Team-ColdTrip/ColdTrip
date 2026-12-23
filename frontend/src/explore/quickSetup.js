@@ -106,7 +106,9 @@ export function nextQuestion(plan) {
 function requestsCityChange(answer, label) {
     if (!label || !answer.includes(label)) return false
     const [before, after] = answer.split(label)
+    if (/^\s*(?:말고|대신|아니|이?\s*아니)|(?:변경|바꾸|바꿔).{0,4}(?:않|말|마)/.test(after)) return false
     return /(?:여행지|여행 도시|목적지)\s*(?:는|은|를|을)?\s*$/.test(before)
+        || /(?:말고|대신)\s*$/.test(before) && /^으?로/.test(after)
         || /^(?:으?로)?\s*(?:변경|바꿔|바꾸|수정)/.test(after)
 }
 

@@ -43,6 +43,13 @@ test('일상 표현과 실제 방콕 여행을 구분하고 명시적 변경만 
     assert.equal(changed.city, 'BANGKOK')
     assert.equal(changed.destination, null)
     assert.equal(changed.routeKnown, false)
+    for (const [text, expected] of [
+        ['오사카 말고 방콕으로 갈래', 'BANGKOK'],
+        ['방콕으로 바꾸지 마', 'OSAKA'],
+        ['여행지는 방콕 말고 그대로', 'OSAKA'],
+    ]) {
+        assert.equal(mergeTurn(osaka, parseQuickSetup(text, cities, { city: 'BANGKOK' }), text).city, expected)
+    }
 })
 
 test('전체 문장은 도시·약·수량·보냉 장비·모드를 모두 인식한다', () => {

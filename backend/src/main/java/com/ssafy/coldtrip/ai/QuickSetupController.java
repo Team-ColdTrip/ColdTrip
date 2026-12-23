@@ -38,12 +38,18 @@ public class QuickSetupController {
                도시명만으로 역·공항을 만들지 않는다. 여행 도시만 말하면 양 끝점은 null이다.
             4. city는 여행 대상 도시 BUSAN/FUKUOKA/TOKYO/OSAKA/BANGKOK/PARIS 중 하나다.
                출발 도시를 여행지로 오인하지 않는다. 이름만 나온 역의 소속 도시를 추측하지 않는다.
+               직전 질문이 여행지가 아니면 여행지를 명시적으로 정정한 경우에만 city를 채운다.
+               방콕하다, 방콕 좀 하다는 집에서 쉬는 표현이다. 장소로 추출하지 않는다.
             5. mode는 지참 BRING_RETURN 또는 현지 수령 PICKUP_RETURN. 이동한다는 이유만으로 지참을 가정하지 않는다.
                medicine은 마운자로·젭바운드 tirzepatide, 오젬픽·위고비 semaglutide, 인슐린 insulin, 기타 other.
                quantity는 약 개수, opened는 개봉 여부다. cooler는 냉매 없음 none, 일반 보냉팩 ice, 의료용 medical.
                미언급과 명시적 없음은 다르다. 장비 미언급이면 null이다.
 
             [대조 예시 — 아래는 관련 필드만 표시]
+            "직전 질문: 준비 방식은? / 답변: 집에서 방콕좀 하다가 약을 받으러 갈게"
+            → {"city":null,"origin":null,"stops":[],"destination":null,"mode":"PICKUP_RETURN"}
+            "직전 질문: 준비 방식은? / 답변: 오사카 말고 방콕으로 갈래"
+            → {"city":"BANGKOK","origin":null,"stops":[],"destination":null,"mode":null}
             "파리 여행. 집에서 8시 출발, 호텔에 11시 도착"
             → {"city":"PARIS","origin":null,"destination":null,"stops":[],"time":"08:00"}
             "병원에서 숙소로 가는데 오후 2시에 도착해"
