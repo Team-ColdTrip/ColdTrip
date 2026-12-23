@@ -1,0 +1,28 @@
+spring:
+  config:
+    activate:
+      on-profile: ai-live
+  ai:
+    model:
+      chat: openai
+      embedding: openai
+    openai:
+      timeout: 8s
+      max-retries: 0
+      # 채팅은 OpenAI 호환 제공자(Fireworks AI)를 쓴다.
+      chat:
+        api-key: ${OPENAI_API_KEY}
+        base-url: ${OPENAI_BASE_URL:https://api.fireworks.ai/inference/v1}
+        model: ${OPENAI_CHAT_MODEL:${OPENAI_MODEL:accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast}}
+        reasoning-effort: ${OPENAI_REASONING_EFFORT:none}
+      # Fireworks Nexus 플랜은 /embeddings를 포함하지 않아 임베딩은 OpenAI 호환 제공자를 따로 쓴다.
+      embedding:
+        api-key: ${EMBEDDING_API_KEY:${GMS_API_KEY}}
+        base-url: ${EMBEDDING_BASE_URL:${GMS_BASE_URL}}
+        model: ${EMBEDDING_MODEL:text-embedding-3-small}
+
+coldtrip:
+  ai:
+    retrieval: vector
+  route-coach:
+    timeout: 10s
