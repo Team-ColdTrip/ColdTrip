@@ -58,6 +58,8 @@ const reportContext = computed(() => ({
 
 const route = useRoute()
 const router = useRouter()
+const startEndpoint = route.query.start === 'destination' && travelCity(route.query.city)
+    ? 'destination' : ''
 const restoredReportDraft = route.query.resume === 'report' && Boolean(auth.accessToken) && restoreExploreDraft(draft)
 if (!restoredReportDraft) clearExploreDraft()
 draft.step = restoredReportDraft ? 5 : 1
@@ -291,7 +293,9 @@ onMounted(async () => {
             <p v-if="quickSteps" class="travel-question travel-panel mb-4" role="status">
                 조건을 적용했어요. {{ draft.step === 1 ? '여행지와 출발 시각, 출발지와 도착지를 확인해 주세요.' : '다음 항목을 확인해 주세요. ' + shownStep.label }}
             </p>
-            <ExploreQuestions :step="draft.step" :highlight-missing="highlightMissing" @manual="manualEntry = $event; validation = ''; quickSteps = null; highlightMissing = false" @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
+            <ExploreQuestions :step="draft.step" :highlight-missing="highlightMissing" :start-endpoint="startEndpoint"
+                              @manual="manualEntry = $event; validation = ''; quickSteps = null; highlightMissing = false"
+                              @quick-setup="applyQuickSetup" @reviewing="reviewing = $event"/>
             <p v-if="validation" role="alert" class="travel-alert">{{ validation }}</p>
         </div>
 

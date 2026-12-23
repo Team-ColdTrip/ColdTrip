@@ -103,6 +103,21 @@ test('AI가 동선을 확정하면 지도 단계를 거치지 않고 리포트�
     assert.match(explore, /travel-report-pending/)
 })
 
+test('홈 도시 카드의 도착지 시작은 현재 흐름의 도착지 지도로 연결된다', () => {
+    const explore = read('src/views/ExploreView.vue')
+    const questions = read('src/explore/ExploreQuestions.vue')
+    assert.match(explore, /route\.query\.start === 'destination'/)
+    assert.match(explore, /:start-endpoint="startEndpoint"/)
+    assert.match(questions, /startEndpoint:\s*\{\s*type:\s*String/)
+    assert.match(questions, /openEndpoint\(props\.startEndpoint,\s*true\)/)
+})
+
+test('동선 화면은 정의되지 않은 이전 분기 변수를 참조하지 않는다', () => {
+    const route = read('src/explore/ExploreRoute.vue')
+    assert.doesNotMatch(route, /props\.endpoint|\bplannedDuration\b/)
+    assert.doesNotMatch(route, /v-if="(?:!)?endpoint"|\{\s*\[endpoint\]/)
+})
+
 test('로그인 히어로 제목은 흰색이며 리포트 안내 문구는 간결하게 표시한다', () => {
     const css = read('src/auth/auth.css')
     const auth = read('src/auth/EmailAuthView.vue')

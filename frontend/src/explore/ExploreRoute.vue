@@ -16,10 +16,10 @@ const props = defineProps({ highlightPickup: Boolean })
 const emit = defineEmits(['toggle-schedule'])
 const router = useRouter()
 const draft = useExplorePlan()
-const tab = ref(props.endpoint ? 'catalog' : 'route')
+const tab = ref('route')
 const query = ref('')
 const contentType = ref('all')
-const role = ref(props.endpoint || 'stop')
+const role = ref('stop')
 const searchInput = ref(null)
 const results = ref([])
 const phase = ref('idle')
@@ -211,7 +211,7 @@ function addPlace(place, target) {
     targetWaypointId.value = null
     activePlace.value = place
     invalidated.value = slots[target] + ' · ' + place.title + '을(를) 선택했어요.'
-    if (!props.endpoint) tab.value = 'route'
+    tab.value = 'route'
 }
 
 function addWaypointSlot() {
@@ -245,20 +245,18 @@ function showPlace(place) {
 </script>
 
 <template>
-    <div v-if="!endpoint" class="travel-route-heading">
+    <div class="travel-route-heading">
         <div>
             <h1 id="travel-step-heading" tabindex="-1">{{ cities[draft.plan.cityCode] }}에서 약을 들고 이동할 경로를 확인하세요</h1>
             <p>지도 핀이나 장소 이름을 눌러 위치를 확인하고, 동선에서 머무는 시간을 조정하세요.</p>
         </div>
         <div class="travel-route-estimate">
-            <span v-if="draft.plan.includeFlight === false">약 휴대 구간 <strong>{{ draft.plan.mode === 'PICKUP_RETURN' ? '수령지 → 도착지' : '도착지까지' }}</strong></span>
-            <span v-else>총 예상 소요 <strong>{{ plannedDuration }}</strong></span>
             <button type="button" class="travel-map-link" @click="emit('toggle-schedule')">항공편 · 세부 설정</button>
         </div>
     </div>
     <div class="travel-route-grid">
         <section class="travel-route-panel" aria-label="동선과 장소 검색">
-            <div v-if="!endpoint" class="travel-route-tabs">
+            <div class="travel-route-tabs">
                 <button type="button" :aria-pressed="tab === 'route'" @click="tab = 'route'">내 이동 순서 ({{ routePlaces.length }})</button>
                 <button type="button" :aria-pressed="tab === 'catalog'" @click="openCatalog()">장소·병원 추가하기</button>
             </div>
@@ -326,10 +324,6 @@ function showPlace(place) {
                     </div>
                 </div>
                 <div v-else class="travel-catalog">
-                    <p v-if="endpoint" class="travel-caption" role="status">
-                        {{ slots[endpoint] }} · {{ draft.plan[endpoint]?.title || '선택 전' }}
-                        <slot v-if="draft.plan[endpoint]" name="endpoint-detail" />
-                    </p>
                     <form class="travel-input-row" @submit.prevent="search">
                         <input ref="searchInput" v-model="query" type="search" :aria-label="slots[role] + ' 검색'"
                                :placeholder="role === 'destination' ? '도착지 이름 또는 주소 검색' : cities[draft.plan.cityCode] + ' 장소 이름 또는 주소 검색'">
@@ -369,7 +363,7 @@ function showPlace(place) {
                             <button type="button" class="travel-map-link" :aria-label="place.title + ' 지도에서 보기'" @click="showPlace(place)">⌖ 지도에서 보기</button>
                             <button type="button" class="travel-map-link" :disabled="detailBusy === placeKey(place)" @click="openDetail(place)">{{ detailBusy === placeKey(place) ? '여는 중…' : '상세 보기' }}</button>
                             <div class="travel-place-actions">
-                                <button v-for="(label, target) in (endpoint ? { [endpoint]: actions[endpoint] } : actions)" :key="target" type="button"
+                                <button v-for="(label, target) in actions" :key="target" type="button"
                                         :class="{ 'travel-place-action-primary': target === role }"
                                         :disabled="target === 'stop' && addDisabled" :aria-label="place.title + ' ' + label"
                                         @click="addPlace(place, target)">{{ label }}</button>

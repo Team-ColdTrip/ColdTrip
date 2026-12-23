@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cities, maxTripMinutes } from './plan.js'
 import { customCooler } from './coolers.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
@@ -9,7 +9,11 @@ import { displayPlaceAddress, displayPlaceTitle } from './routeCandidates.js'
 import QuickSetup from './QuickSetup.vue'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 
-const props = defineProps({ step: { type: Number, required: true }, highlightMissing: Boolean })
+const props = defineProps({
+    step: { type: Number, required: true },
+    highlightMissing: Boolean,
+    startEndpoint: { type: String, default: '' },
+})
 const emit = defineEmits(['quick-setup', 'reviewing', 'manual'])
 const reviewing = ref(false)
 const manual = ref(false)
@@ -30,6 +34,12 @@ const draft = useExplorePlan()
 watch(() => props.step, step => {
     if (step === 1) chooseMode(manual.value || Boolean(draft.plan.origin || draft.plan.destination))
 }, { immediate: true })
+onMounted(async () => {
+    if (props.step !== 1 || !['origin', 'destination'].includes(props.startEndpoint)) return
+    chooseMode(true)
+    await nextTick()
+    openEndpoint(props.startEndpoint, true)
+})
 const timeOptions = ['08:00', '11:00', '13:00', '16:00']
 const weatherByCity = ref({})
 const weatherFailed = ref(false)
