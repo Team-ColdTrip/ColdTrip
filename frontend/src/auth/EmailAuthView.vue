@@ -147,7 +147,7 @@ async function startSocial(provider) {
         </template>
 
         <p v-if="reportNotice" class="mb-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold leading-relaxed text-teal-900" role="status">
-            로그인하거나 가입하면 방금 설정한 일정을 계정에 저장하고 안전 리포트를 바로 열어요.
+            로그인·가입하면 설정한 일정이 계정에 저장되고 안전 리포트가 바로 열려요.
         </p>
         <h2 class="social-heading">SNS 간편 로그인</h2>
         <div class="social-buttons">

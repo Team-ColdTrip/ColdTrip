@@ -102,3 +102,11 @@ test('AI가 동선을 확정하면 지도 단계를 거치지 않고 리포트�
     assert.match(explore, /steps\[0\] === 5 && steps\[1\] !== 'edit'/)
     assert.match(explore, /travel-report-pending/)
 })
+
+test('로그인 히어로 제목은 흰색이며 리포트 안내 문구는 간결하게 표시한다', () => {
+    const css = read('src/auth/auth.css')
+    const auth = read('src/auth/EmailAuthView.vue')
+
+    assert.match(css, /\.auth-intro h1\s*\{[^}]*color:\s*var\(--white\)/s)
+    assert.match(auth, /로그인·가입하면 설정한 일정이 계정에 저장되고 안전 리포트가 바로 열려요\./)
+})
