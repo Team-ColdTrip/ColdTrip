@@ -41,7 +41,7 @@ public class GeoapifyPlaceClient {
     private static RestClient client() {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3)).build());
-        factory.setReadTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofMillis(2500));
         return RestClient.builder().baseUrl("https://api.geoapify.com").requestFactory(factory).build();
     }
 

@@ -156,12 +156,12 @@ async function search() {
             if (!request.signal.aborted) appendResults(props.routeEntry && !everywhere.value
                 ? items.filter(item => inCity(item, props.cityCode)) : items)
         }
-        let result = await searchPlaces(query.value, request.signal, collect, null, scopeCenter)
+        let result = await searchPlaces(query.value, request.signal, collect, null, scopeCenter, scopeCity || null)
         const prefix = (cities[props.cityCode] || '') + ' '
         if (!request.signal.aborted && !results.value.length && props.routeEntry && !everywhere.value && prefix.trim() && query.value.trim().startsWith(prefix)) {
             const short = query.value.trim().slice(prefix.length).trim()
             if (short.length >= 2 && !placeHint(short)) {
-                const retry = await searchPlaces(short, request.signal, collect, null, scopeCenter)
+                const retry = await searchPlaces(short, request.signal, collect, null, scopeCenter, scopeCity || null)
                 result = { incomplete: result.incomplete || retry.incomplete }
             }
         }

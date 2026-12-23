@@ -52,18 +52,30 @@ export function inCity(place, city) {
 export function rankPlaces(name, city, items) {
     if (placeHint(name)) return { selected: null, candidates: [] }
     const query = normalize(name)
+    // '오사카 난바'처럼 도시 이름을 붙여 찾으면 도시 이름을 뗀 이름으로도 맞춘다.
+    const cityName = normalize(cities[city] ?? '')
+    const shortQuery = cityName && query.startsWith(cityName) ? query.slice(cityName.length) : ''
+    const exactQueries = [query, shortQuery].filter(value => value.length >= 2)
+    // '난바역'처럼 역 이름은 '역'을 뗀 제목('난바')도 같은 곳으로 본다.
+    const relaxedQueries = exactQueries.filter(value => value.endsWith('역'))
+        .map(value => value.slice(0, -1)).filter(value => value.length >= 2)
+    const matchesQuery = value => exactQueries.some(q => value.includes(q)) || relaxedQueries.some(q => value.includes(q))
     const candidates = []
-    const scored = items.filter(item => inCity(item, city) && item.title && normalize(item.title).includes(query))
-        .map(place => ({
-            place, exact: normalize(place.title).split(/[;；]/).every(part => part === query),
-        }))
-        .sort((a, b) => Number(b.exact) - Number(a.exact))
+    const scored = items.filter(item => inCity(item, city) && item.title && matchesQuery(normalize(item.title)))
+        .map(place => {
+            const parts = normalize(place.title).split(/[;；]/)
+            const exact = parts.every(part => exactQueries.includes(part))
+            const relaxed = !exact && parts.every(part => relaxedQueries.includes(part))
+            return { place, exact, relaxed }
+        })
+        .sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.relaxed) - Number(a.relaxed))
     for (const entry of scored) {
         if (candidates.some(other => normalize(other.place.title) === normalize(entry.place.title)
             && distance(other.place, entry.place) < 0.2)) continue
         candidates.push(entry)
     }
-    const matches = candidates.filter(item => item.exact)
+    const exactMatches = candidates.filter(item => item.exact)
+    const matches = exactMatches.length ? exactMatches : candidates.filter(item => item.relaxed)
     const selected = matches.length === 1 && cityCenter(city)
         ? matches[0].place : null
     return { selected, candidates: candidates.slice(0, 4) }
@@ -80,7 +92,7 @@ export async function findRoutePlaces(rows, city, local, search, signal) {
         if (known.selected) return known
         const items = []
         try {
-            await search(name, signal, results => items.push(...results), null, cityCenter(city))
+            await search(name, signal, results => items.push(...results), null, cityCenter(city), city)
         } catch {
             // 일부 제공자만 응답해도 받은 후보는 유지한다.
         }
@@ -91,7 +103,7 @@ export async function findRoutePlaces(rows, city, local, search, signal) {
         const short = name.slice(prefix.length).trim()
         if (placeHint(short)) return ranked
         try {
-            await search(short, signal, results => items.push(...results), null, cityCenter(city))
+            await search(short, signal, results => items.push(...results), null, cityCenter(city), city)
         } catch {
             // 첫 요청에서 받은 결과도 짧은 이름으로 다시 평가한다.
         }
