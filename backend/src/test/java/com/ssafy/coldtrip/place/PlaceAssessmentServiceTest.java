@@ -87,14 +87,15 @@ class PlaceAssessmentServiceTest {
     }
 
     @Test
-    void truncatesSummaryThatReachesTwoHundredCharacters() {
+    void keepsLongSummaryWithoutTruncation() {
+        String summary = "가".repeat(200);
         PlaceAssessmentService service = new PlaceAssessmentService(context ->
-                Optional.of(new PlaceAssessmentNarration("후기 요약", "가".repeat(200), List.of("REVIEWS"))));
+                Optional.of(new PlaceAssessmentNarration("후기 요약", summary, List.of("REVIEWS"))));
 
         PlaceAssessment assessment = service.assess(row, stats, List.of("후기"));
 
         assertThat(assessment.source()).isEqualTo("AI");
-        assertThat(assessment.summary()).hasSize(199).endsWith("...");
+        assertThat(assessment.summary()).isEqualTo(summary);
     }
 
     @Test

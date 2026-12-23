@@ -7,7 +7,6 @@ import PlacePhoto from './PlacePhoto.vue'
 import RouteMap from './RouteMap.vue'
 import { cities, hasCoordinates, maxStops, maxTripMinutes } from './plan.js'
 import { catalogFor, defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
-import { displayReviewSummary } from './reviewSummary.js'
 import { cityCenter } from './travelCities.js'
 import { displayPlaceAddress, displayPlaceTitle, verifiedPlaces, inCity, placeHint } from './routeCandidates.js'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
@@ -365,9 +364,7 @@ function showPlace(place) {
                                 <template v-if="reviewInfoFor(place).warning">주의 제보 · </template>
                                 현장 후기 {{ reviewInfoFor(place).count }}건
                             </span>
-                            <span v-if="reviewInfoFor(place).aiSummary" class="travel-review-badge-summary"
-                                  :title="reviewInfoFor(place).aiSummary"
-                                  :aria-label="reviewInfoFor(place).aiSummary">{{ displayReviewSummary(reviewInfoFor(place).aiSummary) }}</span>
+                            <span v-if="reviewInfoFor(place).aiSummary" class="travel-review-badge-summary">{{ reviewInfoFor(place).aiSummary }}</span>
                         </div>
                         <div class="travel-result-actions">
                             <button type="button" class="travel-map-link" :aria-label="place.title + ' 지도에서 보기'" @click="showPlace(place)">⌖ 지도에서 보기</button>
