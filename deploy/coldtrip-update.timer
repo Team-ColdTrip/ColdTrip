@@ -1,9 +1,0 @@
-[Unit]
-Description=Check ColdTrip production builds
-
-[Timer]
-OnStartupSec=90s
-OnUnitInactiveSec=5min
-
-[Install]
-WantedBy=timers.target

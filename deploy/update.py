@@ -39,15 +39,17 @@ def restart():
 
 
 def update():
+    os.chdir(Path.home() / 'coldtrip-prod')
     current = Path('deployed.sha')
     sha = api('commits/main')['sha']
     if current.exists() and current.read_text().strip() == sha:
+        print('Already deployed:', sha[:12])
         return
     runs = api(f'actions/runs?event=push&branch=main&head_sha={sha}&per_page=100')
     run = next((r for r in runs['workflow_runs'] if r['path'] == '.github/workflows/coldtrip-deploy.yml'
                 and r['head_sha'] == sha and r['conclusion'] == 'success'), None)
     if not run:
-        return
+        raise SystemExit('No successful production build for main ' + sha[:12] + '. Check GitHub Actions.')
     rid, attempt = run['id'], run['run_attempt']
     jobs = api(f'actions/runs/{rid}/attempts/{attempt}/jobs')['jobs']
     url = f'https://github.com/{REPO}/releases/download/coldtrip-{rid}-{attempt}/coldtrip.tar.gz'
@@ -69,7 +71,7 @@ def update():
         if not (stage / 'dist/index.html').is_file() or not (stage / 'app.jar').is_file():
             raise ValueError('Missing deployment files')
         if api('commits/main')['sha'] != sha:
-            return
+            raise SystemExit('main changed. Run again after CI finishes.')
         backup = Path('previous')
         backup.mkdir(exist_ok=True)
         if (backup / 'dist').exists():
@@ -82,6 +84,7 @@ def update():
                 os.replace(stage / name, name)
             restart()
             current.write_text(sha)
+            print('ColdTrip healthy:', sha[:12])
         except Exception:
             for name in swapped:
                 if Path(name).exists():
@@ -92,4 +95,7 @@ def update():
 
 
 if __name__ == '__main__':
+    import fcntl
+    lock = (Path.home() / 'coldtrip-prod/.deploy.lock').open('a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     update()
