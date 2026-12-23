@@ -78,7 +78,7 @@ public class PlaceAssessmentService {
     private static boolean valid(PlaceAssessmentNarration narration) {
         if (narration.headline() == null || narration.summary() == null || narration.evidenceKeys() == null
                 || narration.headline().isBlank() || narration.summary().isBlank()
-                || narration.headline().length() > 80 || narration.summary().length() > 300
+                || narration.headline().length() > 80
                 || narration.headline().codePoints().anyMatch(Character::isDigit)
                 || narration.summary().codePoints().anyMatch(Character::isDigit)) {
             return false;

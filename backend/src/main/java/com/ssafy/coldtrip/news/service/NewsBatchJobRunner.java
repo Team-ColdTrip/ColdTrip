@@ -8,6 +8,7 @@ import org.springframework.batch.core.job.JobExecutionException;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobLauncher;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -22,9 +23,23 @@ public class NewsBatchJobRunner {
         this.job = job;
     }
 
-    public synchronized JobExecution run() {
+    @Value("${coldtrip.news.summary-cron:-}")
+    String summaryCron = "-";
+
+    public JobExecution run() {
+        return launch(true, "-".equals(summaryCron));
+    }
+
+    @Scheduled(cron = "${coldtrip.news.summary-cron:-}", zone = "Asia/Seoul")
+    void summarizeMonthly() {
+        launch(false, true);
+    }
+
+    private synchronized JobExecution launch(boolean collect, boolean summarize) {
         try {
             return launcher.run(job, new JobParametersBuilder()
+                    .addString("collect", Boolean.toString(collect))
+                    .addString("summarize", Boolean.toString(summarize))
                     .addLong("requestedAt", System.currentTimeMillis()).toJobParameters());
         } catch (JobExecutionException exception) {
             throw new IllegalStateException("여행 뉴스 배치를 실행할 수 없습니다.", exception);

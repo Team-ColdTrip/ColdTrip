@@ -356,13 +356,15 @@ function showPlace(place) {
                             <div class="travel-result-copy">
                                 <strong>{{ displayPlaceTitle(place.title) }}</strong>
                                 <small v-if="place.address">{{ displayPlaceAddress(place.address) }}</small>
-                                <p v-if="reviewInfoFor(place)" class="travel-review-badge" :class="{ warning: reviewInfoFor(place).warning }">
-                                    <span v-if="reviewInfoFor(place).warning">주의 제보 · </span>
-                                    <span>현장 후기 {{ reviewInfoFor(place).count }}건</span>
-                                    <template v-if="reviewInfoFor(place).aiSummary"> · {{ reviewInfoFor(place).aiSummary }}</template>
-                                </p>
                             </div>
                             <span class="travel-kind">{{ placeKinds[kindOf(place)].label }}</span>
+                        </div>
+                        <div v-if="reviewInfoFor(place)" class="travel-review-badge" :class="{ warning: reviewInfoFor(place).warning }">
+                            <span class="travel-review-badge-meta">
+                                <template v-if="reviewInfoFor(place).warning">주의 제보 · </template>
+                                현장 후기 {{ reviewInfoFor(place).count }}건
+                            </span>
+                            <span v-if="reviewInfoFor(place).aiSummary" class="travel-review-badge-summary">{{ reviewInfoFor(place).aiSummary }}</span>
                         </div>
                         <div class="travel-result-actions">
                             <button type="button" class="travel-map-link" :aria-label="place.title + ' 지도에서 보기'" @click="showPlace(place)">⌖ 지도에서 보기</button>

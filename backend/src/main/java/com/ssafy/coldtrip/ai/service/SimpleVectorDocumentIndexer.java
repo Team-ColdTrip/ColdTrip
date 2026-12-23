@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("ai-live")
+@Profile("ai-live & !portfolio")
 public class SimpleVectorDocumentIndexer implements VectorDocumentIndexer {
     private final SimpleVectorStore vectorStore;
 

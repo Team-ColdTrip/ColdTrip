@@ -121,8 +121,8 @@ public class RouteCoachService {
 
     private static boolean valid(RouteCoachNarration narration, SpotCandidate selected,
             List<RegulationSource> sources) {
-        if (narration.placeId() != selected.placeId() || narration.reason() == null
-                || narration.reason().isBlank() || narration.reason().length() > 300
+        if (narration == null || narration.placeId() != selected.placeId() || narration.reason() == null
+                || narration.reason().isBlank()
                 || narration.reason().codePoints().anyMatch(Character::isDigit)
                 || narration.reason().codePoints().noneMatch(RouteCoachService::isHangul)
                 || narration.sourceIds() == null || narration.sourceIds().isEmpty()) {

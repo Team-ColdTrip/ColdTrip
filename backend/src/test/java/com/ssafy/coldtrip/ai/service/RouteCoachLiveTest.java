@@ -8,6 +8,7 @@ import java.util.List;
 import com.ssafy.coldtrip.ai.dto.BriefingDto;
 import com.ssafy.coldtrip.ai.tool.AlternativePlaceMapper;
 import com.ssafy.coldtrip.ai.tool.SpotCandidate;
+import com.ssafy.coldtrip.news.service.StoredNewsIndexStartup;
 import com.ssafy.coldtrip.trip.TripMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -26,6 +27,8 @@ class RouteCoachLiveTest {
     private AlternativePlaceMapper places;
     @MockitoBean
     private TripMapper trips;
+    @MockitoBean
+    private StoredNewsIndexStartup startup;
 
     @Test
     void validatesLiveBriefingWithRetrievedBusanSource() {

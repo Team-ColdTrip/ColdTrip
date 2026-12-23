@@ -42,12 +42,16 @@ public class NewsBatchConfig {
             NewsCollector collector, NewsLocalizationService localization) {
         var collect = new StepBuilder("collectTravelNews", newsJobRepository)
                 .tasklet((contribution, chunkContext) -> {
-                    collector.scheduledCollect();
+                    if ("true".equals(chunkContext.getStepContext().getJobParameters().get("collect"))) {
+                        collector.scheduledCollect();
+                    }
                     return RepeatStatus.FINISHED;
                 }, transactionManager).build();
         var localize = new StepBuilder("localizeTravelNews", newsJobRepository)
                 .tasklet((contribution, chunkContext) -> {
-                    localization.localizePending();
+                    if ("true".equals(chunkContext.getStepContext().getJobParameters().get("summarize"))) {
+                        localization.localizePending();
+                    }
                     return RepeatStatus.FINISHED;
                 }, transactionManager).build();
         return new JobBuilder("travelNewsJob", newsJobRepository).start(collect).next(localize).build();

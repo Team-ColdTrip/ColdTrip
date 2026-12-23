@@ -48,6 +48,19 @@ test('여행 안전 체크는 공통 푸터와 같은 폭의 소식 영역을 �
     assert.match(news, /width:\s*min\(calc\(100% - 48px\), 1152px\)/)
 })
 
+test('지도 동선 장소의 후기 요약은 카드 전체 폭에서 줄 제한 없이 표시한다', () => {
+    const route = read('src/explore/ExploreRoute.vue')
+    const css = read('src/explore/travel-check.css')
+    const badge = css.match(/\.travel-review-badge\s*\{[^}]*\}/s)?.[0] ?? ''
+
+    assert.match(route, /travel-review-badge-meta/)
+    assert.match(route, /travel-review-badge-summary/)
+    assert.match(route, /travel-review-badge-summary">\{\{ reviewInfoFor\(place\)\.aiSummary \}\}/)
+    assert.match(route, /<\/div>\s*<div v-if="reviewInfoFor\(place\)" class="travel-review-badge"/)
+    assert.doesNotMatch(badge, /-webkit-line-clamp|overflow:\s*hidden/)
+    assert.match(badge, /overflow-wrap:\s*anywhere/)
+})
+
 test('공통 콘텐츠 래퍼는 후기·공지의 기존 폭을 축소하지 않는다', () => {
     const css = read('src/auth/auth.css')
     assert.match(css, /\.app-content\s*\{\s*display:\s*block;\s*flex:\s*1 1 auto;\s*\}/s)

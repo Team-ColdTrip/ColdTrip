@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.ssafy.coldtrip.community.dto.ReviewDto;
 import com.ssafy.coldtrip.community.mapper.ReviewMapper;
 import com.ssafy.coldtrip.community.service.ReviewSummaryBatch;
+import com.ssafy.coldtrip.news.service.StoredNewsIndexStartup;
 import com.ssafy.coldtrip.place.service.PlaceAssessmentNarrator;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @ActiveProfiles("ai-live")
 @EnabledIfEnvironmentVariable(named = "COLDTRIP_REVIEW_LIVE_TEST", matches = "true")
@@ -23,6 +25,8 @@ import org.springframework.test.context.ActiveProfiles;
 class ReviewSummaryLiveTest {
     @Autowired
     private PlaceAssessmentNarrator narrator;
+    @MockitoBean
+    private StoredNewsIndexStartup startup;
 
     @Test
     void summarizesSyntheticReviewsWithoutPublishing() throws Exception {

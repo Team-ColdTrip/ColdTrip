@@ -1,0 +1,51 @@
+name: ColdTrip production
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: coldtrip-production
+  cancel-in-progress: false
+jobs:
+  package:
+    outputs:
+      digest: ${{ steps.bundle.outputs.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          package-manager-cache: false
+      - run: ./gradlew check bootJar
+        working-directory: backend
+      - run: npm ci && npm run lint && npm run build
+        working-directory: frontend
+      - id: bundle
+        run: |
+          mkdir bundle
+          cp "$(find backend/build/libs -name '*.jar' ! -name '*-plain.jar' -print -quit)" bundle/app.jar
+          cp -r frontend/dist bundle/
+          tar -C bundle -czf coldtrip.tar.gz app.jar dist
+          echo "sha=$(sha256sum coldtrip.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "coldtrip-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" coldtrip.tar.gz \
+            --target "$GITHUB_SHA" --prerelease --latest=false --notes "ColdTrip main $GITHUB_SHA"
+  confirm:
+    needs: package
+    name: Verified ${{ needs.package.outputs.digest }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: test "${{ needs.package.outputs.digest }}" != ""

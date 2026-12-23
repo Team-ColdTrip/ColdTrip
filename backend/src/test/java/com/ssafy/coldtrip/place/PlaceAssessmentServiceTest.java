@@ -87,6 +87,18 @@ class PlaceAssessmentServiceTest {
     }
 
     @Test
+    void keepsLongSummaryWithoutTruncation() {
+        String summary = "가".repeat(200);
+        PlaceAssessmentService service = new PlaceAssessmentService(context ->
+                Optional.of(new PlaceAssessmentNarration("후기 요약", summary, List.of("REVIEWS"))));
+
+        PlaceAssessment assessment = service.assess(row, stats, List.of("후기"));
+
+        assertThat(assessment.source()).isEqualTo("AI");
+        assertThat(assessment.summary()).isEqualTo(summary);
+    }
+
+    @Test
     void fallsBackToRuleWhenNarratorFailsOrIsDisabled() {
         PlaceAssessmentService failing = new PlaceAssessmentService(context -> {
             throw new IllegalStateException("timeout");

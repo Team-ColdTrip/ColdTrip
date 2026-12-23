@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /** 임베딩 모델이 없는 기본 실행에서도 검증 문서를 결정론적으로 찾는다. */
 @Component
-@Profile("!ai-live")
+@Profile("!ai-live | portfolio")
 public class CuratedRegulationRetriever implements RegulationRetriever {
     private static final Pattern STORAGE_QUESTION = Pattern.compile(
             "야외|체류|보관|냉장|냉동|온도|약|의약품|인슐린|보냉|더위|더운");
