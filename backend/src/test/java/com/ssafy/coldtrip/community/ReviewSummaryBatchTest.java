@@ -21,8 +21,8 @@ class ReviewSummaryBatchTest {
     void runsBatchAndStoresOnlyGroundedSummaries() throws Exception {
         var mapper = mock(ReviewMapper.class);
         when(mapper.pendingSummaries()).thenReturn(List.of(
-                new ReviewDto.Pending(1, "역", "TRANSPORT", 1, 0, "v1"),
-                new ReviewDto.Pending(2, "숙소", "HOTEL", 1, 0, "v2")));
+                new ReviewDto.Pending(1, "역", "TRANSPORT", 3, 0, "v1"),
+                new ReviewDto.Pending(2, "숙소", "HOTEL", 3, 0, "v2")));
         when(mapper.recentContents(anyLong(), eq(5))).thenReturn(List.of("이동이 편리했어요"));
         var batch = new ReviewSummaryBatch(mapper, context -> Optional.of(
                 new PlaceAssessmentNarration("방문", "이동이 편리하다는 후기입니다.",

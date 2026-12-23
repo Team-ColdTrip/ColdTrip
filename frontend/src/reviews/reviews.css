@@ -88,6 +88,7 @@
 .review-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .review-tags span { padding: 3px 8px; border-radius: 999px; background: #eef5fb; color: #315d88; font-size: 11px; font-weight: 650; }
 .review-entry header .review-warning { padding: 2px 6px; border-radius: 4px; background: #fff0f0; color: #a44646; font-size: 10px; }
+.reviews-more { display: flex; justify-content: center; margin-top: 24px; }
 .hotplace-form { display: grid; gap: 10px; }
 .hotplace-form input, .hotplace-form select { width: 100%; padding: 11px 12px; border: 1px solid #d5dce5; border-radius: 8px; background: #f9fafc; font: inherit; }
 .hotplace-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

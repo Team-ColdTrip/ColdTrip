@@ -5,6 +5,10 @@ const EmailAuthView = () => import('../auth/EmailAuthView.vue')
 
 const router = createRouter({
     history: createWebHistory(),
+    scrollBehavior(to, from, savedPosition) {
+        if (savedPosition) return savedPosition
+        return { top: 0 }
+    },
     routes: [
         { path: '/', name: 'home', component: () => import('../views/HomeView.vue') },
         { path: '/login', name: 'login', component: EmailAuthView },
@@ -22,7 +26,7 @@ const router = createRouter({
         },
         { path: '/my-trips', component: () => import('../views/MyTripsView.vue') },
         { path: '/reviews', name: 'reviews', component: () => import('../views/ReviewsView.vue') },
-        { path: '/hotplaces', name: 'hotplaces', component: () => import('../views/HotplacesView.vue') },
+        { path: '/hotplaces', redirect: { name: 'reviews' } },
         { path: '/places/:placeId', name: 'place-detail', component: () => import('../views/PlaceDetailView.vue') },
         { path: '/notices', name: 'notices', component: () => import('../views/NoticesView.vue') },
         { path: '/community', redirect: { name: 'reviews' } },

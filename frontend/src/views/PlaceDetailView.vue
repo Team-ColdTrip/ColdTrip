@@ -8,7 +8,6 @@ import PlaceLocationMap from '../components/PlaceLocationMap.vue'
 import { loadPlaceAssessment, placeDetail } from '../api/places.js'
 import { reviewsApi } from '../api/reviews.js'
 import { useAuthStore } from '../stores/auth.js'
-import { hotplaceQueryFromPlace } from '../reviews/hotplaceEntry.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,6 +38,9 @@ const cityNames = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', O
 const displayCity = computed(() => cityNames[place.value?.cityCode] ?? place.value?.cityCode ?? '여행지')
 const preset = computed(() => presetPlaces.find(item => item.id === route.params.placeId))
 const place = computed(() => detail.value ?? preview.value)
+const exploreLink = computed(() => place.value?.cityCode && Object.hasOwn(cityNames, place.value.cityCode)
+    ? { path: '/explore', query: { city: place.value.cityCode } }
+    : '/explore')
 const typeKey = computed(() => {
     const type = place.value?.placeType?.toUpperCase()
     if (type === 'AIRPORT') return 'airport'
@@ -54,7 +56,6 @@ const assessment = computed(() => assessmentResult.value ?? place.value?.assessm
 const currentCount = computed(() => reviewPage.value?.total ?? place.value?.reviewStats?.count)
 const pageCount = computed(() => Math.max(1, Math.ceil((currentCount.value ?? 0) / (reviewPage.value?.size ?? 10))))
 const mine = review => account.profile && String(account.profile.id) === String(review.memberId)
-const hotplaceQuery = computed(() => hotplaceQueryFromPlace(place.value, preset.value))
 
 function presetPreview(item) {
     return {
@@ -200,8 +201,12 @@ watch(() => route.params.placeId, (placeId) => {
     void loadPlace()
     void loadReviews(1)
     void refreshAssessment(placeId)
+    window.scrollTo({ top: 0 })
 }, { immediate: true })
-onMounted(() => { account.refresh().catch(failure => { error.value = failure.message }) })
+onMounted(() => {
+    window.scrollTo({ top: 0 })
+    account.refresh().catch(failure => { error.value = failure.message })
+})
 onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessmentRequest?.abort(); assessmentRequest = undefined })
 </script>
 
@@ -210,8 +215,7 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
         <div class="review-detail-top">
             <RouterLink :to="{ path: '/reviews', query: route.query }">← 장소 찾기 목록으로</RouterLink>
             <div class="review-detail-actions">
-                <RouterLink :to="{ path: '/hotplaces', query: hotplaceQuery }" class="reviews-primary">핫플레이스로 등록</RouterLink>
-                <RouterLink to="/explore" class="reviews-primary">내 여행 안전 체크하기</RouterLink>
+                <RouterLink :to="exploreLink" class="reviews-primary">이 장소로 여행 안전 체크하기 →</RouterLink>
             </div>
         </div>
         <section v-if="placeError && !place" class="reviews-empty" role="alert">
@@ -255,9 +259,11 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
             <section class="review-detail-section" :aria-busy="loadingReviews">
                 <h2>여행자 실제 후기<span v-if="currentCount != null"> ({{ currentCount }}건)</span></h2>
                 <div v-if="reviewPage?.aiSummary" class="review-assessment">
-                    <strong>AI 후기 요약 · 최근 최대 5건</strong>
+                    <strong><ReviewIcon name="spark"/> AI 후기 요약 · 실제 후기 반영</strong>
                     <p>{{ reviewPage.aiSummary }}</p>
                 </div>
+                <p v-else-if="currentCount >= 3 && !loadingReviews" class="example-label">실제 후기 {{ currentCount }}건이 모였어요. 잠시 후 AI 후기 요약이 자동으로 생성돼요.</p>
+                <p v-else-if="currentCount > 0 && !loadingReviews" class="example-label">후기가 3건 이상 모이면 AI 후기 요약이 자동으로 생성돼요. (현재 {{ currentCount }}건)</p>
                 <blockquote v-else-if="currentCount === 0 && exampleFor(route.params.placeId)" class="review-entry">
                     <strong>예시 후기 · 회원 작성 글이 아니에요</strong>
                     <p>{{ exampleFor(route.params.placeId) }}</p>
