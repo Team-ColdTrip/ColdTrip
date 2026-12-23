@@ -60,3 +60,20 @@ test('표시 제목과 주소에서 OSM 중복 세미콜론 표기를 정리한�
     assert.equal(displayPlaceAddress('오사카성;오사카 성, 1, 中央区, 오사카시, 大阪城 540-0002, 일본'), '오사카성, 1, 中央区, 오사카시, 大阪城 540-0002, 일본')
     assert.equal(displayPlaceAddress(''), '')
 })
+
+test('도시 이름을 붙인 검색어도 한국어 제목과 맞춘다', () => {
+    const namba = { title: '난바', lat: 34.6657, lng: 135.501, source: 'GOOGLE_PLACES' }
+    assert.equal(rankPlaces('오사카 난바', 'OSAKA', [namba]).selected, namba)
+    assert.equal(rankPlaces('오사카 난바', 'OSAKA', [{ ...namba, title: '난바역' }]).selected, null)
+})
+
+test('동선 장소 검색은 도시 코드를 함께 넘긴다', async () => {
+    const rows = [{ name: '난바' }]
+    let received
+    await findRoutePlaces(rows, 'OSAKA', [], async (name, signal, add, contentType, center, city) => {
+        received = city
+        add([{ title: '난바', lat: 34.6657, lng: 135.501 }])
+    }, { aborted: false })
+    assert.equal(received, 'OSAKA')
+    assert.equal(rows[0].place.title, '난바')
+})

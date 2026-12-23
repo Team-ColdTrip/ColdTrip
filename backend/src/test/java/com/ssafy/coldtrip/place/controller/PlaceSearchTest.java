@@ -12,6 +12,7 @@ import com.ssafy.coldtrip.place.adapter.PlacePhotoClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.PlaceReference;
+import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.TitlePair;
 import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
 import com.ssafy.coldtrip.place.service.PlaceDetailService;
@@ -257,5 +258,44 @@ class PlaceSearchTest {
         mvc.perform(get("/api/v1/places/autocomplete").param("q", " "))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(tourApi, geoapify, wikipedia);
+    }
+
+    @Test
+    void restoresKoreanTitleWhenGoogleReturnsOnlyEnglishNames() throws Exception {
+        when(google.searchText("난바", null, null)).thenReturn(List.of(
+                new PlaceSearchResult(null, "Namba", "ATTRACTION", 34.6657, 135.5010,
+                        "GOOGLE_PLACES", "Namba, Chuo Ward, Osaka, 542-0076 일본", "namba")));
+        when(wikipedia.findTitles("난바")).thenReturn(Optional.of(new TitlePair("Namba", "난바")));
+
+        mvc.perform(get("/api/v1/places/autocomplete").param("q", "난바"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].title").value("난바"))
+                .andExpect(jsonPath("$.data[0].address").value("난바, Chuo Ward, Osaka, 542-0076 일본"));
+    }
+
+    @Test
+    void restoresKoreanTitleFromLastWordOfCityPrefixedQuery() throws Exception {
+        when(google.searchText("오사카 난바", 34.6937, 135.5023)).thenReturn(List.of(
+                new PlaceSearchResult(null, "Namba", "ATTRACTION", 34.6657, 135.5010,
+                        "GOOGLE_PLACES", "Namba, Chuo Ward, Osaka, 542-0076 일본", "namba")));
+        when(wikipedia.findTitles("오사카 난바")).thenReturn(Optional.empty());
+        when(wikipedia.findTitles("난바")).thenReturn(Optional.of(new TitlePair("Namba", "난바")));
+
+        mvc.perform(get("/api/v1/places/autocomplete").param("q", "오사카 난바")
+                        .param("lat", "34.6937").param("lng", "135.5023"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].title").value("난바"));
+    }
+
+    @Test
+    void keepsGoogleResultsWhenTheTitleIsAlreadyKorean() throws Exception {
+        when(google.searchText("도톤보리", null, null)).thenReturn(List.of(
+                new PlaceSearchResult(null, "도톤보리", "ATTRACTION", 34.6687, 135.5013,
+                        "GOOGLE_PLACES", "일본 오사카부 오사카시 주오구 도톤보리", "dotonbori")));
+
+        mvc.perform(get("/api/v1/places/autocomplete").param("q", "도톤보리"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].title").value("도톤보리"));
+        verifyNoInteractions(wikipedia);
     }
 }

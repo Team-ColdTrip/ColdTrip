@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -16,11 +17,14 @@ import com.ssafy.coldtrip.place.adapter.PlacePhotoClient;
 import com.ssafy.coldtrip.place.adapter.TourApiPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient;
 import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.PlaceReference;
+import com.ssafy.coldtrip.place.adapter.WikipediaPlaceClient.TitlePair;
 import com.ssafy.coldtrip.place.dto.PlacePhoto;
 import com.ssafy.coldtrip.place.dto.PlaceSearchResult;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.type.TypeReference;
 
 @Service
 public class PlaceSearchService {
@@ -39,26 +43,44 @@ public class PlaceSearchService {
             Map.entry("JEJU", new DomesticRegion(50, "제주")), Map.entry("GANGWON", new DomesticRegion(51, "강원")),
             Map.entry("JEONBUK", new DomesticRegion(52, "전북|전라북도")));
 
+    private static final TypeReference<List<PlaceSearchResult>> RESULT_LIST = new TypeReference<>() { };
+    private static final TypeReference<Map<String, PlacePhoto>> PHOTO_MAP = new TypeReference<>() { };
+
     private final TourApiPlaceClient tourApi;
     private final GeoapifyPlaceClient geoapify;
     private final GooglePlacesClient google;
     private final WikipediaPlaceClient wikipedia;
     private final PlacePhotoClient photos;
+    private final PlaceSearchCache cache;
 
     public PlaceSearchService(TourApiPlaceClient tourApi, GeoapifyPlaceClient geoapify, WikipediaPlaceClient wikipedia,
             PlacePhotoClient photos, GooglePlacesClient google) {
+        this(tourApi, geoapify, wikipedia, photos, google, null);
+    }
+
+    @Autowired
+    public PlaceSearchService(TourApiPlaceClient tourApi, GeoapifyPlaceClient geoapify, WikipediaPlaceClient wikipedia,
+            PlacePhotoClient photos, GooglePlacesClient google, PlaceSearchCache cache) {
         this.tourApi = tourApi;
         this.geoapify = geoapify;
         this.google = google;
         this.wikipedia = wikipedia;
         this.photos = photos;
+        this.cache = cache;
     }
 
     public Map<String, PlacePhoto> photos(List<String> ids) {
         if (ids.isEmpty() || ids.size() > 6 || ids.stream().anyMatch(id -> !GEOAPIFY_ID.matcher(id).matches())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사진을 찾을 장소를 확인해 주세요.");
         }
-        return photos.find(geoapify.placeDetails(new LinkedHashSet<>(ids)));
+        String key = "coldtrip:place:photos:" + String.join(",", ids);
+        Optional<Map<String, PlacePhoto>> cached = readCache(key, PHOTO_MAP);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        Map<String, PlacePhoto> found = photos.find(geoapify.placeDetails(new LinkedHashSet<>(ids)));
+        writeCache(key, found);
+        return found;
     }
 
     public List<PlaceSearchResult> local(String city, Integer contentType, String query) {
@@ -74,6 +96,17 @@ public class PlaceSearchService {
         if (cityCode != null && region == null) {
             return List.of();
         }
+        String key = searchCacheKey("local", cityCode, contentType, searchTerm, null, null);
+        Optional<List<PlaceSearchResult>> cached = readCache(key, RESULT_LIST);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        List<PlaceSearchResult> results = localSearch(region, contentType, searchTerm);
+        writeCache(key, results);
+        return results;
+    }
+
+    private List<PlaceSearchResult> localSearch(DomesticRegion region, Integer contentType, String searchTerm) {
         List<PlaceSearchResult> tourPlaces = tourApi.search(region == null ? null : region.code(), contentType, searchTerm);
         if (searchTerm == null || contentType != null || tourPlaces.stream().anyMatch(titleMatch(searchTerm))) {
             return tourPlaces;
@@ -127,14 +160,76 @@ public class PlaceSearchService {
     public List<PlaceSearchResult> worldwide(String query, Double latitude, Double longitude) {
         String searchTerm = validateQuery(query, 2);
         validateCoordinates(latitude, longitude);
+        String key = searchCacheKey("worldwide", null, null, searchTerm, latitude, longitude);
+        Optional<List<PlaceSearchResult>> cached = readCache(key, RESULT_LIST);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        List<PlaceSearchResult> results = worldwideSearch(searchTerm, latitude, longitude);
+        writeCache(key, results);
+        return results;
+    }
+
+    private List<PlaceSearchResult> worldwideSearch(String searchTerm, Double latitude, Double longitude) {
         List<PlaceSearchResult> googlePlaces = google.searchText(searchTerm, latitude, longitude);
-        if (googlePlaces != null && !googlePlaces.isEmpty()) return googlePlaces;
+        if (googlePlaces != null && !googlePlaces.isEmpty()) {
+            return localizeKoreanTitles(googlePlaces, searchTerm);
+        }
         List<PlaceSearchResult> places = geoapify.search(searchTerm);
-        if (searchTerm.codePoints().anyMatch(character -> Character.UnicodeScript.of(character)
-                == Character.UnicodeScript.HANGUL)) {
+        if (containsHangul(searchTerm)) {
             places = prioritizeKoreanSearch(places, searchTerm);
         }
         return places.stream().map(PlaceSearchService::localizeFukuokaAddress).toList();
+    }
+
+    /** Google Places가 영문 제목만 돌려준 한글 검색어는 위키백과 문서 제목으로 한국어 이름을 되찾는다. */
+    private List<PlaceSearchResult> localizeKoreanTitles(List<PlaceSearchResult> places, String searchTerm) {
+        if (!containsHangul(searchTerm) || places.stream().anyMatch(place -> containsHangul(place.title()))) {
+            return places;
+        }
+        return koreanTitle(searchTerm)
+                .map(pair -> places.stream()
+                        .map(place -> localizeTitle(place, pair.title(), pair.koreanTitle())).toList())
+                .orElse(places);
+    }
+
+    private Optional<TitlePair> koreanTitle(String searchTerm) {
+        // '오사카 난바'처럼 도시 이름이 앞에 붙으면 마지막 낱말을 먼저 찾아 왕복을 줄인다.
+        int space = searchTerm.lastIndexOf(' ');
+        if (space > 0) {
+            Optional<TitlePair> last = wikipedia.findTitles(searchTerm.substring(space + 1).strip());
+            if (last.isPresent()) {
+                return last;
+            }
+        }
+        return wikipedia.findTitles(searchTerm);
+    }
+
+    private static boolean containsHangul(String text) {
+        return text != null && text.codePoints().anyMatch(character ->
+                Character.UnicodeScript.of(character) == Character.UnicodeScript.HANGUL);
+    }
+
+    private <T> Optional<T> readCache(String key, TypeReference<T> type) {
+        return cache == null ? Optional.empty() : cache.get(key, type);
+    }
+
+    private void writeCache(String key, Object value) {
+        if (cache != null) {
+            cache.put(key, value);
+        }
+    }
+
+    private static String searchCacheKey(String scope, String city, Integer contentType, String query,
+            Double latitude, Double longitude) {
+        StringBuilder key = new StringBuilder("coldtrip:place:search:").append(scope).append(':')
+                .append(city == null ? "-" : city).append(':')
+                .append(contentType == null ? "-" : contentType).append(':')
+                .append(compactName(query == null ? "" : query));
+        if (latitude != null && longitude != null) {
+            key.append(':').append(String.format(Locale.ROOT, "%.2f:%.2f", latitude, longitude));
+        }
+        return key.toString();
     }
 
     public List<PlaceSearchResult> nearby(double latitude, double longitude, String category) {
@@ -213,11 +308,14 @@ public class PlaceSearchService {
     }
 
     private static PlaceSearchResult localizeReferenceTitle(PlaceSearchResult place, PlaceReference reference) {
-        String originalTitle = place.title();
-        if (!compactName(reference.title()).equals(compactName(originalTitle))) {
+        return localizeTitle(place, reference.title(), reference.koreanTitle());
+    }
+
+    private static PlaceSearchResult localizeTitle(PlaceSearchResult place, String sourceTitle, String koreanTitle) {
+        if (!compactName(sourceTitle).equals(compactName(place.title()))) {
             return place;
         }
-        return renamePlace(place, reference.koreanTitle());
+        return renamePlace(place, koreanTitle);
     }
 
     private static PlaceSearchResult renamePlace(PlaceSearchResult place, String title) {

@@ -39,7 +39,7 @@ public class TourApiPlaceClient {
     private static RestClient client() {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3)).build());
-        factory.setReadTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofMillis(3000));
         return RestClient.builder().baseUrl("https://apis.data.go.kr/B551011/KorService2")
                 .requestFactory(factory).build();
     }

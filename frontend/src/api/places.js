@@ -3,14 +3,24 @@ import { apiClient } from './client.js'
 const PLACE_SEARCH_TIMEOUT_MS = 15_000
 const PLACE_PHOTO_TIMEOUT_MS = 12_000
 
-export async function searchPlaces(query, signal, onResults, contentType = null, center = null) {
-    const domestic = { params: { q: query, ...(contentType ? { contentType } : {}) }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }
+// 국내 도시는 TourAPI, 해외 도시는 Google Places만 조회한다.
+const DOMESTIC_CITIES = new Set(['BUSAN'])
+
+export async function searchPlaces(query, signal, onResults, contentType = null, center = null, city = null) {
+    const domesticCity = city && DOMESTIC_CITIES.has(city) ? city : null
+    const overseasCity = Boolean(city) && !domesticCity
     const nearby = center && Number.isFinite(center.lat) && Number.isFinite(center.lng) ? { lat: center.lat, lng: center.lng } : {}
-    const overseas = { params: { q: query, ...nearby }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }
-    const results = await Promise.allSettled([
-        ['/places', domestic],
-        ['/places/autocomplete', overseas],
-    ].map(async ([path, config]) => {
+    const requests = []
+    if (!overseasCity) {
+        requests.push(['/places', {
+            params: { q: query, ...(domesticCity ? { city: domesticCity } : {}), ...(contentType ? { contentType } : {}) },
+            signal, timeout: PLACE_SEARCH_TIMEOUT_MS,
+        }])
+    }
+    if (!domesticCity) {
+        requests.push(['/places/autocomplete', { params: { q: query, ...nearby }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }])
+    }
+    const results = await Promise.allSettled(requests.map(async ([path, config]) => {
         const { data } = await apiClient.get(path, config)
         if (!Array.isArray(data?.data)) {
             throw new Error('Invalid place search response')

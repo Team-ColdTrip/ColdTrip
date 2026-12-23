@@ -52,11 +52,15 @@ export function inCity(place, city) {
 export function rankPlaces(name, city, items) {
     if (placeHint(name)) return { selected: null, candidates: [] }
     const query = normalize(name)
+    // '오사카 난바'처럼 도시 이름을 붙여 찾으면 도시 이름을 뗀 이름으로도 맞춘다.
+    const cityName = normalize(cities[city] ?? '')
+    const shortQuery = cityName && query.startsWith(cityName) ? query.slice(cityName.length) : ''
+    const matchesQuery = value => value.includes(query) || (shortQuery.length >= 2 && value.includes(shortQuery))
+    const exactQuery = value => value.split(/[;；]/)
+        .every(part => part === query || (shortQuery.length >= 2 && part === shortQuery))
     const candidates = []
-    const scored = items.filter(item => inCity(item, city) && item.title && normalize(item.title).includes(query))
-        .map(place => ({
-            place, exact: normalize(place.title).split(/[;；]/).every(part => part === query),
-        }))
+    const scored = items.filter(item => inCity(item, city) && item.title && matchesQuery(normalize(item.title)))
+        .map(place => ({ place, exact: exactQuery(normalize(place.title)) }))
         .sort((a, b) => Number(b.exact) - Number(a.exact))
     for (const entry of scored) {
         if (candidates.some(other => normalize(other.place.title) === normalize(entry.place.title)
@@ -80,7 +84,7 @@ export async function findRoutePlaces(rows, city, local, search, signal) {
         if (known.selected) return known
         const items = []
         try {
-            await search(name, signal, results => items.push(...results), null, cityCenter(city))
+            await search(name, signal, results => items.push(...results), null, cityCenter(city), city)
         } catch {
             // 일부 제공자만 응답해도 받은 후보는 유지한다.
         }
@@ -91,7 +95,7 @@ export async function findRoutePlaces(rows, city, local, search, signal) {
         const short = name.slice(prefix.length).trim()
         if (placeHint(short)) return ranked
         try {
-            await search(short, signal, results => items.push(...results), null, cityCenter(city))
+            await search(short, signal, results => items.push(...results), null, cityCenter(city), city)
         } catch {
             // 첫 요청에서 받은 결과도 짧은 이름으로 다시 평가한다.
         }

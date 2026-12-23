@@ -19,6 +19,8 @@ public class WikipediaPlaceClient {
             + "&prop=langlinks|coordinates&lllang=en&colimit=1&coprimary=primary&redirects=1&titles={title}";
     private static final String COORDINATE_QUERY = "https://en.wikipedia.org/w/api.php?action=query&format=json"
             + "&formatversion=2&prop=coordinates&colimit=1&coprimary=primary&redirects=1&titles={title}";
+    private static final String TITLE_QUERY = "/w/api.php?action=query&format=json&formatversion=2"
+            + "&prop=langlinks&lllang=en&colimit=1&redirects=1&titles={title}";
 
     private final RestClient http;
 
@@ -34,7 +36,7 @@ public class WikipediaPlaceClient {
     private static RestClient client() {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(2));
+        factory.setReadTimeout(Duration.ofMillis(1500));
         return RestClient.builder().baseUrl("https://ko.wikipedia.org").requestFactory(factory)
                 .defaultHeader(HttpHeaders.USER_AGENT, "ColdTrip/0.1 (https://github.com/Team-ColdTrip/ColdTrip)")
                 .build();
@@ -58,6 +60,23 @@ public class WikipediaPlaceClient {
         }
     }
 
+    /** 좌표 없이 한국어 문서 제목과 영어 문서 제목만 확인한다. 검색 결과 제목을 한국어로 되돌릴 때 쓴다. */
+    public Optional<TitlePair> findTitles(String title) {
+        if (title.contains("|")) {
+            return Optional.empty();
+        }
+        try {
+            JsonNode page = page(TITLE_QUERY, title);
+            String englishTitle = page.path("langlinks").path(0).path("title").asString("");
+            if (englishTitle.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(new TitlePair(englishTitle, page.path("title").asString(title)));
+        } catch (RestClientException exception) {
+            return Optional.empty();
+        }
+    }
+
     private JsonNode page(String path, String title) {
         JsonNode body = http.get().uri(path, title).retrieve().body(JsonNode.class);
         return body == null ? MissingNode.getInstance()
@@ -76,5 +95,8 @@ public class WikipediaPlaceClient {
     }
 
     public record PlaceReference(String title, String koreanTitle, double latitude, double longitude) {
+    }
+
+    public record TitlePair(String title, String koreanTitle) {
     }
 }

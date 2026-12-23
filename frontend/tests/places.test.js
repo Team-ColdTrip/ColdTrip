@@ -90,3 +90,21 @@ test('주변 장소 검색은 현재 동선 좌표와 장소 유형을 전달한
     assert.equal(get.mock.calls[0].arguments[0], '/places/nearby')
     assert.deepEqual(get.mock.calls[0].arguments[1].params, { lat: 35.68, lng: 139.76, category: 'MEDICAL' })
 })
+
+test('국내 도시 검색은 국내 엔드포인트만 호출한다', async (context) => {
+    const requests = mockProviders(context)
+    const search = searchPlaces('해운대', undefined, () => {}, 12, null, 'BUSAN')
+    assert.deepEqual([...requests.keys()], ['/places'])
+    assert.deepEqual(requests.get('/places').config.params, { q: '해운대', city: 'BUSAN', contentType: 12 })
+    requests.get('/places').resolve({ data: { data: [] } })
+    assert.deepEqual(await search, { incomplete: false })
+})
+
+test('해외 도시 검색은 해외 엔드포인트만 호출한다', async (context) => {
+    const requests = mockProviders(context)
+    const search = searchPlaces('난바', undefined, () => {}, null, { lat: 34.69, lng: 135.5 }, 'OSAKA')
+    assert.deepEqual([...requests.keys()], ['/places/autocomplete'])
+    assert.deepEqual(requests.get('/places/autocomplete').config.params, { q: '난바', lat: 34.69, lng: 135.5 })
+    requests.get('/places/autocomplete').resolve({ data: { data: [] } })
+    assert.deepEqual(await search, { incomplete: false })
+})

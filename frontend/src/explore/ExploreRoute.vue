@@ -68,7 +68,11 @@ const catalog = computed(() => catalogFor(draft.plan.cityCode))
 const term = computed(() => query.value.trim())
 const matches = computed(() => {
     const word = term.value.toLowerCase()
-    const found = [...verifiedPlaces(word, draft.plan.cityCode), ...catalog.value.filter(({ title, address }) => (title + ' ' + address).toLowerCase().includes(word)), ...results.value]
+    // '오사카 난바'처럼 도시 이름을 붙여 찾으면 도시 이름을 뗀 말로도 카탈로그를 본다.
+    const cityLabel = (cities[draft.plan.cityCode] ?? '').toLowerCase()
+    const shortWord = cityLabel && word.startsWith(cityLabel + ' ') ? word.slice(cityLabel.length).trim() : ''
+    const hit = text => text.includes(word) || (shortWord.length >= 2 && text.includes(shortWord))
+    const found = [...verifiedPlaces(word, draft.plan.cityCode), ...catalog.value.filter(({ title, address }) => hit((title + ' ' + address).toLowerCase())), ...results.value]
     const distinct = new Map(found.filter(hasCoordinates).map((place) => [placeKey(place), place]))
     return Array.from(distinct.values())
         .filter((place) => contentType.value === 'all' || Number(place.contentType) === Number(contentType.value))
@@ -167,12 +171,13 @@ async function search() {
         results.value.push(...page)
         if (overseas && page.length) void addPhotos(page)
     }
-    let { incomplete } = await searchPlaces(term.value, controller.signal, collect, selectedContentType, center)
+    const searchCity = outsideCity.value ? null : draft.plan.cityCode
+    let { incomplete } = await searchPlaces(term.value, controller.signal, collect, selectedContentType, center, searchCity)
     const prefix = cities[draft.plan.cityCode] + ' '
     if (pending === controller && !matches.value.length && !outsideCity.value && term.value.startsWith(prefix)) {
         const short = term.value.slice(prefix.length).trim()
         if (short.length >= 2 && !placeHint(short)) {
-            const retry = await searchPlaces(short, controller.signal, collect, selectedContentType, center)
+            const retry = await searchPlaces(short, controller.signal, collect, selectedContentType, center, searchCity)
             incomplete = incomplete || retry.incomplete
         }
     }
