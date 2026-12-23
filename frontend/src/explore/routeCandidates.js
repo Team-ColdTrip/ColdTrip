@@ -55,19 +55,27 @@ export function rankPlaces(name, city, items) {
     // '오사카 난바'처럼 도시 이름을 붙여 찾으면 도시 이름을 뗀 이름으로도 맞춘다.
     const cityName = normalize(cities[city] ?? '')
     const shortQuery = cityName && query.startsWith(cityName) ? query.slice(cityName.length) : ''
-    const matchesQuery = value => value.includes(query) || (shortQuery.length >= 2 && value.includes(shortQuery))
-    const exactQuery = value => value.split(/[;；]/)
-        .every(part => part === query || (shortQuery.length >= 2 && part === shortQuery))
+    const exactQueries = [query, shortQuery].filter(value => value.length >= 2)
+    // '난바역'처럼 역 이름은 '역'을 뗀 제목('난바')도 같은 곳으로 본다.
+    const relaxedQueries = exactQueries.filter(value => value.endsWith('역'))
+        .map(value => value.slice(0, -1)).filter(value => value.length >= 2)
+    const matchesQuery = value => exactQueries.some(q => value.includes(q)) || relaxedQueries.some(q => value.includes(q))
     const candidates = []
     const scored = items.filter(item => inCity(item, city) && item.title && matchesQuery(normalize(item.title)))
-        .map(place => ({ place, exact: exactQuery(normalize(place.title)) }))
-        .sort((a, b) => Number(b.exact) - Number(a.exact))
+        .map(place => {
+            const parts = normalize(place.title).split(/[;；]/)
+            const exact = parts.every(part => exactQueries.includes(part))
+            const relaxed = !exact && parts.every(part => relaxedQueries.includes(part))
+            return { place, exact, relaxed }
+        })
+        .sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.relaxed) - Number(a.relaxed))
     for (const entry of scored) {
         if (candidates.some(other => normalize(other.place.title) === normalize(entry.place.title)
             && distance(other.place, entry.place) < 0.2)) continue
         candidates.push(entry)
     }
-    const matches = candidates.filter(item => item.exact)
+    const exactMatches = candidates.filter(item => item.exact)
+    const matches = exactMatches.length ? exactMatches : candidates.filter(item => item.relaxed)
     const selected = matches.length === 1 && cityCenter(city)
         ? matches[0].place : null
     return { selected, candidates: candidates.slice(0, 4) }

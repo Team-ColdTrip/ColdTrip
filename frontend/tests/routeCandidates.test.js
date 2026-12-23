@@ -77,3 +77,11 @@ test('동선 장소 검색은 도시 코드를 함께 넘긴다', async () => {
     assert.equal(received, 'OSAKA')
     assert.equal(rows[0].place.title, '난바')
 })
+
+test('역 이름 검색은 역을 뗀 제목도 같은 곳으로 보고, 정확 일치가 있으면 그쪽을 고른다', () => {
+    const namba = { title: '난바', lat: 34.6657, lng: 135.501, source: 'GOOGLE_PLACES' }
+    assert.equal(rankPlaces('난바역', 'OSAKA', [namba]).selected, namba)
+    const station = { title: '부산역', lat: 35.115, lng: 129.041 }
+    const city = { title: '부산', lat: 35.1796, lng: 129.0756 }
+    assert.equal(rankPlaces('부산역', 'BUSAN', [station, city]).selected, station)
+})

@@ -187,22 +187,35 @@ public class PlaceSearchService {
         if (!containsHangul(searchTerm) || places.stream().anyMatch(place -> containsHangul(place.title()))) {
             return places;
         }
-        return koreanTitle(searchTerm)
-                .map(pair -> places.stream()
-                        .map(place -> localizeTitle(place, pair.title(), pair.koreanTitle())).toList())
-                .orElse(places);
+        for (String candidate : koreanTitleCandidates(searchTerm)) {
+            Optional<TitlePair> pair = wikipedia.findTitles(candidate);
+            if (pair.isEmpty()) {
+                continue;
+            }
+            List<PlaceSearchResult> localized = places.stream()
+                    .map(place -> localizeTitle(place, pair.get().title(), pair.get().koreanTitle())).toList();
+            if (localized.stream().anyMatch(place -> containsHangul(place.title()))) {
+                return localized;
+            }
+        }
+        return places;
     }
 
-    private Optional<TitlePair> koreanTitle(String searchTerm) {
+    private static List<String> koreanTitleCandidates(String searchTerm) {
+        LinkedHashSet<String> candidates = new LinkedHashSet<>();
         // '오사카 난바'처럼 도시 이름이 앞에 붙으면 마지막 낱말을 먼저 찾아 왕복을 줄인다.
         int space = searchTerm.lastIndexOf(' ');
         if (space > 0) {
-            Optional<TitlePair> last = wikipedia.findTitles(searchTerm.substring(space + 1).strip());
-            if (last.isPresent()) {
-                return last;
+            candidates.add(searchTerm.substring(space + 1).strip());
+        }
+        candidates.add(searchTerm);
+        // '난바역'의 위키백과 영어 제목은 'Namba Station'이라 결과 제목 'Namba'와 다르다. '역'을 뗀 이름도 찾는다.
+        for (String candidate : List.copyOf(candidates)) {
+            if (candidate.length() >= 2 && candidate.endsWith("역")) {
+                candidates.add(candidate.substring(0, candidate.length() - 1).strip());
             }
         }
-        return wikipedia.findTitles(searchTerm);
+        return List.copyOf(candidates);
     }
 
     private static boolean containsHangul(String text) {

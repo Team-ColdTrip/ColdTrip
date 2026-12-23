@@ -298,4 +298,17 @@ class PlaceSearchTest {
                 .andExpect(jsonPath("$.data[0].title").value("도톤보리"));
         verifyNoInteractions(wikipedia);
     }
+
+    @Test
+    void restoresKoreanTitleForStationQueryWithoutSuffix() throws Exception {
+        when(google.searchText("난바역", null, null)).thenReturn(List.of(
+                new PlaceSearchResult(null, "Namba", "ATTRACTION", 34.6657, 135.5010,
+                        "GOOGLE_PLACES", "Namba, Chuo Ward, Osaka, 542-0076 일본", "namba")));
+        when(wikipedia.findTitles("난바역")).thenReturn(Optional.of(new TitlePair("Namba Station", "난바역")));
+        when(wikipedia.findTitles("난바")).thenReturn(Optional.of(new TitlePair("Namba", "난바")));
+
+        mvc.perform(get("/api/v1/places/autocomplete").param("q", "난바역"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].title").value("난바"));
+    }
 }
