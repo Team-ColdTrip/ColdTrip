@@ -13,6 +13,7 @@ import com.ssafy.coldtrip.news.client.NewsFeedClient;
 import com.ssafy.coldtrip.news.client.NewsFeedItem;
 import com.ssafy.coldtrip.news.client.NewsFeedSource;
 import com.ssafy.coldtrip.news.mapper.NewsMapper;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -26,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class NewsMySqlIntegrationTest {
     private static final LocalDateTime PUBLISHED = LocalDateTime.of(2026, 12, 18, 8, 0);
     private static final String BUSAN_ID_QUERY = "https://www.gov.uk/verify-news?id=42";
+    private static final String TEST_URL_PREFIX = "https://www.gov.uk/verify-";
 
     @Autowired
     private NewsCollector collector;
@@ -35,10 +37,13 @@ class NewsMySqlIntegrationTest {
     private JdbcTemplate jdbc;
     @MockitoBean
     private NewsFeedClient client;
+    @MockitoBean
+    private StoredNewsIndexStartup startup;
 
     @BeforeEach
-    void clearNewsOnly() {
-        jdbc.update("DELETE FROM travel_news");
+    @AfterEach
+    void clearSyntheticNews() {
+        jdbc.update("DELETE FROM travel_news WHERE url LIKE ?", TEST_URL_PREFIX + "%");
     }
 
     @Test
