@@ -211,21 +211,20 @@
 .travel-result-head strong { display: block; font-size: var(--fs-control); }
 .travel-result-head small { display: block; padding-top: 3px; color: var(--travel-muted); font-size: var(--fs-caption); line-height: 1.45; }
 .travel-review-badge {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    margin: 5px 0 0;
-    padding: 4px 8px;
-    border-radius: 7px;
+    margin: 6px 0 0;
+    padding: 7px 9px;
+    border: 1px solid #CCFBF1;
+    border-radius: 8px;
     background: #F0FDFA;
     color: #0F766E;
     font-size: var(--fs-caption);
-    font-weight: var(--fw-semibold);
-    line-height: 1.45;
+    line-height: 1.5;
     word-break: keep-all;
+    overflow-wrap: anywhere;
 }
-.travel-review-badge.warning { background: #FFFBEB; color: #92400E; }
+.travel-review-badge-meta { display: block; font-weight: var(--fw-bold); }
+.travel-review-badge-summary { display: block; margin-top: 2px; font-weight: var(--fw-medium); }
+.travel-review-badge.warning { border-color: #FDE68A; background: #FFFBEB; color: #92400E; }
 .travel-kind { flex: none; padding: 3px 6px; border-radius: 5px; background: #F1F5F9; color: #475569; font-size: var(--fs-caption); font-weight: var(--fw-semibold); }
 .travel-result-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: 10px; }
 .travel-place-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }

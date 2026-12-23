@@ -59,7 +59,7 @@ public class ReviewSummaryBatch {
                 narrator.narrate(context).filter(result -> result.evidenceKeys() != null
                         && result.evidenceKeys().contains("REVIEWS"))
                         .map(result -> result.summary()).map(String::strip)
-                        .filter(text -> !text.isBlank() && text.length() <= 300
+                        .filter(text -> !text.isBlank()
                                 && text.codePoints().noneMatch(Character::isDigit) && !text.contains("@"))
                         .ifPresent(text -> mapper.saveSummary(row.spotId(), row.revision(), text));
             } catch (RuntimeException failure) {
