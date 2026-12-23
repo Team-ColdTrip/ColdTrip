@@ -54,7 +54,7 @@ public class SpringAiRouteCoachNarrator implements RouteCoachNarrator {
         }
         return Map.of(
                 "verdict", response.verdict(),
-                "airportRisk", response.airportRisk(),
+                "airportRisk", response.airportRisk() == null ? "NOT_APPLICABLE" : response.airportRisk().name(),
                 "freezeRisk", response.freezeRisk(),
                 "heatRisk", response.heatRisk(),
                 "customsCompliant", response.customsCompliant(),

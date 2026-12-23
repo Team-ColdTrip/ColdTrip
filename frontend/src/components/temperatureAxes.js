@@ -82,7 +82,7 @@ export function formatDuration(minutes) {
     return remainingMinutes === 0 ? hours + '시간' : hours + '시간 ' + remainingMinutes + '분'
 }
 
-// 가로축: 경과 시간 범위에 맞는 간격과 표시 문자열을 계산한다.
+// 가로축: 실제 경과 시간 범위에 맞춰 끝이 잘리지 않게 표시한다.
 export function buildTimeAxis(seriesCollection) {
     const elapsedTimes = seriesCollection.flatMap((series) => series.map((sample) => sample.elapsedMinutes))
     const minimum = Math.min(...elapsedTimes)
@@ -90,25 +90,40 @@ export function buildTimeAxis(seriesCollection) {
     const rawSpan = maximum - minimum
     let axisMinimum
     let axisMaximum
-    let step
+    const ticks = []
 
     if (rawSpan < 1) {
-        step = 15
+        const step = 15
         axisMinimum = Math.max(0, Math.floor((minimum - step) / step) * step)
         axisMaximum = Math.ceil((maximum + step) / step) * step
-    } else {
-        step = DURATION_STEPS.find((candidate) => rawSpan / candidate <= 5) ?? niceStep(rawSpan / 5)
-        axisMinimum = Math.max(0, Math.floor(minimum / step + 1e-9) * step)
-        axisMaximum = Math.ceil(maximum / step - 1e-9) * step
+        for (let index = 0; index < 30; index += 1) {
+            const value = normalizeZero(axisMinimum + index * step, 10)
+            if (value > axisMaximum + step * 1e-7) break
+            ticks.push({ value, label: formatDuration(value) })
+        }
+        return { minimum: axisMinimum, maximum: axisMaximum, ticks }
     }
-    if (axisMaximum <= axisMinimum) axisMaximum = axisMinimum + step
 
-    const ticks = []
-    for (let index = 0; index < 30; index += 1) {
-        const value = normalizeZero(axisMinimum + index * step, 10)
-        if (value > axisMaximum + step * 1e-7) break
-        ticks.push({ value, label: formatDuration(value) })
+    axisMinimum = Math.max(0, minimum)
+    axisMaximum = maximum
+    if (axisMaximum <= axisMinimum) axisMaximum = axisMinimum + 1
+
+    const span = axisMaximum - axisMinimum
+    const rawStep = span / 4
+    const step = span <= 12
+        ? Math.max(1, Math.round(rawStep))
+        : (DURATION_STEPS.find((candidate) => span / candidate <= 5) ?? niceStep(rawStep))
+
+    ticks.push({ value: axisMinimum, label: formatDuration(axisMinimum) })
+    const firstMultiple = Math.floor(axisMinimum / step + 1) * step
+    for (let value = firstMultiple; value < axisMaximum; value += step) {
+        const rounded = normalizeZero(value, 10)
+        // 끝 눈금과 너무 가까우면 라벨 겹침을 막기 위해 생략한다.
+        if (rounded - axisMinimum < step * 0.35 || axisMaximum - rounded < step * 0.35) continue
+        ticks.push({ value: rounded, label: formatDuration(rounded) })
+        if (ticks.length >= 28) break
     }
+    ticks.push({ value: axisMaximum, label: formatDuration(axisMaximum) })
     return { minimum: axisMinimum, maximum: axisMaximum, ticks }
 }
 

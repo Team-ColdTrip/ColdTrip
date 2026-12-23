@@ -26,7 +26,7 @@ const { question, briefing, busy, error, ask, apply, cancel } = useRouteCoach({
 })
 
 const recommended = computed(() => briefing.value?.candidates?.[0] ?? null)
-const cityLabels = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카' }
+const cityLabels = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리' }
 const cityLabel = computed(() => cityLabels[props.city] ?? props.city)
 const planBadge = computed(() => {
     if (briefing.value?.inputType === 'PLAN' || props.savedPlan) {
@@ -40,9 +40,6 @@ function temperature(report) {
     return Number.isFinite(report?.minTempC) && Number.isFinite(report?.maxTempC)
         ? report.minTempC.toFixed(1) + ' ~ ' + report.maxTempC.toFixed(1) + '°C'
         : '—'
-}
-function airportMargin(report) {
-    return Number.isFinite(report?.airportMarginMin) ? report.airportMarginMin + '분' : '—'
 }
 </script>
 
@@ -71,7 +68,7 @@ function airportMargin(report) {
             </button>
         </form>
 
-        <p v-if="busy" class="mt-4 text-sm text-teal-800" role="status">후보 장소를 찾고 Java로 다시 계산하고 있어요.</p>
+        <p v-if="busy" class="mt-4 text-sm text-teal-800" role="status">후보 장소를 찾고 다시 계산하고 있어요.</p>
         <p v-if="error" class="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{{ error }}</p>
 
         <article v-if="briefing" class="mt-5 border-y border-slate-200 py-5" aria-live="polite">
@@ -84,18 +81,17 @@ function airportMargin(report) {
             <p class="mt-2 leading-relaxed text-slate-700">{{ briefing.reason }}</p>
             <p v-if="briefing.status !== 'NO_CANDIDATES'" class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
                 계산 범위 안내 · 실내 체류 온도는 아직 계산에 반영하지 않아요. 총 노출 시간이 같으면 온도 곡선이 같을 수 있으며,
-                이동 시간과 공항 여유는 다시 계산합니다.
+                이동 시간과 예상 온도를 다시 계산합니다.
             </p>
 
             <div v-if="recommended" class="mt-4 overflow-x-auto">
                 <table class="w-full min-w-[32rem] text-left text-sm tabular-nums">
                     <thead class="text-slate-500">
-                        <tr><th class="py-2">Java 재평가</th><th>기존 동선</th><th>실내 대안</th></tr>
+                        <tr><th class="py-2">비교 항목</th><th>기존 동선</th><th>실내 대안</th></tr>
                     </thead>
                     <tbody>
                         <tr class="border-t border-slate-200"><th class="py-2 font-semibold">종합 판정</th><td>{{ verdict(briefing.comparison.before?.verdict) }}</td><td class="font-bold">{{ verdict(briefing.comparison.verdict) }}</td></tr>
                         <tr class="border-t border-slate-200"><th class="py-2 font-semibold">온도 범위</th><td>{{ temperature(briefing.comparison.before) }}</td><td class="font-bold">{{ temperature(briefing.comparison) }}</td></tr>
-                        <tr class="border-t border-slate-200"><th class="py-2 font-semibold">공항 여유</th><td>{{ airportMargin(briefing.comparison.before) }}</td><td class="font-bold">{{ airportMargin(briefing.comparison) }}</td></tr>
                     </tbody>
                 </table>
             </div>

@@ -33,6 +33,7 @@ export const useExplorePlan = defineStore('explore-plan', {
             pickupId: null,
             carriedMinutes: 0,
             ...initialSchedule(localDate(), '08:00'),
+            includeFlight: false,
             flightToHomeMinutes: 60,
             packMinutes: 240,
             packC: 0,

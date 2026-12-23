@@ -43,7 +43,7 @@ class ReviewControllerTest {
     @Test
     void placesArePublicAndIncludeSharedReviewSummary() throws Exception {
         when(mapper.placeSummaries()).thenReturn(List.of(new ReviewDto.PlaceSummary(
-                "CUSTOM:abc", 12, "도쿄역", "TOKYO", "도쿄 지요다구", "airport", true, 2, "냉방이 좋아요")));
+                "CUSTOM:abc", 12, "도쿄역", "TOKYO", "도쿄 지요다구", "airport", true, 2, "냉방이 좋아요", null)));
         mvc.perform(get(URL + "/places"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].placeId").value("CUSTOM:abc"))

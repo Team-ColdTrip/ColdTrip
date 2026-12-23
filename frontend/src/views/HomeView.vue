@@ -12,7 +12,7 @@ import busanImage from '../assets/cities/busan.jpg'
 import fukuokaImage from '../assets/cities/fukuoka.jpg'
 
 const account = useAuthStore()
-const signedIn = computed(() => Boolean(account.profile))
+const signedIn = computed(() => Boolean(account.profile || account.accessToken))
 
 const CITY_IMAGES = {
     TOKYO: tokyoImage,
@@ -81,7 +81,7 @@ const STEPS = [
                     </h1>
                     <p class="text-[14px] leading-relaxed text-slate-600 sm:text-[16px]">
                         냉장 주사제를 들고 떠나는 여행자를 위한 안전 플래너입니다. 집 냉장고에서 꺼낸 순간부터
-                        공항 보안검색, 현지 이동, 호텔 냉장고, 귀국까지 안전한 온도를 지키는지 바로 알려드려요.
+                        약을 들고 이동하는 동안 예상 온도가 어떻게 변하는지, 어디서 보냉에 주의해야 할지 확인해 보세요.
                     </p>
                     <div class="flex flex-wrap items-center gap-3 pt-1">
                         <RouterLink to="/explore"
@@ -123,7 +123,7 @@ const STEPS = [
                              class="h-[210px] w-full object-cover sm:h-[310px] lg:h-[360px]">
                         <figcaption class="flex flex-col justify-between gap-2.5 border-t border-slate-200 bg-white/95 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3 sm:px-5">
                             <div>
-                                <p class="text-[13px] font-bold text-slate-900">비행기 위탁 수하물 금지 · 기내 핸드캐리 필수</p>
+                                <p class="text-[13px] font-bold text-slate-900">항공편을 이용한다면 항공사 반입 기준을 확인하세요</p>
                                 <p class="text-[12px] text-slate-600">내 보냉 파우치와 여행 일정에 맞는 딱 알맞은 준비물을 찾아드려요</p>
                             </div>
                             <span class="shrink-0 self-start rounded-md bg-[#CCFBF1] px-2.5 py-1 text-[12px] font-bold text-[#0F766E] sm:self-auto">2~8℃ 안전 기준</span>

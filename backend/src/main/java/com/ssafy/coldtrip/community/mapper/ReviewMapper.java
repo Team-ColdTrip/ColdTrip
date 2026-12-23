@@ -7,6 +7,9 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface ReviewMapper {
+    String currentSummary(@Param("spotId") long spotId);
+    List<ReviewDto.Pending> pendingSummaries();
+    void saveSummary(@Param("spotId") long spotId, @Param("revision") String revision, @Param("summary") String summary);
     Long spotId(@Param("placeId") String placeId);
     List<ReviewDto.ReviewRow> list(@Param("placeId") String placeId);
     long count(@Param("spotId") long spotId);

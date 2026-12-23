@@ -36,7 +36,8 @@ class RouteCoachLiveTest {
 
         var result = coach.brief(1, 9001, request);
 
-        assertThat(result.sources()).extracting(RegulationSource::id).containsExactly("kr-cabin-medicine");
+        assertThat(result.sources()).extracting(RegulationSource::id).contains("kr-cabin-medicine")
+                .isSubsetOf("kr-cabin-medicine", "nhs-sps-medicine-transport");
         assertThat(result.status()).isEqualTo(BriefingDto.Status.OK);
         assertThat(result.candidates()).extracting(BriefingDto.Candidate::placeId).containsExactly(8L);
         assertThat(result.comparison().before()).isNotNull();

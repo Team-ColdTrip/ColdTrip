@@ -80,7 +80,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/notices").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/notices/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/notices/*").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/places/resolve", "/api/auth/signup", "/api/auth/login",
+                        .requestMatchers(HttpMethod.POST, "/api/v1/quick-setup", "/api/v1/places/resolve", "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/social/*/start", "/api/auth/social/exchange").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resource -> resource

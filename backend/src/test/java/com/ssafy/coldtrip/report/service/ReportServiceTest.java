@@ -63,14 +63,15 @@ class ReportServiceTest {
     @Test
     void returnsOkAdviceWithJavaFactsGearActionsAndChecklist() {
         narration.set(new ReportNarration(
-                "부산 일정은 위험 판정이에요. 공항 여유 30분을 확인하고 보냉 장비를 바꿔 보세요.",
-                List.of(SOURCE.id())));
+                "부산 일정은 위험 판정이에요.",
+                List.of(SOURCE.id()), "보냉 장비를 확인하세요."));
 
         var response = service(request -> response(SimulationVerdict.DANGER, 30))
                 .advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
 
         assertThat(response.status()).isEqualTo(ReportDto.Status.OK);
-        assertThat(response.diagnosis()).contains("공항 여유 30분");
+        assertThat(response.diagnosis()).contains("위험 판정");
+        assertThat(response.guide()).contains("보냉 장비");
         assertThat(response.sources()).containsExactly(SOURCE);
         assertThat(response.gear().recommendedId()).isEqualTo("medical");
         assertThat(response.gear().options()).hasSize(4);
@@ -229,17 +230,25 @@ class ReportServiceTest {
     }
 
     @Test
-    void validatesTheSignOfTheAirportMargin() {
+    void rejectsAirportMarginsAndUngroundedGuidance() {
         narration.set(new ReportNarration("공항 여유 20분이에요. 보냉 장비를 확인하세요.", List.of(SOURCE.id())));
         var wrongSign = service(request -> response(SimulationVerdict.DANGER, -20))
                 .advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
         assertThat(wrongSign.status()).isEqualTo(ReportDto.Status.FALLBACK);
-        assertThat(wrongSign.diagnosis()).contains("-20분");
+        assertThat(wrongSign.diagnosis()).doesNotContain("공항 여유", "20분");
 
         narration.set(new ReportNarration("공항 여유 -20분이에요. 보냉 장비를 확인하세요.", List.of(SOURCE.id())));
         var signed = service(request -> response(SimulationVerdict.DANGER, -20))
                 .advice(new ReportDto.Request(request(), "tirzepatide", false, 3, "ice"));
-        assertThat(signed.status()).isEqualTo(ReportDto.Status.OK);
+        assertThat(signed.status()).isEqualTo(ReportDto.Status.FALLBACK);
+
+        for (String guide : List.of("왕복 일정입니다.", "체류 시간이 9999분입니다.")) {
+            narration.set(new ReportNarration("보냉 장비를 확인하세요.", List.of(SOURCE.id()), guide));
+            var result = service(request -> response(SimulationVerdict.DANGER, -20))
+                    .advice(new ReportDto.Request(request(), "other", false, 1, "ice"));
+            assertThat(result.status()).isEqualTo(ReportDto.Status.FALLBACK);
+            assertThat(result.guide()).isNull();
+        }
     }
 
     private ReportDto.Advice adviceFor(List<TemperatureSample> samples, TemperatureConditions conditions) {

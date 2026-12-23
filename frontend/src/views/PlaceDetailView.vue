@@ -2,7 +2,7 @@
 import '../reviews/reviews.css'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { assessment as presetAssessment, places as presetPlaces, types } from '../reviews/catalog.js'
+import { assessment as presetAssessment, places as presetPlaces, exampleFor, types } from '../reviews/catalog.js'
 import ReviewIcon from '../reviews/ReviewIcon.vue'
 import PlaceLocationMap from '../components/PlaceLocationMap.vue'
 import { loadPlaceAssessment, placeDetail } from '../api/places.js'
@@ -35,6 +35,8 @@ let placeSequence = 0
 let loadSequence = 0
 let writeSequence = 0
 
+const cityNames = { BUSAN: '부산', TOKYO: '도쿄', FUKUOKA: '후쿠오카', OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리', ETC: '기타 지역' }
+const displayCity = computed(() => cityNames[place.value?.cityCode] ?? place.value?.cityCode ?? '여행지')
 const preset = computed(() => presetPlaces.find(item => item.id === route.params.placeId))
 const place = computed(() => detail.value ?? preview.value)
 const typeKey = computed(() => {
@@ -221,7 +223,7 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
             <section v-if="place" class="review-detail-hero">
                 <img :src="heroImage" :alt="`${place.title} 장소 사진`" @error="$event.target.src = fallbackImage">
                 <div>
-                    <span class="review-detail-type">{{ place.cityCode || '여행지' }} · {{ typeLabel }}</span>
+                    <span class="review-detail-type">{{ displayCity }} · {{ typeLabel }}</span>
                     <h1>{{ place.title }}</h1>
                     <p><ReviewIcon/> {{ place.address || '주소 정보 없음' }}</p>
                 </div>
@@ -240,8 +242,8 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
                         <strong>{{ assessment?.headline }}</strong>
                         <p>{{ assessment?.summary }}</p>
                     </div>
-                    <p v-if="assessment?.source === 'AI'" class="example-label">AI 설명 · Java 근거 기반</p>
-                    <p v-else class="example-label">규칙 기반 대체 평가</p>
+                    <p v-if="assessment?.source === 'AI'" class="example-label">AI 장소 종합 평가</p>
+                    <p v-else class="example-label">기본 안내 평가</p>
                     <ul v-if="assessment?.evidence?.length" class="review-evidence">
                         <li v-for="item in assessment.evidence" :key="item">{{ item }}</li>
                     </ul>
@@ -252,6 +254,14 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
             </section>
             <section class="review-detail-section" :aria-busy="loadingReviews">
                 <h2>여행자 실제 후기<span v-if="currentCount != null"> ({{ currentCount }}건)</span></h2>
+                <div v-if="reviewPage?.aiSummary" class="review-assessment">
+                    <strong>AI 후기 요약 · 최근 최대 5건</strong>
+                    <p>{{ reviewPage.aiSummary }}</p>
+                </div>
+                <blockquote v-else-if="currentCount === 0 && exampleFor(route.params.placeId)" class="review-entry">
+                    <strong>예시 후기 · 회원 작성 글이 아니에요</strong>
+                    <p>{{ exampleFor(route.params.placeId) }}</p>
+                </blockquote>
                 <div v-if="loadError" class="reviews-notice" role="alert">{{ loadError }} <button :disabled="loadingReviews" @click="loadReviews()">다시 시도</button></div>
                 <p v-if="loadingReviews" role="status">후기를 불러오고 있어요…</p>
                 <article v-for="review in reviews" :key="review.id" class="review-entry">
@@ -297,6 +307,7 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
                 <p v-if="error" class="review-error" role="alert">{{ error }}</p>
                 <p v-if="success" class="review-success" role="status">{{ success }}</p>
                 <form v-if="account.profile" @submit.prevent="create">
+                    <p class="example-label">작성한 후기는 공개되며 외부 AI가 분류·요약해요. 개인정보는 제외해 주세요.</p>
                     <label for="place-review-comment">경험한 내용 한 줄 적기 ({{ account.profile.name }}님)</label>
                     <textarea id="place-review-comment" v-model="content" placeholder="냉장 보관, 보안검색 등 직접 경험한 내용을 남겨 주세요." required maxlength="2000" :disabled="saving"/>
                     <div class="review-form-footer">

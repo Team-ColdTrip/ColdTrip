@@ -19,20 +19,24 @@ const amountFields = [
 </script>
 
 <template>
-    <p class="mt-2 text-sm text-slate-600">날짜와 시간을 선택한 도시의 현지 시각으로 입력해 주세요.</p>
+    <label class="mt-4 flex items-center gap-2 font-semibold">
+        <input type="checkbox" :checked="plan.includeFlight !== false" @change="plan.includeFlight = $event.target.checked">
+        공항 도착 후 비행과 귀가 시간도 포함하기
+    </label>
+    <p class="mt-1 text-sm text-slate-600">{{ plan.includeFlight === false ? '마지막 장소에 도착하면 계산을 마쳐요.' : '공항을 도착지로 지정하고 실제 항공편 시각을 확인해 주세요.' }}</p>
     <div class="mt-5 grid gap-4 sm:grid-cols-2">
-        <label v-for="{ key, label } in dateFields" :key="key" class="grid min-w-0 gap-2 text-sm font-semibold text-slate-800">
+        <label v-for="{ key, label } in (plan.includeFlight === false ? dateFields.slice(0, 1) : dateFields)" :key="key" class="grid min-w-0 gap-2 text-sm font-semibold text-slate-800">
             {{ label }}
             <input v-model="plan[key]" type="datetime-local" required
                    class="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 px-2 py-2 font-normal">
         </label>
-        <label v-for="{ key, label, min } in numericFields" :key="key" class="grid min-w-0 gap-2 text-sm font-semibold text-slate-800">
+        <label v-for="{ key, label, min } in (plan.includeFlight === false ? numericFields.slice(1) : numericFields)" :key="key" class="grid min-w-0 gap-2 text-sm font-semibold text-slate-800">
             {{ label }}
             <input v-model.number="plan[key]" type="number" :min="min" :max="maxTripMinutes" step="1" required
                    class="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 font-normal">
         </label>
     </div>
-    <details class="mt-5 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
+    <details v-if="plan.includeFlight !== false" class="mt-5 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
         <summary class="cursor-pointer font-semibold">면세 확인용 구매액 입력</summary>
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
             <label v-for="{ key, label } in amountFields" :key="key" class="grid min-w-0 gap-2">

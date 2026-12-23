@@ -42,15 +42,14 @@ test('저장값이 없거나 잘못되면 기본값 ice를 사용하고, 잘못�
     assert.equal(readCoolerPreference('traveler@coldtrip.kr', null), DEFAULT_COOLER)
 })
 
-test('로그인·내 정보·여행 안전 체크 화면이 기본 보냉 키트 설정을 연결한다', () => {
+test('내 정보·여행 안전 체크 화면이 기본 보냉 키트 설정을 연결하고 인증 폼에서는 노출하지 않는다', () => {
     const authView = read('src/auth/EmailAuthView.vue')
     const accountView = read('src/auth/AccountView.vue')
     const exploreView = read('src/views/ExploreView.vue')
     const planStore = read('src/explore/useExplorePlan.js')
 
-    assert.ok(authView.includes('saveCoolerPreference(credentials.email, cooler.value)'))
-    assert.ok(authView.includes('readCoolerPreference(value)'))
-    assert.ok(authView.includes('기본 보냉 키트'))
+    assert.ok(!authView.includes('기본 보냉 키트'))
+    assert.ok(!authView.includes('saveCoolerPreference'))
     assert.ok(accountView.includes('saveCoolerPreference(account.profile?.email, cooler.value)'))
     assert.ok(accountView.includes('readCoolerPreference(profile.email)'))
     assert.ok(accountView.includes('기본 보냉 키트'))
