@@ -12,6 +12,7 @@ test('로그인 완료는 홈으로 이동하고 여행 진입은 예시 리포�
     const router = read('src/router/index.js')
     const trips = read('src/views/MyTripsView.vue')
     assert.match(auth, /await router\.replace\(\{ name: 'home' \}\)/)
+    assert.match(auth, /account\.setSession\(result\)[\s\S]*?await account\.refresh\(\)\.catch/)
     assert.doesNotMatch(auth, /loginDestination/)
     assert.match(router, /beforeEnter: to =>[\s\S]*?to\.query\.planId[\s\S]*?: \{ name: 'explore' \}/)
     assert.equal((trips.match(/to="\/explore"/g) ?? []).length, 2)

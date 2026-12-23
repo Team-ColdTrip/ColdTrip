@@ -60,6 +60,7 @@ async function loadProviders() {
 
 async function finishLogin(result) {
     account.setSession(result)
+    await account.refresh().catch(() => {})
     if (reportLogin.value) {
         await router.replace({ name: 'explore', query: { resume: 'report' } })
         return
