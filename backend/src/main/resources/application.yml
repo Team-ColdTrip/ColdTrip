@@ -20,7 +20,7 @@ spring:
         speech: none
         transcription: none
   datasource:
-    url: "jdbc:mysql://127.0.0.1:${MYSQL_PORT:3306}/${MYSQL_DATABASE:coldtrip}"
+    url: "jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:coldtrip}"
     username: ${MYSQL_USER:coldtrip}
     password: ${MYSQL_PASSWORD:}
   data:
@@ -76,6 +76,8 @@ management:
         enabled: true
 
 server:
+  port: ${SERVER_PORT:8080}
+  address: ${SERVER_ADDRESS:0.0.0.0}
   servlet:
     session:
       tracking-modes: cookie
