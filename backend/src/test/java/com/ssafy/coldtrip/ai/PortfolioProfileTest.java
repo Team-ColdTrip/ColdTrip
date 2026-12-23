@@ -27,6 +27,12 @@ class PortfolioProfileTest {
         assertThat(context.getBeansOfType(ReviewSummaryBatch.class)).isEmpty();
         assertThat(context.getBeansOfType(CuratedRegulationRetriever.class)).hasSize(1);
         assertThat(context.getBeansOfType(SpringAiNewsSummarizer.class)).hasSize(1);
-        assertThat(context.getEnvironment().getProperty("spring.ai.openai.chat.model")).isEqualTo("openrouter/free");
+        var options = (org.springframework.ai.openai.OpenAiChatOptions)
+                context.getBean(org.springframework.ai.chat.model.ChatModel.class).getDefaultOptions();
+        assertThat(options.getModel()).isEqualTo("qwen/qwen4-35b-a3b");
+        assertThat(options.getExtraBody().get("models")).isEqualTo(java.util.List.of(
+                "qwen/qwen4-35b-a3b", "deepseek/deepseek-v4.1-flash-1214", "mistralai/mistral-nemo", "openrouter/free"));
+        assertThat(options.getExtraBody().get("provider")).isEqualTo(
+                java.util.Map.of("max_price", java.util.Map.of("prompt", 0.03, "completion", 0.15)));
     }
 }
