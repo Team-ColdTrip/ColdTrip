@@ -606,16 +606,40 @@
     .kpi-label { font-size: 14px; font-weight: 700; color: var(--ink); margin-top: 6px; }
     .kpi-note { font-size: 12px; color: var(--ink-subtle); margin-top: 2px; }
 
-    /* Demo Video Placeholder (Slide 6) */
-    .video-placeholder {
-      flex: 1; width: 100%; border: 2px dashed var(--border-strong); border-radius: 16px;
-      background: var(--canvas); display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 16px; text-align: center; padding: 32px;
+    /* Demo Video Player (Slide 6) — real local video on screen, clickable YouTube card in PDF */
+    .video-embed {
+      flex: 1; width: 100%; min-height: 0; border-radius: 16px;
+      background: #0B1929; border: 1.5px solid var(--border-strong);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
     }
+    .video-embed video {
+      width: 100%; height: 100%; object-fit: contain; display: block; background: #0B1929;
+    }
+    .video-pdf-card {
+      display: none; flex: 1; width: 100%; border: 2px solid var(--cobalt-line); border-radius: 16px;
+      background: var(--surface); flex-direction: column; align-items: center;
+      justify-content: center; gap: 16px; text-align: center; padding: 36px;
+      box-shadow: 0 16px 40px rgba(15, 76, 129, 0.08);
+    }
+    .video-pdf-link {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 13px 26px; border-radius: 999px;
+      background: var(--cobalt); color: #FFFFFF !important; text-decoration: none;
+      font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .video-meta-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-shrink: 0; font-size: 13.5px; color: var(--ink-muted); padding: 0 4px;
+    }
+    .video-yt-inline {
+      color: var(--cobalt); font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .video-yt-inline:hover { text-decoration: underline; }
     .video-play-ring {
-      width: 82px; height: 82px; border-radius: 50%; background: var(--surface);
+      width: 82px; height: 82px; border-radius: 50%; background: var(--cobalt-soft);
       border: 1.5px solid var(--cobalt-line); display: flex; align-items: center; justify-content: center;
-      color: var(--cobalt); box-shadow: 0 12px 30px rgba(15, 76, 129, 0.10);
+      color: var(--cobalt); box-shadow: 0 12px 30px rgba(15, 76, 129, 0.12);
     }
 
     /* Tag label (subtle reference tag instead of noisy inline code) */
@@ -691,6 +715,8 @@
       }
       .slide:last-child { page-break-after: auto; break-after: auto; }
       .deck-controls, .progress-bar, .overview-modal, .notes-drawer { display: none !important; }
+      .video-embed { display: none !important; }
+      .video-pdf-card { display: flex !important; }
     }
   </style>
 </head>
@@ -701,7 +727,7 @@
     <div class="deck-frame" id="deckFrame">
 
 <!-- SLIDE 1: 표지 -->
-      <section class="slide slide-cover is-active" data-title="표지" data-notes="안녕하세요. 냉장 의약품 휴대 여행자를 위한 안전 플래너 ColdTrip 발표를 시작하겠습니다. 팀원은 장지형, 심수민이며 시연 영상(4분 47초) 포함 총 9분 안팎으로 핵심만 소개하겠습니다. (약 12초)">
+      <section class="slide slide-cover is-active" data-title="표지" data-notes="안녕하세요. 냉장 의약품 휴대 여행자를 위한 안전 플래너 ColdTrip 발표를 시작하겠습니다. 팀원은 장지형, 심수민이며 시연 영상(4분 05초) 포함 총 8분 18초 안팎으로 핵심만 소개하겠습니다. (약 12초)">
         <div class="cover-left">
           <div class="cover-orbit"></div>
           <div class="cover-brand">
@@ -770,7 +796,7 @@
       </section>
 
       <!-- SLIDE 2: 목차 -->
-      <section class="slide slide-toc" data-title="목차" data-notes="영상에서 다룰 화면·동선 설명은 과감히 덜어내고, 전반부는 배경·역할·구조(1분 45초), 중반부는 오사카 실사용 시연 영상(4분 47초), 후반부는 신뢰 설계·검증 지표·AI 증빙·회고(2분 28초)로 구성했습니다. (약 8초)">
+      <section class="slide slide-toc" data-title="목차" data-notes="영상에서 다룰 화면·동선 설명은 과감히 덜어내고, 전반부는 배경·역할·구조(1분 45초), 중반부는 오사카 실사용 시연 영상(4분 05초), 후반부는 신뢰 설계·검증 지표·AI 증빙·회고(2분 28초)로 구성했습니다. (약 8초)">
         <div class="toc-left">
           <div>
             <div class="toc-eyebrow">CONTENTS</div>
@@ -1152,32 +1178,45 @@
         <div class="slide-footer"><span>ColdTrip 전체 시스템 아키텍처 · 요청 흐름 및 CI/CD 파이프라인</span><span class="slide-page">05 / 12</span></div>
       </section>
 
-      <!-- SLIDE 6: 04 시연 영상 (동영상 미삽입 플레이스홀더) -->
-      <section class="slide canvas-bg" data-title="04 시연 영상 (4:47)" data-notes="마운자로 6펜을 든 오사카 귀국일 여행자의 실제 여정을 4분 47초 시연 영상으로 보여드립니다. 편집 완료된 최종 MP4 파일을 이 영역에 삽입합니다. (영상 4분 47초)">
+      <!-- SLIDE 6: 04 시연 영상 (HTML 실제 영상 재생 / PDF YouTube 링크 대체) -->
+      <section class="slide canvas-bg" data-title="04 시연 영상 (4:05)" data-notes="마운자로 6펜을 든 오사카 귀국일 여행자의 실제 여정을 4분 05초 시연 영상으로 보여드립니다. HTML에서는 바로 재생되며, PDF에서는 YouTube 링크(https://youtu.be/OaVdIk1S0xs)로 열 수 있습니다. (영상 4분 05초)">
         <div class="slide-top">
-          <div class="eyebrow">04 DEMO VIDEO · 4:47</div>
+          <div class="eyebrow">04 DEMO VIDEO · 4:05</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
         </div>
         <div class="slide-header">
           <h2 class="slide-title">시연 영상 — 오사카 귀국일 실사용 여정</h2>
-          <p class="slide-subtitle">김민지(마운자로 6펜 · 2~8℃ 엄격 냉장) 단일 여정 · 편집 완료 후 최종 MP4 삽입 영역</p>
+          <p class="slide-subtitle">김민지(마운자로 6펜 · 2~8℃ 엄격 냉장) 단일 여정 · 직접 설정 스피드런 → AI 대화 → 리포트 · 현장 후기</p>
         </div>
-        <div class="slide-body" style="gap:16px;">
-          <div class="video-placeholder">
+        <div class="slide-body" style="gap:10px;">
+          <div class="video-embed">
+            <video id="demoVideo" controls preload="metadata" playsinline poster="assets/coldtrip-demo-poster.jpg">
+              <source src="assets/coldtrip-demo.mp4" type="video/mp4" />
+              브라우저가 비디오 재생을 지원하지 않습니다. <a href="https://youtu.be/OaVdIk1S0xs">YouTube에서 보기</a>
+            </video>
+          </div>
+          <div class="video-pdf-card">
             <div class="video-play-ring">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             </div>
-            <div style="font-size:24px;font-weight:800;color:var(--ink);letter-spacing:-0.02em;">시연 영상 삽입 영역 (<span class="tnum">4분 47초</span>)</div>
-            <div style="font-size:15px;color:var(--ink-muted);">CapCut 최종 편집본(<span class="ref-tag">coldtrip-demo.mp4</span>)을 이 위치에 연결합니다.</div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink-2);">
-              <span><strong style="color:var(--cobalt);">①</strong> AI 멀티턴 7→9→10/10</span>
+            <div style="font-size:26px;font-weight:800;color:var(--ink);letter-spacing:-0.02em;">ColdTrip 시연 영상 보기 (<span class="tnum">4분 05초</span>)</div>
+            <a class="video-pdf-link" href="https://youtu.be/OaVdIk1S0xs" target="_blank" rel="noopener">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+              https://youtu.be/OaVdIk1S0xs
+            </a>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;font-size:14.5px;font-weight:600;color:var(--ink-2);">
+              <span><strong style="color:var(--cobalt);">①</strong> 직접 설정 5단계 스피드런</span>
               <span style="color:var(--ink-subtle);">→</span>
-              <span><strong style="color:var(--teal);">②</strong> 지도 · 630곳 · Redis 27ms</span>
+              <span><strong style="color:var(--teal);">②</strong> AI 대화 · 위치 확정 → 리포트</span>
               <span style="color:var(--ink-subtle);">→</span>
-              <span><strong style="color:var(--cobalt);">③</strong> 리포트 · 곡선 · Q&amp;A</span>
+              <span><strong style="color:var(--cobalt);">③</strong> 온도 곡선 · 보냉 비교 · Q&amp;A</span>
               <span style="color:var(--ink-subtle);">→</span>
-              <span><strong style="color:var(--ink);">④</strong> 저장 기록 · 공지 · 후기 요약</span>
+              <span><strong style="color:var(--ink);">④</strong> 내 일정 · 현장 후기 자동 판정</span>
             </div>
+          </div>
+          <div class="video-meta-row">
+            <span>① 직접 설정 5단계 → ② AI 대화·리포트·Q&amp;A → ③ 내 일정 · 현장 후기 주의 제보 자동 판정</span>
+            <a class="video-yt-inline" href="https://youtu.be/OaVdIk1S0xs" target="_blank" rel="noopener">YouTube 백업 링크 · https://youtu.be/OaVdIk1S0xs ↗</a>
           </div>
         </div>
         <div class="slide-footer"><span>시연 영상 · 오사카 귀국일 실사용 여정</span><span class="slide-page">06 / 12</span></div>
@@ -1712,6 +1751,8 @@
 
       function go(idx) {
         const next = Math.max(0, Math.min(total - 1, idx));
+        const demoVideo = document.getElementById('demoVideo');
+        if (demoVideo && next !== 5 && !demoVideo.paused) demoVideo.pause();
         slides.forEach((s, i) => {
           s.classList.toggle('is-active', i === next);
           s.classList.toggle('is-prev', i < next);
@@ -1753,7 +1794,7 @@
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'VIDEO') return;
         if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(current + 1); }
         else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); }
         else if (e.key === 'Home') { e.preventDefault(); go(0); }
