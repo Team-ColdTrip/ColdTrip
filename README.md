@@ -45,9 +45,9 @@ Java 21, Node 24, Docker Compose를 준비합니다. 백엔드는 `backend/gradl
 3. 별도 터미널에서 `cd backend` 후 `./gradlew bootRun`을 실행합니다. IDE에서 실행할 경우 작업 디렉터리를 `backend/`로 설정합니다. macOS에서 기본 JDK가 다르면 `export JAVA_HOME="$(/usr/libexec/java_home -v 21)"`로 현재 터미널의 JDK를 설정합니다. Windows에서는 같은 디렉터리에서 `gradlew.bat`를 사용합니다.
 4. 새 터미널에서 `cd frontend` 후 `node --version`이 24.x인지 확인합니다. nvm을 사용한다면 `.nvmrc`를 읽는 `nvm use`를 실행합니다. `npm ci`, `npm run dev`를 실행하고, Vite가 표시한 주소에서 **백엔드 연결 확인**을 눌러 Vue → Vite 프록시 → Spring Boot 응답을 확인합니다.
 
-Vite 개발 서버는 `/api`와 헬스 체크를 로컬 백엔드(기본 포트 8080)로 전달합니다. `/actuator/health/liveness`는 백엔드 프로세스의 응답을, `/actuator/health`는 MySQL·Redis를 포함한 상태를 확인하는 데 사용합니다.
+Vite 개발 서버는 `COLDTRIP_PUBLIC_ORIGIN`의 호스트·포트로 열리고 `/api`와 헬스 체크를 `COLDTRIP_BACKEND_URL`로 전달합니다. 다른 호스트명으로 접속하면 앱을 시작하기 전에 같은 경로를 `COLDTRIP_PUBLIC_ORIGIN`으로 리다이렉트하므로 OAuth 세션 쿠키의 호스트도 항상 하나로 유지됩니다. `/actuator/health/liveness`는 백엔드 프로세스의 응답을, `/actuator/health`는 MySQL·Redis를 포함한 상태를 확인하는 데 사용합니다.
 
-8080을 다른 프로그램이 사용한다면 백엔드는 `./gradlew bootRun --args='--server.port=18080'`, 프론트는 `COLDTRIP_BACKEND_URL=http://127.0.0.1:18080 npm run dev`로 실행하는 식으로 포트를 맞춥니다.
+포트나 호스트를 바꿀 때는 실행 명령에 직접 주소를 적지 않고 `.env`의 `SERVER_PORT`, `COLDTRIP_PUBLIC_ORIGIN`, `COLDTRIP_BACKEND_URL`을 함께 수정합니다. MySQL·Redis 접속 주소는 `MYSQL_HOST`·`REDIS_HOST`, Docker가 로컬에 공개할 인터페이스는 `MYSQL_BIND_ADDRESS`·`REDIS_BIND_ADDRESS`를 따릅니다.
 
 | 영역 | 실행 디렉터리 | 검증 명령 |
 | --- | --- | --- |
@@ -109,17 +109,17 @@ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL
 
 `.env`에 제공자별 키를 설정하고 백엔드를 재시작합니다. 연결할 제공자만 설정해도 됩니다.
 
-| 제공자 | 환경변수 | 개발용 콜백 URI |
+| 제공자 | 환경변수 | 콜백 URI |
 | --- | --- | --- |
-| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `http://localhost:5173/api/auth/social/google/callback` |
-| 카카오 | `KAKAO_CLIENT_ID` (REST API 키), `KAKAO_CLIENT_SECRET` (Client Secret 사용 시) | `http://localhost:5173/api/auth/social/kakao/callback` |
-| 네이버 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | `http://localhost:5173/api/auth/social/naver/callback` |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `${COLDTRIP_PUBLIC_ORIGIN}/api/auth/social/google/callback` |
+| 카카오 | `KAKAO_CLIENT_ID` (REST API 키), `KAKAO_CLIENT_SECRET` (Client Secret 사용 시) | `${COLDTRIP_PUBLIC_ORIGIN}/api/auth/social/kakao/callback` |
+| 네이버 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | `${COLDTRIP_PUBLIC_ORIGIN}/api/auth/social/naver/callback` |
 
 각 제공자 콘솔에서 콜백 URI를 등록합니다. 카카오와 네이버에서 이름 또는 닉네임을 받으려면 앱 설정에서 해당 프로필 항목을 활성화합니다. 프로필 이름을 받지 못하면 기본 이름은 ‘여행자’입니다. [Google 설정](https://developers.google.com/identity/protocols/oauth2/web-server) · [카카오 설정](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite) · [네이버 설정](https://developers.naver.com/docs/login/devguide)
 
 소셜 인증은 동일 브라우저에서 `GET /api/auth/csrf`로 CSRF 토큰을 받고, 그 헤더와 세션 쿠키를 사용해 `POST /api/auth/social/{provider}/start`를 호출하는 순서로 시작합니다. 응답의 `data.authorizationUrl`로 이동하면 제공자가 콜백으로 돌아옵니다. 성공 시 백엔드는 `/login#socialCode=...`로 이동시킵니다. 클라이언트는 프래그먼트를 읽어 주소에서 지우고, 같은 세션의 CSRF 토큰과 함께 `POST /api/auth/social/exchange`에 `{"code":"..."}`를 보냅니다. 교환값은 1분 안에 한 번 사용할 수 있고 이메일 로그인과 같은 JWT 응답이 돌아옵니다. 회원 API의 인증은 Bearer 토큰으로 처리하고, 임시 세션은 소셜 인증 왕복에 사용합니다.
 
-브라우저에서 여는 주소와 `COLDTRIP_PUBLIC_ORIGIN`을 동일하게 맞춥니다. Vite 포트가 바뀌거나 `127.0.0.1`로 접속한다면 콜백 URI도 함께 수정합니다. 배포 시에는 HTTPS 공개 주소를 지정하고 `COLDTRIP_SECURE_COOKIE=true`를 설정합니다. 동일한 공개 주소에서 `/api/**`는 백엔드로 연결하고 `/login`, `/signup`, `/account`는 Vue 라우터가 처리하도록 구성합니다.
+`COLDTRIP_PUBLIC_ORIGIN`을 브라우저의 기준 주소로 삼아 Vite 바인딩, 다른 호스트명의 리다이렉트, OAuth 콜백 URI를 모두 같은 값에서 파생시킵니다. 제공자 콘솔에는 위 표의 URI를 그대로 등록합니다. 배포 시에는 HTTPS 공개 주소를 지정하고 `COLDTRIP_SECURE_COOKIE=true`를 설정합니다. 동일한 공개 주소에서 `/api/**`는 백엔드로 연결하고 `/login`, `/signup`, `/account`는 Vue 라우터가 처리하도록 구성합니다.
 
 ## 👥 팀원 & 역할 분담
 
