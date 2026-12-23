@@ -92,8 +92,12 @@ const questions = {
     cooler: '어떤 보냉 장비를 사용하세요? 장비가 없으면 “보냉 없이”라고 적어 주세요.',
 }
 
+export function questionFor(field) {
+    return questions[field] ?? ''
+}
+
 export function nextQuestion(plan) {
-    return questions[nextField(plan)] ?? ''
+    return questionFor(nextField(plan))
 }
 
 // 매 응답은 변경분이다. 미응답(null)과 명시적인 미개봉(false)을 구별한다.
@@ -112,7 +116,7 @@ export function mergeTurn(previous, patch, answer) {
     if (/직행|경유(?:지)?\s*없|바로\s*가|들를 곳 없/.test(answer)) {
         p.stops = []
         p.routeKnown = true
-    } else if (patch.stops.length) {
+    } else if (patch.stops?.length) {
         p.stops = /추가|더 들/.test(answer) ? [...new Set([...p.stops, ...patch.stops])] : patch.stops
         p.routeKnown = true
     }

@@ -25,6 +25,7 @@ export function saveExploreDraft(snapshot, storage = defaultStorage()) {
             step: 5,
             nextWaypointId: Number.isInteger(snapshot.nextWaypointId) ? snapshot.nextWaypointId : 0,
             automaticPickup: snapshot.automaticPickup ?? null,
+            ...(snapshot.aiImported ? { aiImported: snapshot.aiImported } : {}),
         }))
         return true
     } catch {
@@ -53,6 +54,7 @@ export function restoreExploreDraft(draft, storage = defaultStorage()) {
     draft.plan = saved.plan
     draft.nextWaypointId = Number.isInteger(saved.nextWaypointId) ? saved.nextWaypointId : 0
     draft.automaticPickup = saved.automaticPickup ?? null
+    draft.aiImported = saved.aiImported ?? null
     return true
 }
 

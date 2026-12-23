@@ -326,18 +326,18 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
 </template>
 
 <style scoped>
-.search-scope { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:16px; font-size:14px; color:#0f4c81; }
+.search-scope { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:16px; font-size: var(--fs-control); color:#0f4c81; }
 .search-scope label { display:flex; align-items:center; gap:6px; color:#475569; }
-.place-dialog [role="alert"] { margin-top:12px; color:#92400e; font-size:14px; }
+.place-dialog [role="alert"] { margin-top:12px; color:#92400e; font-size: var(--fs-control); }
 .place-dialog-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(15 23 42 / 45%); }
 .place-dialog { width: min(100%, 680px); max-height: min(88dvh, 780px); overflow: auto; padding: 20px; border-radius: 16px; background: #FFFFFF; color: #0F172A; }
 .place-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.place-dialog-head button, .place-dialog-search button, .place-dialog li button, .place-manual-form > button { padding: 8px 12px; border-radius: 8px; background: #0F4C81; color: #FFFFFF; font-weight: 700; }
+.place-dialog-head button, .place-dialog-search button, .place-dialog li button, .place-manual-form > button { padding: 8px 12px; border-radius: 8px; background: #0F4C81; color: #FFFFFF; font-weight: var(--fw-bold); }
 .place-dialog-head button { background: transparent; color: #0F4C81; }
-.place-dialog-city { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; font-weight: 700; }
+.place-dialog-city { display: grid; gap: 6px; margin-top: 16px; font-size: var(--fs-small); font-weight: var(--fw-bold); }
 .place-dialog-city select, .place-dialog-search select, .place-manual-fields select { padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; }
 .place-dialog-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; border-bottom: 1px solid #E2E8F0; }
-.place-dialog-tabs button { padding: 8px 12px; color: #475569; border-bottom: 2px solid transparent; font-weight: 700; }
+.place-dialog-tabs button { padding: 8px 12px; color: #475569; border-bottom: 2px solid transparent; font-weight: var(--fw-bold); }
 .place-dialog-tabs button.active { color: #0F4C81; border-color: #0F4C81; }
 .place-dialog-search { display: flex; gap: 8px; margin-top: 16px; }
 .place-dialog-search input { min-width: 0; flex: 1; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; }
@@ -345,12 +345,12 @@ onBeforeUnmount(() => { controller?.abort(); destroyMap() })
 .place-dialog ul { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
 .place-dialog li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #E2E8F0; }
 .place-dialog li small { display: block; margin-top: 4px; color: #475569; overflow-wrap: anywhere; }
-.place-search-hint { padding: 14px 4px 4px; color: #475569; font-size: 14px; line-height: 1.5; }
+.place-search-hint { padding: 14px 4px 4px; color: #475569; font-size: var(--fs-control); line-height: 1.5; }
 .place-manual-form { display: grid; gap: 12px; margin-top: 16px; }
-.place-manual-form > p { color: #475569; font-size: 13px; }
+.place-manual-form > p { color: #475569; font-size: var(--fs-small); }
 .place-manual-map { width: 100%; height: 280px; border: 1px solid #CBD5E1; border-radius: 12px; background: #E2E8F0; }
 .place-manual-fields { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
-.place-manual-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.place-manual-form label { display: grid; gap: 6px; font-size: var(--fs-small); font-weight: var(--fw-bold); }
 .place-manual-form input, .place-manual-fields select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; }
 .place-manual-form .place-manual-coordinates { margin: 0; font-variant-numeric: tabular-nums; }
 .place-dialog-head button:disabled, .place-dialog-search button:disabled, .place-manual-form > button:disabled { opacity: .45; cursor: not-allowed; }

@@ -98,8 +98,8 @@ onMounted(async () => {
                                 <label class="sr-only" :for="'trip-title-' + trip.id">일정 이름</label>
                                 <input :id="'trip-title-' + trip.id" v-model="draftTitle" class="w-full rounded-lg border border-teal-700 px-3 py-2 font-semibold focus:outline-none" maxlength="120" required :disabled="busyId === trip.id">
                                 <div class="mt-3 flex gap-2">
-                                    <button class="rounded-lg bg-teal-800 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50" type="submit" :disabled="busyId === trip.id || !draftTitle.trim()">{{ busyId === trip.id ? '저장 중…' : '저장' }}</button>
-                                    <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold" type="button" :disabled="busyId === trip.id" @click="cancelRename">취소</button>
+                                    <button class="trip-card-action trip-card-action--primary" type="submit" :disabled="busyId === trip.id || !draftTitle.trim()">{{ busyId === trip.id ? '저장 중…' : '저장' }}</button>
+                                    <button class="trip-card-action" type="button" :disabled="busyId === trip.id" @click="cancelRename">취소</button>
                                 </div>
                             </form>
                             <template v-else>
@@ -111,9 +111,9 @@ onMounted(async () => {
                                     <span class="mt-1 block text-xs font-semibold" :class="selected?.id === trip.id ? 'text-teal-800' : 'text-slate-400'">{{ selected?.id === trip.id ? '선택된 일정이에요' : '눌러서 저장 결과 보기' }}</span>
                                 </button>
                                 <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                                    <RouterLink class="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">리포트 보기</RouterLink>
-                                    <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold" type="button" :disabled="busyId !== null" @click="startRename(trip)">제목 수정</button>
-                                    <button class="ml-auto rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" :disabled="busyId !== null" @click="confirmRemove(trip)">{{ busyId === trip.id ? '삭제 중…' : '삭제' }}</button>
+                                    <RouterLink class="trip-card-action trip-card-action--primary" :to="{ path: '/simulator', query: { planId: String(trip.id) } }">리포트 보기</RouterLink>
+                                    <button class="trip-card-action" type="button" :disabled="busyId !== null" @click="startRename(trip)">제목 수정</button>
+                                    <button class="ml-auto rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" :disabled="busyId !== null" @click="confirmRemove(trip)">{{ busyId === trip.id ? '삭제 중…' : '삭제' }}</button>
                                 </div>
                             </template>
                         </li>
@@ -169,6 +169,25 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.trip-card-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: 1.3;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.trip-card-action:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.trip-card-action:disabled { opacity: .5; }
+.trip-card-action--primary { border-color: var(--safe); color: var(--safe); }
+.trip-card-action--primary:hover:not(:disabled) { border-color: var(--safe); background: #F0FDFA; color: var(--safe); }
 .trip-primary-action,
 .trip-primary-action:hover {
     color: #FFFFFF;

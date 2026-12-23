@@ -6,7 +6,7 @@ import { apiClient } from '../api/client.js'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 import { cities, hasCoordinates, maxStops } from './plan.js'
 import { catalogFor, coolers, medicines } from './prototypeOptions.js'
-import { parseQuickSetup, nextField, nextQuestion, mergeTurn, describeTrip } from './quickSetup.js'
+import { parseQuickSetup, nextField, questionFor, mergeTurn, describeTrip } from './quickSetup.js'
 import { cityCenter } from './travelCities.js'
 import { useExplorePlan } from './useExplorePlan.js'
 
@@ -34,13 +34,45 @@ const reasons = {
 const examples = ['오사카 난바역에서 오전 11시에 출발해 오사카성까지 직행해요', '후쿠오카 하카타역에서 캐널시티 하카타를 거쳐 오호리 공원으로 가요']
 const equipment = coolers
 const input = ref(null)
+const selectedField = ref('')
+const modeLabels = { BRING_RETURN: '직접 지참', PICKUP_RETURN: '현지 수령' }
+const shortMedicine = item => item.name.replace(/\s*\(.*/, '').replace(/\s*·.*/, '')
+const shortCoolerLabels = { none: '보냉 없이', ice: '일반 아이스팩', medical: '의료용 파우치', tumbler: '보냉 텀블러' }
+const conditionItems = computed(() => {
+    const p = preview.value
+    if (!p) return []
+    const items = [
+        { key: 'city', label: '여행지', value: p.cityLabel, done: Boolean(p.city) },
+        { key: 'origin', label: '출발지', value: p.origin, done: Boolean(p.origin) },
+        { key: 'stops', label: '경유', value: p.routeKnown ? (p.stops.length ? p.stops.join(' → ') : '직행') : '', done: Boolean(p.routeKnown) },
+        { key: 'destination', label: '도착지', value: p.destination, done: Boolean(p.destination) },
+        { key: 'time', label: '출발 시각', value: p.time, done: Boolean(p.time) },
+        { key: 'mode', label: '준비 방식', value: modeLabels[p.mode] ?? '', done: Boolean(p.mode) },
+        { key: 'medicine', label: '약 종류', value: p.medicineLabel, done: Boolean(p.medicine) },
+        { key: 'quantity', label: '수량', value: p.quantity ? p.quantity + '개' : '', done: Boolean(p.quantity) },
+        { key: 'opened', label: '개봉 여부', value: p.opened == null ? '' : p.opened ? '개봉' : '미개봉', done: p.opened != null },
+        { key: 'cooler', label: '보냉 장비', value: p.coolerLabel, done: Boolean(p.cooler) },
+    ]
+    if (p.mode === 'PICKUP_RETURN') {
+        items.splice(6, 0, { key: 'pickup', label: '수령지', value: p.pickup, done: Boolean(p.pickup) })
+    }
+    return items
+})
+const pendingConditions = computed(() => conditionItems.value.filter(item => !item.done))
+const activeField = computed(() => {
+    if (!preview.value) return ''
+    if (selectedField.value && pendingConditions.value.some(item => item.key === selectedField.value)) {
+        return selectedField.value
+    }
+    return nextField(preview.value)
+})
 const pendingEndpoint = computed(() => {
     if (!preview.value) return null
-    const key = nextField(preview.value)
+    const key = activeField.value
     if (key !== 'origin' && key !== 'destination') return null
     return { key, name: '', label: key === 'origin' ? '출발지' : '도착지' }
 })
-const question = computed(() => preview.value ? nextQuestion(preview.value) : '')
+const question = computed(() => preview.value ? questionFor(activeField.value) : '')
 const summary = computed(() => {
     if (!preview.value) return ''
     const plan = { ...preview.value, stops: [] }
@@ -54,26 +86,64 @@ const summary = computed(() => {
     }
     return describeTrip(plan)
 })
+const completedCount = computed(() => conditionItems.value.filter(item => item.done).length)
 const remaining = computed(() => {
-    const p = preview.value
-    if (!p) return ''
-    const gaps = []
-    if (!p.city) gaps.push('어느 도시를 여행할지')
-    if (!p.origin || !p.destination || !p.routeKnown) gaps.push('어떤 길로 이동할지')
-    if (!p.time) gaps.push('언제 출발할지')
-    if (!p.mode) gaps.push('약을 어떻게 준비할지')
-    if (!p.medicine || !p.quantity) gaps.push(!p.medicine && !p.quantity ? '어떤 약을 몇 개 챙길지' : !p.medicine ? '어떤 약을 챙길지' : '몇 개 챙길지')
-    if (p.opened == null) gaps.push('이미 개봉한 약인지')
-    if (!p.cooler) gaps.push('어떻게 보냉할지')
-    if (gaps.length < 2) return ''
-    return '아직 ' + gaps.slice(0, 2).join(', ') + ' 확인이 필요해요.' +
-        (gaps.length > 2 ? ' 나머지는 이어서 여쭤볼게요.' : '')
+    if (!preview.value) return ''
+    if (!pendingConditions.value.length) return '모든 조건을 확인했어요.'
+    return pendingConditions.value.length + '개 조건만 더 확인하면 돼요.'
+})
+const quickOptions = computed(() => {
+    if (!preview.value) return []
+    switch (activeField.value) {
+        case 'city':
+            return Object.entries(cities).map(([code, label]) => ({
+                label, patch: { city: code, cityLabel: label }, answer: label,
+            }))
+        case 'time':
+            return ['08:00', '11:00', '13:00', '16:00'].map(label => ({
+                label, patch: { time: label }, answer: label,
+            }))
+        case 'mode':
+            return [
+                { label: '직접 지참', patch: { mode: 'BRING_RETURN' }, answer: '직접 지참해요' },
+                { label: '현지 수령', patch: { mode: 'PICKUP_RETURN' }, answer: '현지에서 받아요' },
+            ]
+        case 'medicine':
+            return medicines.map(item => {
+                const label = shortMedicine(item)
+                return { label, patch: { medicine: item.id, medicineLabel: label }, answer: item.name }
+            })
+        case 'quantity':
+            return [1, 2, 3, 5].map(quantity => ({
+                label: quantity + '개', patch: { quantity }, answer: quantity + '개',
+            }))
+        case 'opened':
+            return [
+                { label: '미개봉', patch: { opened: false }, answer: '미개봉이에요' },
+                { label: '개봉', patch: { opened: true }, answer: '개봉했어요' },
+            ]
+        case 'cooler':
+            return equipment.map(item => {
+                const label = shortCoolerLabels[item.id] ?? item.name
+                return { label, patch: { cooler: item.id, coolerLabel: item.name }, answer: label }
+            })
+        case 'stops':
+            return [{ label: '직행', patch: { stops: [] }, answer: '직행' }]
+        case 'pickupStop':
+            return [{ label: '출발지에서 받아요', patch: { mode: 'BRING_RETURN' }, answer: '출발지 수령' }]
+        case 'pickup':
+            return (preview.value.stops ?? []).map(name => ({ label: name, pickup: name }))
+        default:
+            return []
+    }
 })
 function reset() {
     preview.value = null
     places.value = []
     sentence.value = ''
     status.value = ''
+    selectedField.value = ''
+    draft.clearAiImported()
 }
 function removePlace(index) {
     const row = places.value[index]
@@ -111,11 +181,44 @@ watch([question, places], ([pending, rows], old, onCleanup) => {
 const replacing = computed(() => preview.value?.city && preview.value.city !== draft.plan.cityCode
     && (draft.plan.origin || draft.plan.destination || draft.plan.waypoints.some(stop => stop.place)))
 
+function applyResult(result, previous) {
+    const old = previous?.city && previous.city !== result.city ? [] : [...places.value]
+    places.value = [
+        { key: 'origin', label: '출발지', name: result.origin },
+        ...result.stops.map(name => ({ key: 'stop', label: '경유지', name })),
+        { key: 'destination', label: '도착지', name: result.destination },
+    ].filter(row => row.name).map(row => {
+        const i = old.findIndex(item => item.key === row.key && item.name === row.name)
+        return i < 0 ? row : old.splice(i, 1)[0]
+    })
+    preview.value = result
+    selectedField.value = ''
+}
+
+function selectCondition(item) {
+    if (busy.value || item.done) return
+    selectedField.value = item.key
+    input.value?.focus()
+}
+
+function quickAnswer(option) {
+    if (busy.value || !preview.value || sentence.value.trim()) return
+    if (option.pickup) {
+        preview.value.pickup = option.pickup
+        selectedField.value = ''
+        return
+    }
+    const previous = preview.value
+    const result = mergeTurn(previous, { stops: [], ...(option.patch ?? {}) }, option.answer ?? option.label)
+    applyResult(result, previous)
+    input.value?.focus()
+}
+
 async function analyze() {
     if (busy.value || !sentence.value.trim()) return
     busy.value = true
     const answer = sentence.value.trim()
-    const field = preview.value ? nextField(preview.value) : ''
+    const field = preview.value ? activeField.value : ''
     const prompt = question.value
     const text = prompt ? '직전 질문: ' + prompt + '\n답변: ' + answer : answer
     controller = new AbortController()
@@ -155,16 +258,7 @@ async function analyze() {
         if (field === 'stops') patch.stops = answer.split(/[,→]/).map(item => item.trim()).filter(item => !placeHint(item))
     }
     const result = mergeTurn(previous, patch, answer)
-    const old = previous?.city && previous.city !== result.city ? [] : [...places.value]
-    places.value = [
-        { key: 'origin', label: '출발지', name: result.origin },
-        ...result.stops.map(name => ({ key: 'stop', label: '경유지', name })),
-        { key: 'destination', label: '도착지', name: result.destination },
-    ].filter(row => row.name).map(row => {
-        const i = old.findIndex(item => item.key === row.key && item.name === row.name)
-        return i < 0 ? row : old.splice(i, 1)[0]
-    })
-    preview.value = result
+    applyResult(result, previous)
     sentence.value = ''
     await nextTick()
     input.value?.focus()
@@ -187,6 +281,7 @@ function choose(place) {
 function apply(partial = false, editRoute = false) {
     if (busy.value || (!partial && (unresolved.value || question.value || sentence.value.trim()))) return
     const result = preview.value
+    if (!result) return
     if (result.city) draft.setCity(result.city)
     if (result.time) draft.setDeparture(draft.plan.departureAt.slice(0, 10), result.time)
     if (result.mode) draft.setMode(result.mode)
@@ -206,29 +301,68 @@ function apply(partial = false, editRoute = false) {
         draft.plan.waypoints = stops
         draft.plan.pickupId = result.mode === 'PICKUP_RETURN' ? stops[result.stops.indexOf(result.pickup)]?.id ?? null : null
     }
+    if (partial) {
+        const fields = conditionItems.value
+            .filter(item => item.done)
+            .map(({ label, value }) => ({ label, value }))
+        draft.saveAiImported({
+            summary: summary.value || describeTrip(result),
+            fields,
+            count: fields.length,
+            savedAt: Date.now(),
+        })
+        emit('reviewing', false)
+        emit('manual')
+        return
+    }
     emit('reviewing', false)
     reset()
-    if (partial) emit('manual')
-    else emit('apply', editRoute ? [5, 'edit'] : [5])
+    emit('apply', editRoute ? [5, 'edit'] : [5])
 }
 </script>
 
 <template>
     <section class="travel-panel travel-quick-form">
 
-        <form @submit.prevent="analyze">
+        <form @submit.prevent="analyze()">
             <div class="travel-quick-head">
                 <strong>{{ preview ? '함께 정리한 여행 계획' : 'AI와 한 번에 설정하기' }}</strong>
                 <div v-if="preview" class="flex flex-wrap items-center gap-3">
                     <button type="button" class="restart" :disabled="busy" @click="reset">처음부터 다시</button>
-                    <button type="button" class="restart" :disabled="busy" @click="apply(true)">확인한 조건으로 직접 설정하기</button>
+                    <button type="button" class="restart save-manual-btn" :disabled="busy" @click="apply(true)">확인한 조건 저장하고 직접 설정</button>
                 </div>
             </div>
-            <div v-if="preview" class="conversation" aria-live="polite">
+            <div v-if="preview" class="ai-plan-board" aria-live="polite">
+                <div class="ai-plan-head">
+                    <div>
+                        <span class="ai-plan-eyebrow">AI가 정리한 조건</span>
+                        <p class="ai-plan-summary">{{ summary }}</p>
+                    </div>
+                    <span class="ai-plan-count">{{ completedCount }} / {{ conditionItems.length }} 확인</span>
+                </div>
                 <p v-if="status" class="travel-caption">{{ status }}</p>
-                <p>{{ summary }} {{ remaining }}</p>
-                <strong v-if="question">{{ question }}</strong>
-                <strong v-else>{{ searching ? '장소 이름으로 위치를 찾고 있어요…' : unresolved ? '위치가 모호한 곳만 아래에서 선택해 주세요.' : '찾은 장소와 주소가 맞으면 한 번에 적용하세요.' }}</strong>
+                <div class="ai-condition-grid" aria-label="여행 조건 확인 현황">
+                    <button v-for="item in conditionItems" :key="item.key" type="button"
+                            class="ai-condition-chip" :class="{ 'is-done': item.done, 'is-active': item.key === activeField && !item.done }"
+                            :aria-pressed="item.key === activeField && !item.done"
+                            :aria-disabled="item.done || busy" @click="selectCondition(item)">
+                        <span aria-hidden="true">{{ item.done ? '✓' : '○' }}</span>
+                        <span>{{ item.label }}</span>
+                        <strong v-if="item.value">{{ item.value }}</strong>
+                    </button>
+                </div>
+                <p class="travel-caption">{{ remaining }}</p>
+                <div v-if="question" class="ai-next-prompt">
+                    <span class="ai-next-label">다음으로 확인할 조건</span>
+                    <strong>{{ question }}</strong>
+                </div>
+                <div v-else class="ai-next-prompt is-ready">
+                    <strong>{{ searching ? '장소 이름으로 위치를 찾고 있어요…' : unresolved ? '위치가 모호한 곳만 아래에서 선택해 주세요.' : '찾은 장소와 주소가 맞으면 한 번에 적용하세요.' }}</strong>
+                </div>
+                <div v-if="quickOptions.length" class="ai-quick-options" role="group" aria-label="빠른 답변">
+                    <button v-for="option in quickOptions" :key="option.label" type="button"
+                            :disabled="busy || !!sentence.trim()" @click="quickAnswer(option)">{{ option.label }}</button>
+                </div>
             </div>
             <div v-if="pendingEndpoint" class="endpoint-shortcuts">
                 <button type="button" @click="pick(pendingEndpoint, false)">{{ pendingEndpoint.label }} 검색</button>
@@ -292,31 +426,79 @@ function apply(partial = false, editRoute = false) {
 
 <style scoped>
 .endpoint-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.endpoint-shortcuts button { padding: 9px 14px; border: 1px solid #b7cde3; color: #0f4c81; border-radius: 9px; font-weight: 700; }
+.endpoint-shortcuts button { padding: 9px 14px; border: 1px solid #b7cde3; color: #0f4c81; border-radius: 9px; font-weight: var(--fw-bold); }
 textarea { flex: 1; min-width: 0; resize: vertical; border: 1px solid #cbd5e1; padding: 12px; border-radius: 10px; background: #f8fafc; }
 .travel-caption { margin-top: 8px; }
 .review { display: grid; gap: 14px; border-top: 1px solid var(--travel-edge); margin-top: 18px; padding-top: 18px; }
-.conversation { margin-top: 14px; border-left: 3px solid #1965be; padding: 2px 16px; line-height: 1.8; overflow-wrap: anywhere; word-break: keep-all; }
-.conversation strong { display: block; margin-top: 8px; color: #094d98; }
-.restart { color: #475569; text-decoration: underline; padding: 8px 0; }
+.restart {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #475569;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.restart:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
+.save-manual-btn { border-color: var(--brand); color: var(--brand); font-weight: var(--fw-bold); }
+.save-manual-btn:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.ai-plan-board { margin-top: 14px; padding: 16px; border: 1px solid #d7e3ef; border-radius: 14px; background: #f8fbff; }
+.ai-plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ai-plan-eyebrow { display: block; margin-bottom: 6px; color: #0f4c81; font-size: var(--fs-caption); font-weight: var(--fw-heavy); }
+.ai-plan-summary { margin: 0; color: #1e293b; font-size: var(--fs-control); line-height: 1.65; overflow-wrap: anywhere; word-break: keep-all; }
+.ai-plan-count { flex: none; padding: 4px 9px; border-radius: 999px; background: #e0efff; color: #0f4c81; font-size: var(--fs-caption); font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; }
+.ai-condition-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ai-condition-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #cbd9e7; border-radius: 999px; background: #ffffff; color: #334155; font-size: var(--fs-caption); line-height: 1.3; }
+.ai-condition-chip strong { color: #0f4c81; font-weight: var(--fw-bold); }
+.ai-condition-chip.is-done { border-color: #b8d8d4; background: #effaf7; color: #0f766e; }
+.ai-condition-chip.is-done strong { color: #0f766e; }
+.ai-condition-chip.is-done:hover { border-color: #b8d8d4; }
+.ai-condition-chip.is-active { border-color: #0f4c81; box-shadow: 0 0 0 2px #0f4c8120; color: #0f4c81; }
+.ai-next-prompt { display: grid; gap: 4px; margin-top: 14px; padding: 12px 14px; border-left: 3px solid #0f4c81; border-radius: 0 10px 10px 0; background: #ffffff; }
+.ai-next-prompt.is-ready { border-left-color: #0f766e; }
+.ai-next-label { color: #64748b; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
+.ai-next-prompt strong { color: #0f2943; font-size: var(--fs-control); line-height: 1.55; overflow-wrap: anywhere; word-break: keep-all; }
+.ai-quick-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ai-quick-options button { padding: 8px 12px; border: 1px solid #b7cde3; border-radius: 9px; background: #ffffff; color: #0f4c81; font-size: var(--fs-small); font-weight: var(--fw-bold); }
+.ai-quick-options button:hover { background: #eff6ff; }
 .travel-examples { margin-top: 10px; }
 textarea:focus-visible { outline: 2px solid #1965be; outline-offset: 2px; }
 .location, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .location { padding: 12px; background: #f5f8fb; border-radius: 12px; gap: 10px; }
 .location.pending { background: #fff8ed; box-shadow: inset 0 0 0 2px #db8c32; }
 .location.pending > span { color: #92400e; }
-.location.pending .candidate { background: white; border: 1px solid #db8c32; padding: 10px; margin-top: 6px; border-radius: 8px; font-weight: 700; }
-.location > span { color: #0f4c81; font-size: 12px; font-weight: 700; }
-.location > button { font-weight: 650; min-height: 40px; }
+.location.pending .candidate { background: white; border: 1px solid #db8c32; padding: 10px; margin-top: 6px; border-radius: 8px; font-weight: var(--fw-bold); }
+.location > span { color: #0f4c81; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
+.location > button { font-weight: var(--fw-semibold); min-height: 40px; }
 @media (max-width: 560px) { .location .place-copy { flex-basis: calc(100% - 58px); } .location { justify-content: flex-end; } }
 .place-copy { flex: 1 1 180px; overflow-wrap: anywhere; }
-.place-copy small { display: block; color: #475569; font-size: 12px; line-height: 1.6; }
-.location .candidate { width: 100%; text-align: left; text-decoration: none; border-top: 1px solid #cbd5e1; }
-.candidate:hover { background: white; }
-.location button { padding-block: 9px; color: #0f4c81; text-decoration: underline; }
+.place-copy small { display: block; color: #475569; font-size: var(--fs-caption); line-height: 1.6; }
+.location .candidate { display: block; width: 100%; margin-top: 6px; text-align: left; text-decoration: none; }
+.candidate:hover { background: var(--brand-soft); }
+.location button {
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--brand);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+.location button:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); }
 .warning { color: #92400e; }
 .draft-input-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.clear-draft-btn { padding: 3px 9px; border: 1px solid #d97706; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 700; }
+.clear-draft-btn { padding: 3px 9px; border: 1px solid #d97706; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
 .clear-draft-btn:hover { background: #fef3c7; }
 .actions { justify-content: flex-end; }
 @media (max-width: 640px) { textarea { flex-basis: 100%; } .travel-input-row { flex-wrap: wrap; } }

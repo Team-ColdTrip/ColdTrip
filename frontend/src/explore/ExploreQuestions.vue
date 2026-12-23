@@ -125,6 +125,22 @@ function selectEndpoint(place) {
         <QuickSetup v-show="!manual" @manual="chooseMode(true)" @reviewing="reviewing = $event; emit('reviewing', $event)" @apply="emit('quick-setup', $event)" />
 
         <div v-if="manual" class="manual-trip">
+            <section v-if="draft.aiImported" class="travel-panel travel-ai-saved" aria-labelledby="ai-saved-title">
+                <div class="travel-ai-saved-head">
+                    <div class="travel-ai-saved-title">
+                        <span class="travel-ai-saved-badge">✓ 저장됨</span>
+                        <strong id="ai-saved-title">AI가 확인한 조건을 불러왔어요</strong>
+                    </div>
+                    <button type="button" class="travel-ai-saved-clear" @click="draft.clearAiImported()">표시 지우기</button>
+                </div>
+                <p>{{ draft.aiImported.summary }}</p>
+                <div v-if="draft.aiImported.fields?.length" class="travel-ai-saved-fields" aria-label="저장된 조건">
+                    <span v-for="field in draft.aiImported.fields" :key="field.label">{{ field.label }} · {{ field.value }}</span>
+                </div>
+                <div class="travel-ai-saved-actions">
+                    <button type="button" @click="chooseMode(false)">AI 대화로 돌아가기</button>
+                </div>
+            </section>
             <section class="travel-panel manual-city">
             <h2>어느 도시의 기온을 기준으로 할까요?</h2>
             <p class="travel-caption">선택한 도시의 현지 시간과 예상 기온으로 계산해요.</p>
@@ -188,7 +204,8 @@ function selectEndpoint(place) {
             </section>
         </div>
     </div>
-    <div v-else-if="step === 3" class="travel-question travel-mode-grid">
+
+    <div v-else-if="step === 2" class="travel-question travel-mode-grid">
         <button v-for="option in modeOptions" :key="option.id" type="button" class="travel-card travel-mode-card"
                 :aria-pressed="draft.plan.mode === option.id" @click="draft.setMode(option.id)">
             <div class="travel-option-media">
@@ -203,7 +220,7 @@ function selectEndpoint(place) {
         </button>
     </div>
 
-    <div v-else-if="step === 4" class="travel-question">
+    <div v-else-if="step === 3" class="travel-question">
         <div class="travel-choice-grid">
             <button v-for="medicine in medicines" :key="medicine.id" type="button" class="travel-card travel-med-card"
                     :aria-pressed="draft.plan.medicine === medicine.id" @click="draft.plan.medicine = medicine.id">
