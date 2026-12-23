@@ -118,6 +118,12 @@ test('동선 화면은 정의되지 않은 이전 분기 변수를 참조하지 
     assert.doesNotMatch(route, /v-if="(?:!)?endpoint"|\{\s*\[endpoint\]/)
 })
 
+test('AI 미리보기의 장소 행과 하단 버튼은 같은 높이로 정렬된다', () => {
+    const quickSetup = read('src/explore/QuickSetup.vue')
+    assert.match(quickSetup, /\.location > button\s*\{[^}]*display:\s*inline-flex[^}]*height:\s*40px[^}]*min-height:\s*40px/s)
+    assert.match(quickSetup, /\.actions > button\s*\{[^}]*display:\s*inline-flex[^}]*min-height:\s*46px/s)
+})
+
 test('로그인 히어로 제목은 흰색이며 리포트 안내 문구는 간결하게 표시한다', () => {
     const css = read('src/auth/auth.css')
     const auth = read('src/auth/EmailAuthView.vue')

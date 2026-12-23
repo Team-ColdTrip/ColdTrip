@@ -477,7 +477,6 @@ textarea:focus-visible { outline: 2px solid #1965be; outline-offset: 2px; }
 .location.pending > span { color: #92400e; }
 .location.pending .candidate { background: white; border: 1px solid #db8c32; padding: 10px; margin-top: 6px; border-radius: 8px; font-weight: var(--fw-bold); }
 .location > span { color: #0f4c81; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
-.location > button { font-weight: var(--fw-semibold); min-height: 40px; }
 @media (max-width: 560px) { .location .place-copy { flex-basis: calc(100% - 58px); } .location { justify-content: flex-end; } }
 .place-copy { flex: 1 1 180px; overflow-wrap: anywhere; }
 .place-copy small { display: block; color: #475569; font-size: var(--fs-caption); line-height: 1.6; }
@@ -495,11 +494,28 @@ textarea:focus-visible { outline: 2px solid #1965be; outline-offset: 2px; }
     text-decoration: none;
     transition: background-color 140ms ease, border-color 140ms ease;
 }
+.location > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+}
 .location button:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); }
 .warning { color: #92400e; }
 .draft-input-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .clear-draft-btn { padding: 3px 9px; border: 1px solid #d97706; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
 .clear-draft-btn:hover { background: #fef3c7; }
 .actions { justify-content: flex-end; }
+.actions > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 16px;
+}
 @media (max-width: 640px) { textarea { flex-basis: 100%; } .travel-input-row { flex-wrap: wrap; } }
 </style>
