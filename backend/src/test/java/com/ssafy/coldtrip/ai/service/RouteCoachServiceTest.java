@@ -64,14 +64,15 @@ class RouteCoachServiceTest {
     }
 
     @Test
-    void truncatesLongModelReasonBelowTwoHundredCharacters() {
+    void keepsLongModelReasonWithoutTruncation() {
         when(places.findIndoorPlaces("BUSAN")).thenReturn(List.of(MUSEUM));
-        answer.set(new RouteCoachNarration(STORED_ID, List.of(CDC.id()), "안".repeat(200)));
+        String reason = "안".repeat(400);
+        answer.set(new RouteCoachNarration(STORED_ID, List.of(CDC.id()), reason));
 
         var response = service(Duration.ofSeconds(1), sources, narrator).brief(2, 9001, request(1, 0));
 
         assertThat(response.status()).isEqualTo(BriefingDto.Status.OK);
-        assertThat(response.reason()).hasSize(199).endsWith("...");
+        assertThat(response.reason()).isEqualTo(reason);
     }
 
     @Test
