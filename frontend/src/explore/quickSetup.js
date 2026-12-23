@@ -3,15 +3,18 @@ import { placeName, placeHint } from './routeCandidates.js'
 /** 문장에서 알아낸 조건만 반환한다. 인식하지 못한 조건은 null로 유지한다. */
 export function parseQuickSetup(input, { cityCatalog, medicineCatalog, coolerCatalog }, ai = {}) {
     const text = String(input ?? '').trim()
-    const routeText = text.replace(/(?:오전|오후)?\s*\d{1,2}(?:시(?:\s*\d{1,2}분|\s*반)?|:\d{2})(?:쯤|경)?에?/g, ' ')
+    // '방콕하다'의 방콕은 장소가 아니다. 같은 문장에 실제 방콕이 있으면 남겨 둔다.
+    const locationText = text.replace(/방콕을?\s*(?:좀\s*)?(?=하(?:다|고|는|려|면|자|기|며|던)|했|해(?:요|서|도|야|\s|$)|(?:할|한|중)(?:\s|$))/g, ' ')
+    const stayHomeOnly = locationText !== text && !locationText.includes('방콕')
+    const routeText = locationText.replace(/(?:오전|오후)?\s*\d{1,2}(?:시(?:\s*\d{1,2}분|\s*반)?|:\d{2})(?:쯤|경)?에?/g, ' ')
     // 모델이 판단을 보류한 필드를 규칙으로 다시 채우면 잘못된 핀이 생긴다.
-    const named = name => placeHint(name) ? null : placeName(name)
+    const named = name => placeHint(name) || (stayHomeOnly && name?.trim() === '방콕') ? null : placeName(name)
     const origin = Object.hasOwn(ai, 'origin') ? named(ai.origin) : named(routeText.match(/(?:^|[\s,])([가-힣A-Za-z]+?)\s*(?:에서\s*)?출발/)?.[1])
     const destination = Object.hasOwn(ai, 'destination') ? named(ai.destination) : named(routeText.match(/(?:^|[\s,])([가-힣A-Za-z]+?)\s*(?:(?:에|까지)\s*)?도착/)?.[1])
     const stops = (Array.isArray(ai.stops) ? ai.stops : Array.from(routeText.matchAll(/([가-힣A-Za-z]+?)\s*(?:경유|경우)(?=\s|$)/g), m => m[1]))
         .map(named).filter(Boolean)
-    const entries = Object.entries(cityCatalog)
-    const candidates = entries.filter(([, name]) => text.includes(name) && name !== origin && !stops.includes(name))
+    const entries = Object.entries(cityCatalog).filter(([code]) => !stayHomeOnly || code !== 'BANGKOK')
+    const candidates = entries.filter(([, name]) => locationText.includes(name) && name !== origin && !stops.includes(name))
     const city = entries.find(([, name]) => destination?.includes(name))
         ?? candidates.find(([code]) => code === ai.city)
         ?? entries.find(([code, name]) => code === ai.city && origin !== name && !stops.includes(name))
@@ -26,7 +29,7 @@ export function parseQuickSetup(input, { cityCatalog, medicineCatalog, coolerCat
     const quantity = Number.isInteger(parsedQuantity) && parsedQuantity >= 1 && parsedQuantity <= 99
         ? parsedQuantity
         : null
-    const mode = ai.mode ?? (/수령|받아오/.test(text) ? 'PICKUP_RETURN'
+    const mode = ai.mode ?? (/수령|받아오|약(?:을)?\s*받으러/.test(text) ? 'PICKUP_RETURN'
         : /지참|챙겨|들고|가져/.test(text) ? 'BRING_RETURN'
         : null)
     const opened = ai.opened ?? (/미개봉|새 약/.test(text) ? false : /개봉|쓰던 약/.test(text) ? true : null)
@@ -100,9 +103,21 @@ export function nextQuestion(plan) {
     return questionFor(nextField(plan))
 }
 
+function requestsCityChange(answer, label) {
+    if (!label || !answer.includes(label)) return false
+    const [before, after] = answer.split(label)
+    return /(?:여행지|여행 도시|목적지)\s*(?:는|은|를|을)?\s*$/.test(before)
+        || /^(?:으?로)?\s*(?:변경|바꿔|바꾸|수정)/.test(after)
+}
+
 // 매 응답은 변경분이다. 미응답(null)과 명시적인 미개봉(false)을 구별한다.
 export function mergeTurn(previous, patch, answer) {
     const p = { ...previous }
+    // 다른 질문에 섞여 나온 도시명만으로 확정된 여행지와 동선을 지우지 않는다.
+    const changingCity = previous?.city && patch.city && previous.city !== patch.city
+    if (changingCity && !requestsCityChange(answer, patch.cityLabel)) {
+        patch = { ...patch, city: null, cityLabel: null }
+    }
     for (const [key, value] of Object.entries(patch)) {
         if (key !== 'stops' && value != null) p[key] = value
     }

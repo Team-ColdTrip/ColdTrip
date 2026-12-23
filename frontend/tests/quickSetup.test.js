@@ -13,6 +13,38 @@ const catalog = {
     ],
 }
 
+const cities = { ...catalog, cityCatalog: { OSAKA: '오사카', BANGKOK: '방콕', PARIS: '파리' } }
+const osaka = {
+    city: 'OSAKA', cityLabel: '오사카', origin: '오사카 난바역', destination: '오사카성',
+    stops: [], routeKnown: true, time: '11:00',
+}
+
+test('준비 방식 답변의 방콕은 오사카 동선을 바꾸지 않고 수령으로 처리한다', () => {
+    const answer = '집에서 방콕좀 하다가 약을 받으러 갈거같은디'
+    for (const ai of [{}, { city: null }, { city: 'BANGKOK', destination: '방콕', stops: ['방콕'] }]) {
+        const patch = parseQuickSetup(answer, cities, ai)
+        const result = mergeTurn(osaka, patch, answer)
+        assert.deepEqual(result, { ...osaka, mode: 'PICKUP_RETURN', receivedAtStart: false, pickup: null })
+        assert.match(nextQuestion(result), /경유지/)
+    }
+})
+
+test('일상 표현과 실제 방콕 여행을 구분하고 명시적 변경만 동선을 초기화한다', () => {
+    assert.equal(parseQuickSetup('집에서 방콕 좀 하다가', cities).city, null)
+    assert.equal(parseQuickSetup('방콕 여행', cities).city, 'BANGKOK')
+    assert.equal(parseQuickSetup('방콕에서 출발', cities).origin, '방콕')
+    const answer = '파리에서 쓰던 약을 챙겨요'
+    const result = mergeTurn(osaka, parseQuickSetup(answer, cities, { city: 'PARIS' }), answer)
+    assert.equal(result.city, 'OSAKA')
+    assert.equal(result.cityLabel, '오사카')
+    assert.equal(result.destination, '오사카성')
+    const change = '방콕으로 변경'
+    const changed = mergeTurn(osaka, parseQuickSetup(change, cities), change)
+    assert.equal(changed.city, 'BANGKOK')
+    assert.equal(changed.destination, null)
+    assert.equal(changed.routeKnown, false)
+})
+
 test('전체 문장은 도시·약·수량·보냉 장비·모드를 모두 인식한다', () => {
     const result = parseQuickSetup('도쿄 가는데 마운자로 2개랑 일반 아이스팩 챙겨요', catalog)
     assert.equal(result.city, 'TOKYO')
