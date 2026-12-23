@@ -5,12 +5,12 @@ import NewsList from '../news/NewsList.vue'
 import { travelCity } from '../explore/travelCities.js'
 import ExploreQuestions from '../explore/ExploreQuestions.vue'
 import ExploreRoute from '../explore/ExploreRoute.vue'
+import ExploreSchedule from '../explore/ExploreSchedule.vue'
 import { useExploreReport } from '../explore/useExploreReport.js'
 import { saveTrip } from '../api/trips.js'
 import { cities, missingCoordinates, simulationRequest, validateCoolingConditions, validateStep } from '../explore/plan.js'
 import { clearExploreDraft, restoreExploreDraft, saveExploreDraft } from '../explore/exploreDraft.js'
 import { useExplorePlan } from '../explore/useExplorePlan.js'
-import { readCoolerPreference } from '../explore/coolerPreference.js'
 import { useAuthStore } from '../stores/auth.js'
 import { writeCurrentReport } from '../simulator/currentReport.js'
 import '../explore/travel-check.css'
@@ -47,6 +47,7 @@ onBeforeUnmount(() => clearTimeout(pulseTimer))
 const calculation = useExploreReport(() => draft.plan)
 const { report, failed, needsLogin } = calculation
 const busy = computed(() => saving.value || calculation.busy.value)
+const showSchedule = ref(false)
 const reportContext = computed(() => ({
     plan: simulationRequest(draft.plan),
     medicine: draft.plan.medicine,
@@ -57,19 +58,10 @@ const reportContext = computed(() => ({
 
 const route = useRoute()
 const router = useRouter()
-const stepOrder = route.query.start === 'destination' && travelCity(route.query.city)
-    ? [2, 1, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6]
-const position = computed(() => stepOrder.indexOf(draft.step))
 const restoredReportDraft = route.query.resume === 'report' && Boolean(auth.accessToken) && restoreExploreDraft(draft)
 if (!restoredReportDraft) clearExploreDraft()
-draft.step = restoredReportDraft ? 6 : stepOrder[0]
+draft.step = restoredReportDraft ? 5 : 1
 const saving = ref(false)
-
-// 로그인 사용자가 설정한 기본 보냉 키트를, 직접 바꾸지 않았고 복원된 초안도 없을 때만 적용한다.
-watch(() => auth.profile?.email, email => {
-    if (!email || restoredReportDraft || draft.coolerTouched) return
-    draft.applyCoolerPreference(readCoolerPreference(email))
-}, { immediate: true })
 
 watch(() => route.query.city, city => {
     const code = travelCity(city)
@@ -110,11 +102,22 @@ const step5Blockers = computed(() => {
 const quickSteps = ref(null)
 const reviewing = ref(false)
 const manualEntry = ref(false)
+// AI가 동선을 확정하면 지도 화면을 거치지 않고 곧바로 리포트를 만든다.
+const reportPending = ref(false)
 
 async function applyQuickSetup(steps) {
     quickSteps.value = steps
+    if (steps[0] === 5 && steps[1] !== 'edit') {
+        reportPending.value = true
+        try {
+            await openStep(5)
+            await calculate()
+        } finally {
+            reportPending.value = false
+        }
+        return
+    }
     await openStep(steps[0])
-    if (draft.step === 5 && steps[1] !== 'edit') await calculate()
 }
 
 function advance() {
@@ -134,7 +137,7 @@ function advance() {
 }
 
 async function openStep(target) {
-    if (target === 6 && draft.step === 5) {
+    if (target === 5 && draft.step === 4) {
         validation.value = validateCoolingConditions(draft.plan)
         if (validation.value) return
     }
@@ -152,6 +155,7 @@ function saveReportDraft() {
         plan: draft.plan,
         nextWaypointId: draft.nextWaypointId,
         automaticPickup: draft.automaticPickup,
+        aiImported: draft.aiImported,
     })
 }
 
@@ -273,13 +277,13 @@ onMounted(async () => {
                             </button>
                         </li>
                     </ol>
-                    <span class="travel-progress-count">{{ position + 1 }} / {{ steps.length }}</span>
+                    <span class="travel-progress-count">{{ draft.step }} / {{ steps.length }}</span>
                 </div>
-                <div class="travel-progress-track" aria-hidden="true"><span :style="{ width: (position + 1) / steps.length * 100 + '%' }"></span></div>
+                <div class="travel-progress-track" aria-hidden="true"><span :style="{ width: draft.step / steps.length * 100 + '%' }"></span></div>
             </div>
         </nav>
 
-        <div v-if="draft.step < 6" class="travel-step-body">
+        <div v-if="draft.step < 5" class="travel-step-body">
             <header class="travel-step-heading">
                 <h1 id="travel-step-heading" tabindex="-1">{{ shownStep.title }}</h1>
                 <p>{{ shownStep.detail }}</p>
@@ -292,25 +296,32 @@ onMounted(async () => {
         </div>
 
         <div v-else class="travel-route-body" :inert="saving">
-            <ExploreRoute ref="routeEditor" :highlight-pickup="highlightPickup" @toggle-schedule="showSchedule = !showSchedule"/>
-            <section v-if="showSchedule" class="travel-route-settings" aria-label="항공편 · 세부 설정">
-                <h2 class="font-semibold">항공편 · 세부 설정</h2>
-                <ExploreSchedule v-model="draft.plan"/>
-                <label v-if="draft.plan.mode === 'BRING_RETURN'" class="travel-carry-label">
-                    동선 출발 전 이미 지참한 시간 (분)
-                    <input v-model.number="draft.plan.carriedMinutes" type="number" min="0" step="1">
-                </label>
+            <section v-if="reportPending" class="travel-report-pending" role="status" aria-live="polite">
+                <span class="travel-report-pending-spinner" aria-hidden="true"></span>
+                <strong>안전 리포트를 만들고 있어요…</strong>
+                <p>확정한 동선으로 구간별 예상 온도를 계산하는 중입니다. 잠시만 기다려 주세요.</p>
             </section>
-            <p v-if="validation && !step5Blockers.length" role="alert" class="travel-alert">{{ validation }}</p>
-            <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+            <template v-else>
+                <ExploreRoute ref="routeEditor" :highlight-pickup="highlightPickup" @toggle-schedule="showSchedule = !showSchedule"/>
+                <section v-if="showSchedule" class="travel-route-settings" aria-label="항공편 · 세부 설정">
+                    <h2 class="font-semibold">항공편 · 세부 설정</h2>
+                    <ExploreSchedule v-model="draft.plan"/>
+                    <label v-if="draft.plan.mode === 'BRING_RETURN'" class="travel-carry-label">
+                        동선 출발 전 이미 지참한 시간 (분)
+                        <input v-model.number="draft.plan.carriedMinutes" type="number" min="0" step="1">
+                    </label>
+                </section>
+                <p v-if="validation && !step5Blockers.length" role="alert" class="travel-alert">{{ validation }}</p>
+                <p v-if="failed" role="alert" class="travel-alert">계산 결과를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+            </template>
         </div>
 
-        <div v-if="draft.step === 5 && step5Blockers.length" ref="blockerBar"
+        <div v-if="draft.step === 5 && !reportPending && step5Blockers.length" ref="blockerBar"
              class="travel-blocker-bar" :class="{ 'is-pulsing': blockerPulse }" role="alert" aria-live="assertive">
             <span>리포트를 열려면 다음 항목이 필요해요:</span>
             <button v-for="item in step5Blockers" :key="item.key" type="button" @click="item.fix">{{ item.label }}</button>
         </div>
-        <p v-else-if="draft.step === 5 && !auth.accessToken" class="travel-login-hint">
+        <p v-else-if="draft.step === 5 && !reportPending && !auth.accessToken" class="travel-login-hint">
             로그인 후 이 일정이 계정에 저장되고 안전 리포트가 바로 열려요.
         </p>
 
@@ -319,8 +330,8 @@ onMounted(async () => {
                 <button type="button" class="travel-secondary" :disabled="draft.step === 1 || busy"
                         @click="openStep(draft.step - 1)">← 이전 질문</button>
                 <button v-if="draft.step < 5" type="button" class="travel-primary" :disabled="reviewing" @click="advance">다음으로 →</button>
-                <button v-else type="button" class="travel-primary travel-report-button" :disabled="busy" @click="calculate">
-                    {{ saving ? '일정 저장 중…' : busy ? '계산 중…' : '내 맞춤 안전 리포트 보기 →' }}
+                <button v-else type="button" class="travel-primary travel-report-button" :disabled="busy || reportPending" @click="calculate">
+                    {{ saving ? '일정 저장 중…' : busy || reportPending ? '리포트 만드는 중…' : '내 맞춤 안전 리포트 보기 →' }}
                 </button>
             </div>
         </div>
