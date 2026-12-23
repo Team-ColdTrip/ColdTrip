@@ -14,13 +14,18 @@ foreach ($line in Get-Content -LiteralPath $Source -Encoding UTF8) {
 }
 if ($keys.OPENROUTER_API_KEY -notmatch '^sk-or-\S+$') { throw 'Set OPENROUTER_API_KEY first.' }
 Write-Host 'Keys to replace on 100.92.240.60:' ($keys.Keys -join ', ')
-if ((Read-Host 'Type YES to upload and restart ColdTrip backend') -cne 'YES') { return }
+if ($keys.Count -ne $allowed.Count) { throw 'Expected all ten keys. No changes made.' }
+if ((Read-Host 'Type YES to upload and restart ColdTrip backend').Trim() -ine 'YES') {
+    Write-Host 'Cancelled. No changes made.'
+    return
+}
 $remote = @'
 set -eu
 cd ~/coldtrip-prod
 umask 077
 tr -d '\r' > keys.tmp
 grep -q '^OPENROUTER_API_KEY=sk-or-' keys.tmp
+test $(wc -l < keys.tmp) -eq 10
 grep -E '^(MYSQL_DATABASE|MYSQL_USER|MYSQL_PASSWORD|JWT_SECRET)=' app.env > app.tmp
 cat keys.tmp >> app.tmp
 mv app.tmp app.env
