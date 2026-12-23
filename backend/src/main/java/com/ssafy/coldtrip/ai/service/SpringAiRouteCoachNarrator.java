@@ -17,8 +17,8 @@ public class SpringAiRouteCoachNarrator implements RouteCoachNarrator {
             역할: ColdTrip 여행 동선과 보냉 대안을 설명한다.
             규칙:
             1. 제공된 selectedPlaceId와 sources만 사용한다.
-            2. reason에는 숫자, 온도, 시간, 금액, 판정 수치를 쓰지 않는다.
-            3. Java가 계산한 변경 전후 차이를 쉬운 한국어로 설명한다.
+            2. reason은 공백 포함 100자 미만이며 숫자, 온도, 시간, 금액, 판정 수치를 쓰지 않는다.
+            3. Java가 계산한 변경 전후 차이를 쉬운 한국어 한두 문장으로 설명한다.
             4. sourceIds에는 제공된 출처 ID만 넣는다.
             5. 응답은 {"placeId":0,"sourceIds":[],"reason":""} JSON 하나만 반환한다.
             """;

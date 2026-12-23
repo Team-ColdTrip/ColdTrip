@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 /** 후보 검색, Java 재평가, 규정 검색, AI 설명을 정해진 순서와 시간 안에 조정한다. */
 @Service
 public class RouteCoachService {
+    private static final int MAX_REASON_LENGTH = 200;
     private static final String FALLBACK_REASON =
             "AI 설명을 표시할 수 없습니다. 서버가 다시 계산한 변경 전후 결과를 확인해 주세요.";
     private static final String NO_SOURCE_REASON =
@@ -110,19 +111,36 @@ public class RouteCoachService {
 
         try {
             var narration = narrator.explain(new NarrationContext(question, plan, selected, comparison, sources));
-            if (narration.isEmpty() || !valid(narration.get(), selected, sources)) {
+            if (narration.isEmpty()) {
                 return fallback(sources);
             }
-            return new Explanation(true, narration.get().reason(), sources);
+            var normalized = normalized(narration.get());
+            if (!valid(normalized, selected, sources)) {
+                return fallback(sources);
+            }
+            return new Explanation(true, normalized.reason(), sources);
         } catch (RuntimeException exception) {
             return fallback(sources);
         }
     }
 
+    private static RouteCoachNarration normalized(RouteCoachNarration narration) {
+        if (narration == null || narration.reason() == null) {
+            return narration;
+        }
+        String reason = narration.reason().strip();
+        if (reason.codePointCount(0, reason.length()) < MAX_REASON_LENGTH) {
+            return new RouteCoachNarration(narration.placeId(), narration.sourceIds(), reason);
+        }
+        int end = reason.offsetByCodePoints(0, MAX_REASON_LENGTH - 4);
+        String clipped = reason.substring(0, end).stripTrailing() + "...";
+        return new RouteCoachNarration(narration.placeId(), narration.sourceIds(), clipped);
+    }
+
     private static boolean valid(RouteCoachNarration narration, SpotCandidate selected,
             List<RegulationSource> sources) {
-        if (narration.placeId() != selected.placeId() || narration.reason() == null
-                || narration.reason().isBlank() || narration.reason().length() > 300
+        if (narration == null || narration.placeId() != selected.placeId() || narration.reason() == null
+                || narration.reason().isBlank() || narration.reason().length() >= MAX_REASON_LENGTH
                 || narration.reason().codePoints().anyMatch(Character::isDigit)
                 || narration.reason().codePoints().noneMatch(RouteCoachService::isHangul)
                 || narration.sourceIds() == null || narration.sourceIds().isEmpty()) {
