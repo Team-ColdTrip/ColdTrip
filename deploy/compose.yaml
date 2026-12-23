@@ -1,0 +1,72 @@
+name: coldtrip-prod
+x-base: &base
+  restart: unless-stopped
+  logging:
+    driver: local
+services:
+  mysql:
+    <<: *base
+    image: mysql:8.4
+    mem_limit: 1g
+    cpus: 0.65
+    env_file: db.env
+    command: ["--character-set-server=utf8mb4", "--innodb-buffer-pool-size=192M"]
+    volumes:
+      - db:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 30
+  redis:
+    <<: *base
+    image: redis:7.4-alpine
+    mem_limit: 192m
+    cpus: 0.2
+    command: ["redis-server", "--maxmemory", "120mb", "--maxmemory-policy", "allkeys-lru"]
+  backend:
+    <<: *base
+    image: eclipse-temurin:21-jre
+    mem_limit: 1400m
+    cpus: 1.1
+    user: "10001:10001"
+    env_file: app.env
+    environment:
+      MYSQL_HOST: mysql
+      REDIS_HOST: redis
+      COLDTRIP_PUBLIC_ORIGIN: https://coldtrip.medandro.com
+      COLDTRIP_SECURE_COOKIE: "true"
+      COLDTRIP_EXTERNAL_ENABLED: "true"
+      SPRING_PROFILES_ACTIVE: ${COLDTRIP_PROFILES:-portfolio}
+      TZ: Asia/Seoul
+    command: ["java", "-Xmx768m", "-XX:ActiveProcessorCount=2", "-jar", "/app.jar"]
+    volumes: ["./app.jar:/app.jar:ro"]
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_started}
+  frontend:
+    <<: *base
+    image: nginx:stable-alpine
+    mem_limit: 96m
+    cpus: 0.25
+    ports: ["127.0.0.1:18081:80"]
+    volumes:
+      - ./dist:/usr/share/nginx/html:ro
+      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [backend]
+    networks: [default, edge]
+  tunnel:
+    <<: *base
+    profiles: [public]
+    image: cloudflare/cloudflared:latest
+    mem_limit: 160m
+    cpus: 0.25
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command: tunnel --no-autoupdate run
+    depends_on: [frontend]
+    networks: [edge]
+networks:
+  edge: {}
+volumes:
+  db: {}
