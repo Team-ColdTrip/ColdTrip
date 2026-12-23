@@ -101,8 +101,11 @@ class RouteCoachHttpTest {
     @Test
     void briefsTheMembersSavedPlanInsteadOfTheFixture() throws Exception {
         var fixture = application.getBean(com.ssafy.coldtrip.ai.plan.FixtureTripPlanRepository.class);
-        String input = new tools.jackson.databind.ObjectMapper()
-                .writeValueAsString(fixture.findOwned(9001, 1).request());
+        var json = new tools.jackson.databind.ObjectMapper();
+        String input = json.writeValueAsString(java.util.Map.of(
+                "request", fixture.findOwned(9001, 1).request(),
+                "personalization", new com.ssafy.coldtrip.trip.TripDto.Personalization(
+                        "tirzepatide", false, 3, "ice")));
         when(trips.find(1, 7)).thenReturn(new TripSnapshot(
                 7, "내가 저장한 부산 여행", input, "{}", 4, LocalDateTime.of(2026, 12, 21, 10, 0)));
 

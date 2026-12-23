@@ -160,6 +160,7 @@ VALUES
     ('SEED', 'fukuoka-hakata-pickup', 'FUKUOKA', '하카타 샘플 수령지', NULL, 'PICKUP', 'INDOOR', 33.590300, 130.420600),
     ('SEED', 'fukuoka-ohori', 'FUKUOKA', '오호리 공원', 12, 'ATTRACTION', 'OUTDOOR', 33.585900, 130.376300),
     ('SEED', 'fukuoka-canal-city', 'FUKUOKA', '캐널시티 하카타', 38, 'SHOPPING', 'INDOOR', 33.589700, 130.410900),
+    ('SEED', 'fukuoka-teamlab-forest', 'FUKUOKA', 'teamLab Forest Fukuoka', 14, 'CULTURE', 'INDOOR', 33.595475, 130.363707),
     ('SEED', 'tokyo-haneda', 'TOKYO', '도쿄 하네다 공항', NULL, 'AIRPORT', 'INDOOR', 35.549400, 139.779800),
     ('SEED', 'tokyo-ginza-pickup', 'TOKYO', '긴자 샘플 수령지', NULL, 'PICKUP', 'INDOOR', 35.671800, 139.765000),
     ('SEED', 'tokyo-shibuya', 'TOKYO', '시부야 스크램블 교차로', 12, 'ATTRACTION', 'OUTDOOR', 35.659500, 139.700600),

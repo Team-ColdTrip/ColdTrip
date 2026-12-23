@@ -1,6 +1,7 @@
 package com.ssafy.coldtrip.ai.plan;
 
 import com.ssafy.coldtrip.simulation.dto.SimulationRequest;
+import com.ssafy.coldtrip.trip.StoredTripInput;
 import com.ssafy.coldtrip.trip.TripMapper;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
@@ -28,7 +29,7 @@ public class SavedTripPlanRepository implements TripPlanRepository {
     public TripPlanSnapshot findOwned(long planId, long ownerId) {
         var saved = tripMapper.find(ownerId, planId);
         if (saved != null) {
-            SimulationRequest request = json.readValue(saved.inputJson(), SimulationRequest.class);
+            SimulationRequest request = StoredTripInput.read(json, saved.inputJson()).request();
             return new TripPlanSnapshot(saved.id(), ownerId, saved.version(), saved.title(), request,
                     TripPlanSnapshot.InputType.PLAN);
         }
