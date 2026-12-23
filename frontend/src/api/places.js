@@ -3,7 +3,7 @@ import { apiClient } from './client.js'
 const PLACE_SEARCH_TIMEOUT_MS = 15_000
 const PLACE_PHOTO_TIMEOUT_MS = 12_000
 
-// 국내 도시는 TourAPI, 해외 도시는 Google Places만 조회한다.
+// 국내 도시는 TourAPI·Geoapify 보완에 Google Places를 더하고, 해외 도시는 Google Places만 조회한다.
 const DOMESTIC_CITIES = new Set(['BUSAN'])
 
 export async function searchPlaces(query, signal, onResults, contentType = null, center = null, city = null) {
@@ -17,9 +17,7 @@ export async function searchPlaces(query, signal, onResults, contentType = null,
             signal, timeout: PLACE_SEARCH_TIMEOUT_MS,
         }])
     }
-    if (!domesticCity) {
-        requests.push(['/places/autocomplete', { params: { q: query, ...nearby }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }])
-    }
+    requests.push(['/places/autocomplete', { params: { q: query, ...nearby }, signal, timeout: PLACE_SEARCH_TIMEOUT_MS }])
     const results = await Promise.allSettled(requests.map(async ([path, config]) => {
         const { data } = await apiClient.get(path, config)
         if (!Array.isArray(data?.data)) {

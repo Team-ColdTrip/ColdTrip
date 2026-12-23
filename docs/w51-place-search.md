@@ -41,11 +41,24 @@
 
 ## 3. 개선
 
+### 3-0. 국내 검색 흐름 (변경 후)
+
+1. `searchPlaces(..., city='BUSAN')` → `/places?city=BUSAN&q=&contentType=` 와 `/places/autocomplete?q=&lat&lng=` 를 병렬 호출
+2. `PlaceSearchService.local()` → TourAPI `searchKeyword2`(`lDongRegnCd=26`) → 제목 정확 일치가 없으면 Geoapify `searchDomestic`(countrycode:kr) 보완 → `"…역"`이면 `findRailwaysNear`로 역 보정 → 최대 30건
+3. `/places/autocomplete` → Google Places(도시 중심 10km bias) → 결과 제목에 한글이 없으면 위키백과 제목으로 복원
+4. 프론트 `inCity()`(도시 중심 100km)로 한 번 더 거르고, 도시 카탈로그(105곳)와 합쳐 표시
+5. `부산 외 지역도 검색` 토글 → `city=null` → TourAPI 지역 필터 없이 전국 + Geoapify + Google
+
+- 국내에서 `/places/autocomplete`(Google Places)를 빼면 `서면`(서면역·서면시장), `부산 시립미술관` 같은 결과가 사라진다.
+  실측: `/places?city=BUSAN&q=부산 시립미술관` 0건 vs Google 1건, `서면`은 상호만 30건 vs Google `서면시장·서면역·서면지하도상가`.
+  그래서 국내는 두 엔드포인트를 모두 호출한다.
+- `city` 없이 `/places?q=서울역`을 부르면 `GEOAPIFY | 서울역`이 최상단에 온다(역 보정 동작). `city=BUSAN`으로 좁히면 지역 필터로 빠지고, 토글로 전국 검색하면 다시 나온다.
+
 ### 3-1. 검색 범위에 맞는 엔드포인트만 호출 (프론트)
 
 - `searchPlaces(query, signal, onResults, contentType, center, city)`에 `city` 인자를 추가한다.
-  - `BUSAN` → `/places?city=BUSAN`만 호출 (국내)
-  - 그 밖의 도시 코드 → `/places/autocomplete`만 호출 (해외)
+  - `BUSAN`(국내) → `/places?city=BUSAN` + `/places/autocomplete` (둘 다 유지)
+  - 그 밖의 도시 코드(해외) → `/places/autocomplete`만 호출
   - 도시를 모르면 기존처럼 둘 다 호출
 - 호출부가 `cityCode`를 넘기도록 고친다: `ExploreRoute`, `PlaceAddDialog`, `routeCandidates.findRoutePlaces`.
 - `/places`에 `city`가 전달되므로 TourAPI가 `lDongRegnCd`로 지역을 좁힌다(전국 검색 후 클라이언트 필터 제거).
@@ -120,7 +133,7 @@
 
 | 항목 | 개선 전 | 개선 후 |
 | --- | --- | --- |
-| 검색 1회당 프론트 HTTP 요청 수 | 2개 (`/places` + `/places/autocomplete`) | 1개 (도시에 맞는 쪽만) |
+| 검색 1회당 프론트 HTTP 요청 수 | 2개 (`/places` + `/places/autocomplete`) | 해외 1개 · 국내 2개 |
 | "오사카 난바" 체감 대기 | 1.76s (둘 중 느린 쪽) | 0.67s (평균) · 캐시 히트 0.011s |
 | 해외 도시 검색에 딸려 가던 국내 TourAPI 호출 | 1.76s (결과는 버려짐) | 0건 |
 | 부산 검색에 딸려 가던 Google Places 호출 | 0.3s | 0건 |
