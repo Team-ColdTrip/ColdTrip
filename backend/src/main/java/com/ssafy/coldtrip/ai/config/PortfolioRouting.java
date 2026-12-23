@@ -17,8 +17,8 @@ final class PortfolioRouting implements BeanPostProcessor {
         if (bean instanceof OpenAiChatProperties chat
                 && "https://openrouter.ai/api/v1".equals(chat.getBaseUrl())) {
             chat.setExtraBody(Map.of(
-                    "models", List.of(chat.getModel(), "deepseek/deepseek-v4.1-flash-1214",
-                            "mistralai/mistral-nemo", "openrouter/free"),
+                    "models", List.of(chat.getModel(), "qwen/qwen4-35b-a3b",
+                            "deepseek/deepseek-v4.1-flash-1214"),
                     "provider", Map.of("max_price", Map.of("prompt", 0.03, "completion", 0.15))));
         }
         return bean;
