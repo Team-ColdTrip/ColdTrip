@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { deleteTrip, getTrip, listTrips, renameTrip } from '../api/trips.js'
+import { deleteTrip, getTrip, listTrips, renameTrip, updateTrip } from '../api/trips.js'
 
 function messageFor(error, fallback) {
     const status = error?.response?.status
@@ -148,8 +148,40 @@ export function useTrips() {
         else selected.value = null
     }
 
+    async function recheck() {
+        const current = selected.value
+        if (!current?.request || busyId.value !== null) return false
+        busyId.value = current.id
+        error.value = ''
+        notice.value = ''
+        needsRefresh.value = false
+        needsLogin.value = false
+        try {
+            const result = await updateTrip(
+                current.id,
+                current.title,
+                current.request,
+                current.version,
+                current.personalization,
+            )
+            selected.value = result
+            replaceSummary(result)
+            notice.value = result.status === 'CURRENT'
+                ? '최신 조건을 반영해 일정을 업데이트했어요.'
+                : result.status === 'STALE'
+                    ? '최신 조건에서도 차이가 있어요. 저장된 결과를 확인해 주세요.'
+                    : '최신 조건을 확인하지 못했어요. 잠시 후 다시 확인해 주세요.'
+            return true
+        } catch (failure) {
+            showFailure(failure, '최신 조건으로 다시 확인하지 못했어요. 잠시 후 다시 시도해 주세요.')
+            return false
+        } finally {
+            busyId.value = null
+        }
+    }
+
     return {
         trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh, needsLogin,
-        loadTrips, selectTrip, rename, remove, refresh,
+        loadTrips, selectTrip, rename, remove, refresh, recheck,
     }
 }

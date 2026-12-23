@@ -76,11 +76,6 @@ const matches = computed(() => {
 const searched = computed(() => phase.value !== 'idle')
 const suggestions = computed(() => tab.value === 'catalog' ? (searched.value ? matches.value.slice(0, 32) : []) : [])
 const hasCurrentQuery = computed(() => Array.from(term.value).length >= 2)
-const plannedDuration = computed(() => {
-    const { departureAt, flightAt, flightToHomeMinutes } = draft.plan
-    const minutes = Math.round((Date.parse(flightAt + ':00Z') - Date.parse(departureAt + ':00Z')) / 60000) + flightToHomeMinutes
-    return Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes / 60) + '시간 ' + minutes % 60 + '분' : '시간 미입력'
-})
 const addDisabled = computed(() => role.value === 'stop' && targetWaypointId.value === null && draft.plan.waypoints.length >= maxStops)
 const slots = { origin: '출발지', stop: '경유지', destination: '도착지' }
 const actions = { origin: '출발지로 선택', stop: '경유지로 추가', destination: '도착지로 선택' }
@@ -256,8 +251,6 @@ function showPlace(place) {
             <p>지도 핀이나 장소 이름을 눌러 위치를 확인하고, 동선에서 머무는 시간을 조정하세요.</p>
         </div>
         <div class="travel-route-estimate">
-            <span v-if="draft.plan.includeFlight === false">약 휴대 구간 <strong>{{ draft.plan.mode === 'PICKUP_RETURN' ? '수령지 → 도착지' : '도착지까지' }}</strong></span>
-            <span v-else>총 예상 소요 <strong>{{ plannedDuration }}</strong></span>
             <button type="button" class="travel-map-link" @click="emit('toggle-schedule')">항공편 · 세부 설정</button>
         </div>
     </div>

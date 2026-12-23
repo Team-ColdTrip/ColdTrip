@@ -163,9 +163,19 @@ watch(() => [route.query.planId, route.query.current], ([planIdValue, current]) 
 <template>
     <main class="min-h-screen bg-[#F8FAFC] text-slate-900">
         <article class="mx-auto max-w-6xl px-4 py-10 lg:px-8">
-            <nav class="flex items-center justify-between font-bold text-[#0F4C81]">
-                <RouterLink to="/">← ColdTrip</RouterLink>
-                <RouterLink to="/my-trips">내 콜드트립 일정 →</RouterLink>
+            <nav class="report-top-nav" aria-label="리포트 이동">
+                <RouterLink to="/" class="report-top-nav-button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14.5 5.5 8 12l6.5 6.5" />
+                    </svg>
+                    ColdTrip
+                </RouterLink>
+                <RouterLink to="/my-trips" class="report-top-nav-button">
+                    내 콜드트립 일정
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9.5 5.5 16 12l-6.5 6.5" />
+                    </svg>
+                </RouterLink>
             </nav>
             <p v-if="error" class="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" role="alert">{{ error }}</p>
             <p v-if="loadingPlan" class="rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0F4C81]" role="status">저장한 계획과 동선을 불러오는 중…</p>
@@ -190,3 +200,49 @@ watch(() => [route.query.planId, route.query.current], ([planIdValue, current]) 
         </article>
     </main>
 </template>
+
+<style scoped>
+.report-top-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.report-top-nav-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 15px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: 1;
+    letter-spacing: normal;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.report-top-nav-button svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    transition: transform 140ms ease;
+}
+
+.report-top-nav-button:hover {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand);
+    box-shadow: 0 2px 6px rgb(15 76 129 / 12%);
+}
+
+.report-top-nav-button:first-child:hover svg { transform: translateX(-2px); }
+.report-top-nav-button:last-child:hover svg { transform: translateX(2px); }
+</style>

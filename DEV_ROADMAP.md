@@ -18,7 +18,7 @@
 
 | 프로토타입 화면/모듈 | 본 프로젝트 (`ColdTrip`) 경로/모듈 | 구현 목표 |
 | --- | --- | --- |
-| `HomePage`, `LoginPage` | `/` · `/login` (`S01`) | 여행 랜딩 + 회원가입·JWT 로그인 + 기본 보냉 장비 설정 |
+| `HomePage`, `LoginPage` | `/` · `/login` (`S01`) | 여행 랜딩 + 회원가입·JWT 로그인 |
 | `PlanWizardPage` + `RouteMap` | `/explore` (`S02`) | 국내(`부산` TourAPI) + 해외(`후쿠오카/도쿄/오사카/방콕/파리`) 선택, `지참`/`수령` 모드, 동선/체류 편집 + Leaflet 지도 |
 | `ReportPage` + `ThermalCorridorChart` | `/simulator` (`S03`) | Java 4중 판정·시간대별 온도 곡선·장비/지연 비교·체크리스트·Spring AI 연쇄 Tool & RAG 코치 |
 | `TripsPage` | `/my-trips` (`S04`) | 불변 스냅샷 저장/조회, 기온·환율 변동 시 `Stale` 재확인 배지, `version` 낙관적 락(`409`) |

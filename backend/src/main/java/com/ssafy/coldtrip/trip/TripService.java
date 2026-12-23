@@ -54,7 +54,9 @@ public class TripService {
             throw new IllegalArgumentException();
         }
         var result = calculation.calculate(body.request());
-        mapper.insert(owner, title, serializeInput(body.request(), body.personalization()), json.writeValueAsString(result));
+        mapper.insert(owner, title,
+                new StoredTripInput(body.request(), body.personalization()).write(json),
+                json.writeValueAsString(result));
         var row = requireRow(owner, mapper.lastId());
         return detail(row, body.request(), result, result.compare(result), body.personalization());
     }
@@ -65,7 +67,7 @@ public class TripService {
 
     TripDto.Detail get(long owner, long id) {
         var row = requireRow(owner, id);
-        var input = readInput(row.inputJson());
+        var input = StoredTripInput.read(json, row.inputJson());
         var request = input.request();
         var saved = json.readValue(row.resultJson(), TripDto.Result.class);
         TripDto.Status status;
@@ -84,25 +86,6 @@ public class TripService {
         return new TripDto.Detail(row.id(), row.title(), row.version(), row.createdAt(),
                 request, result.report(), status, personalization);
     }
-
-    private String serializeInput(SimulationRequest request, TripDto.Personalization personalization) {
-        if (personalization == null) {
-            return json.writeValueAsString(request);
-        }
-        return json.writeValueAsString(new StoredInput(request, personalization));
-    }
-
-    private StoredInput readInput(String inputJson) {
-        var root = json.readTree(inputJson);
-        if (root.has("request")) {
-            return new StoredInput(json.treeToValue(root.get("request"), SimulationRequest.class),
-                    root.has("personalization")
-                            ? json.treeToValue(root.get("personalization"), TripDto.Personalization.class) : null);
-        }
-        return new StoredInput(json.readValue(inputJson, SimulationRequest.class), null);
-    }
-
-    private record StoredInput(SimulationRequest request, TripDto.Personalization personalization) { }
 
     TripDto.Detail rename(long owner, long id, TripDto.Rename body) {
         validateVersion(body.version());
@@ -127,7 +110,7 @@ public class TripService {
             throw conflict();
         }
         var result = calculation.calculate(body.request());
-        String inputJson = serializeInput(body.request(), body.personalization());
+        String inputJson = new StoredTripInput(body.request(), body.personalization()).write(json);
         String resultJson = json.writeValueAsString(result);
         int updated = mapper.update(owner, id, body.version(), title, inputJson, resultJson);
         checkUpdate(owner, id, updated);

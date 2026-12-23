@@ -1,5 +1,7 @@
 # W22 · 로그인 기본 보냉 키트 설정
 
+> ⚿ 폐기됨(2026-12-23): `내 정보`의 기본 보냉 키트 설정과 관련 코드(`coolerPreference.js`, `applyCoolerPreference`, `coolerTouched`)를 모두 제거했습니다. 아래 내용은 기록용입니다.
+
 ## 범위
 
 README·DEV_ROADMAP의 "로그인 및 기본 보냉 장비 설정"과 구현을 맞춘다.

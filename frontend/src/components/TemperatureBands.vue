@@ -33,7 +33,7 @@ defineProps({
 .temperature-curve__threshold--warm { stroke: #d97706; stroke-dasharray: 4 4; }
 .temperature-curve__threshold--safe { stroke: #0d9488; }
 .temperature-curve__threshold--freeze { stroke: #0369a1; stroke-dasharray: 4 4; }
-.temperature-curve__threshold-label { font-size: 10px; font-weight: 700; }
+.temperature-curve__threshold-label { font-size: var(--fs-caption); font-weight: var(--fw-bold); }
 .temperature-curve__threshold-label--warm { fill: #b45309; }
 .temperature-curve__threshold-label--safe { fill: #0f766e; }
 .temperature-curve__threshold-label--freeze { fill: #0369a1; }

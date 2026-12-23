@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseQuickSetup, quickSetupSteps, mergeTurn, nextQuestion, describeTrip } from '../src/explore/quickSetup.js'
+import { parseQuickSetup, quickSetupSteps, mergeTurn, nextQuestion, questionFor, describeTrip } from '../src/explore/quickSetup.js'
 
 const catalog = {
     cityCatalog: { TOKYO: '도쿄', PARIS: '파리' },
@@ -114,4 +114,12 @@ test('모델이 보류한 출발 시각은 추정하지 않고 규칙 대체 시
     const text = '부산역에서 오후 2시 반 출발'
     assert.equal(parseQuickSetup(text, catalog, { time: null }).time, null)
     assert.equal(parseQuickSetup(text, catalog).time, '14:30')
+})
+
+
+test('빠른 답변처럼 stops가 없는 부분 패치도 병합한다', () => {
+    const result = mergeTurn({ city: 'TOKYO', stops: [], routeKnown: false }, { time: '11:00' }, '11:00')
+    assert.equal(result.time, '11:00')
+    assert.deepEqual(result.stops, [])
+    assert.match(questionFor('time'), /몇 시/)
 })

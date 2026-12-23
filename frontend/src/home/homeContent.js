@@ -10,5 +10,5 @@ export const HOME_CITIES = [
 
 /** 도시 카드에서 여행 안전 체크(/explore)로 바로 들어가는 주소를 만든다. */
 export function startHref(code) {
-    return '/explore?city=' + encodeURIComponent(code)
+    return '/explore?city=' + encodeURIComponent(code) + '&start=destination'
 }

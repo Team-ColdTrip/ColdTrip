@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cities, maxTripMinutes } from './plan.js'
 import { customCooler } from './coolers.js'
 import { cityCards, coolers, medicines } from './prototypeOptions.js'
@@ -9,7 +9,11 @@ import { displayPlaceAddress, displayPlaceTitle } from './routeCandidates.js'
 import QuickSetup from './QuickSetup.vue'
 import PlaceAddDialog from '../components/PlaceAddDialog.vue'
 
-const props = defineProps({ step: { type: Number, required: true }, highlightMissing: Boolean })
+const props = defineProps({
+    step: { type: Number, required: true },
+    highlightMissing: Boolean,
+    startEndpoint: { type: String, default: '' },
+})
 const emit = defineEmits(['quick-setup', 'reviewing', 'manual'])
 const reviewing = ref(false)
 const manual = ref(false)
@@ -30,6 +34,12 @@ const draft = useExplorePlan()
 watch(() => props.step, step => {
     if (step === 1) chooseMode(manual.value || Boolean(draft.plan.origin || draft.plan.destination))
 }, { immediate: true })
+onMounted(async () => {
+    if (props.step !== 1 || !['origin', 'destination'].includes(props.startEndpoint)) return
+    chooseMode(true)
+    await nextTick()
+    openEndpoint(props.startEndpoint, true)
+})
 const timeOptions = ['08:00', '11:00', '13:00', '16:00']
 const weatherByCity = ref({})
 const weatherFailed = ref(false)
@@ -125,6 +135,22 @@ function selectEndpoint(place) {
         <QuickSetup v-show="!manual" @manual="chooseMode(true)" @reviewing="reviewing = $event; emit('reviewing', $event)" @apply="emit('quick-setup', $event)" />
 
         <div v-if="manual" class="manual-trip">
+            <section v-if="draft.aiImported" class="travel-panel travel-ai-saved" aria-labelledby="ai-saved-title">
+                <div class="travel-ai-saved-head">
+                    <div class="travel-ai-saved-title">
+                        <span class="travel-ai-saved-badge">✓ 저장됨</span>
+                        <strong id="ai-saved-title">AI가 확인한 조건을 불러왔어요</strong>
+                    </div>
+                    <button type="button" class="travel-ai-saved-clear" @click="draft.clearAiImported()">표시 지우기</button>
+                </div>
+                <p>{{ draft.aiImported.summary }}</p>
+                <div v-if="draft.aiImported.fields?.length" class="travel-ai-saved-fields" aria-label="저장된 조건">
+                    <span v-for="field in draft.aiImported.fields" :key="field.label">{{ field.label }} · {{ field.value }}</span>
+                </div>
+                <div class="travel-ai-saved-actions">
+                    <button type="button" @click="chooseMode(false)">AI 대화로 돌아가기</button>
+                </div>
+            </section>
             <section class="travel-panel manual-city">
             <h2>어느 도시의 기온을 기준으로 할까요?</h2>
             <p class="travel-caption">선택한 도시의 현지 시간과 예상 기온으로 계산해요.</p>

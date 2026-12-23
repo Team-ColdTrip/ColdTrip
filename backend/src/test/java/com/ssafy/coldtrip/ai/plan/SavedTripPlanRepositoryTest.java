@@ -5,6 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ssafy.coldtrip.trip.StoredTripInput;
+import com.ssafy.coldtrip.trip.TripDto;
 import com.ssafy.coldtrip.trip.TripMapper;
 import com.ssafy.coldtrip.trip.TripSnapshot;
 import java.time.LocalDateTime;
@@ -33,6 +35,20 @@ class SavedTripPlanRepositoryTest {
         assertThat(found.request()).isEqualTo(fixture.request());
         assertThat(found.inputType()).isEqualTo(TripPlanSnapshot.InputType.PLAN);
         verify(trips).find(2, 41);
+    }
+
+    @Test
+    void readsTheWrappedInputSavedWithPersonalization() {
+        var personalization = new TripDto.Personalization("tirzepatide", false, 8, "ice");
+        String input = new StoredTripInput(fixture.request(), personalization).write(json);
+        when(trips.find(2, 42)).thenReturn(new TripSnapshot(
+                42, "후쿠오카 일정", input, "{}", 2, LocalDateTime.of(2026, 12, 23, 11, 0)));
+
+        var found = repository.findOwned(42, 2);
+
+        assertThat(found.request()).isEqualTo(fixture.request());
+        assertThat(found.version()).isEqualTo(2);
+        assertThat(found.inputType()).isEqualTo(TripPlanSnapshot.InputType.PLAN);
     }
 
     @Test

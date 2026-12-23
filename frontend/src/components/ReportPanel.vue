@@ -273,7 +273,7 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
         <p v-if="saveError" role="alert" class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-[#B91C1C]">{{ saveError }}</p>
         <p v-else-if="savedTripId" role="status" class="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] px-3 py-2 text-sm font-semibold text-[#0F766E]">
             <span>일정을 저장했어요.</span>
-            <RouterLink class="underline" :to="{ path: '/my-trips', query: { tripId: String(savedTripId) } }">내 일정 보기 →</RouterLink>
+            <RouterLink class="report-link-button" :to="{ path: '/my-trips', query: { tripId: String(savedTripId) } }">내 일정 보기 <span aria-hidden="true">→</span></RouterLink>
         </p>
 
         <p v-if="report.degradedMode || report.before?.degradedMode"
@@ -290,7 +290,7 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                             <span class="rounded-full px-3 py-1 text-xs font-bold" :class="verdictClass">{{ verdictLabel }}</span>
                             <span class="text-sm font-bold text-slate-900">예상 약 온도 {{ tempRange }}</span>
                         </div>
-                        <button v-if="hasPersonalization" type="button" class="text-xs font-bold text-[#0F4C81] underline disabled:opacity-60" :disabled="busy" @click="load">
+                        <button v-if="hasPersonalization" type="button" class="report-refresh-button" :disabled="busy" @click="load">
                             {{ busy ? '진단 중…' : '다시 평가' }}
                         </button>
                     </div>
@@ -449,7 +449,7 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
                     <div class="mt-3 flex flex-wrap gap-2">
                         <button v-for="preset in prompts" :key="preset"
                                 type="button"
-                                class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold leading-snug text-[#0F4C81] transition-colors hover:border-[#0F4C81] hover:bg-[#EFF6FF] disabled:opacity-50"
+                                class="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-left text-[13px] font-semibold leading-snug text-[#0F4C81] transition-colors hover:border-[#0F4C81] hover:bg-[#EFF6FF] disabled:opacity-50"
                                 :disabled="asking" @click="askPreset(preset)">{{ preset }}</button>
                     </div>
                     <p class="mt-2.5 text-xs leading-relaxed text-slate-600">현재 여행 계산 결과와 공식 안내 자료를 바탕으로 답해요.</p>
@@ -526,37 +526,42 @@ watch(() => props.context?.plan?.cityCode, loadAdvisories, { immediate: true })
 </template>
 
 <style scoped>
+.report-link-button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #0F766E; border-radius: 8px; background: #FFFFFF; color: #0F766E; font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.3; transition: background-color 140ms ease; }
+.report-link-button:hover { background: #F0FDFA; }
+.report-refresh-button { padding: 5px 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #0F4C81; font-size: var(--fs-caption); font-weight: var(--fw-bold); line-height: 1.3; transition: background-color 140ms ease; }
+.report-refresh-button:hover:not(:disabled) { background: #EFF6FF; }
+.report-refresh-button:disabled { opacity: .6; }
 .report-layout { display: grid; gap: 24px; margin-top: 24px; align-items: start; }
-.report-ai-details { margin-top: 16px; border-top: 1px solid #E2E8F0; padding-top: 12px; color: #475569; font-size: 12px; line-height: 1.6; }
-.report-ai-details summary { color: #0F4C81; cursor: pointer; font-weight: 700; }
+.report-ai-details { margin-top: 16px; border-top: 1px solid #E2E8F0; padding-top: 12px; color: #475569; font-size: var(--fs-caption); line-height: 1.6; }
+.report-ai-details summary { color: #0F4C81; cursor: pointer; font-weight: var(--fw-bold); }
 .report-ai-details p { margin-top: 8px; }
 .report-ai-details ul { margin: 8px 0 0; padding-left: 18px; }
 .report-question-form { display: grid; gap: 8px; margin-top: 12px; }
-.report-question-form label { color: #334155; font-size: 13px; font-weight: 700; }
-.report-question-form textarea { width: 100%; min-height: 88px; resize: vertical; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.6; }
+.report-question-form label { color: #334155; font-size: var(--fs-small); font-weight: var(--fw-bold); }
+.report-question-form textarea { width: 100%; min-height: 88px; resize: vertical; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px 12px; font-size: var(--fs-small); line-height: 1.6; }
 .report-question-form textarea:focus { border-color: #0F4C81; outline: none; box-shadow: 0 0 0 2px rgb(15 76 129 / 15%); }
 .report-question-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.report-question-actions span { color: #475569; font-size: 12px; font-variant-numeric: tabular-nums; }
-.report-qna-question { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: #0F172A; word-break: keep-all; }
-.report-qna-answer { margin: 8px 0 0; font-size: 13.5px; line-height: 1.7; color: #334155; word-break: keep-all; }
+.report-question-actions span { color: #475569; font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.report-qna-question { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.5; color: #0F172A; word-break: keep-all; }
+.report-qna-answer { margin: 8px 0 0; font-size: var(--fs-small); line-height: 1.7; color: #334155; word-break: keep-all; }
 .report-qna-sources { display: grid; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #E2E8F0; }
-.report-qna-sources a { font-size: 12px; line-height: 1.45; color: #0F4C81; text-decoration: underline; text-underline-offset: 2px; word-break: keep-all; }
+.report-qna-sources a { font-size: var(--fs-caption); line-height: 1.45; color: #0F4C81; text-decoration: underline; text-underline-offset: 2px; word-break: keep-all; }
 .report-main-column, .report-side-column { display: grid; min-width: 0; gap: 20px; }
 .report-main-column > *, .report-side-column > * { min-width: 0; max-width: 100%; }
 .report-facts { display: grid; gap: 12px; margin: 0; }
 .report-facts > div { padding: 16px; border: 1px solid #E2E8F0; border-radius: 12px; }
-.report-facts dt { color: #475569; font-size: 12px; }
-.report-facts dd { margin: 4px 0 0; color: #0F172A; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.report-facts dt { color: #475569; font-size: var(--fs-caption); }
+.report-facts dd { margin: 4px 0 0; color: #0F172A; font-size: var(--fs-title); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
 .report-timeline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid #E2E8F0; border-radius: 12px; }
 .report-stay-controls, .report-order-controls { display: flex; flex-wrap: wrap; gap: 6px; }
-.report-stay-controls button, .report-order-controls button { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 700; }
+.report-stay-controls button, .report-order-controls button { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
 .report-order-controls button:disabled { opacity: .4; }
 .report-drawer { border: 1px solid #E2E8F0; border-radius: 12px; background: #F8FAFC; }
-.report-drawer > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 16px; cursor: pointer; font-size: 14px; font-weight: 700; color: #0F172A; list-style: none; }
+.report-drawer > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 16px; cursor: pointer; font-size: var(--fs-control); font-weight: var(--fw-bold); color: #0F172A; list-style: none; }
 .report-drawer > summary::-webkit-details-marker { display: none; }
-.report-drawer > summary::after { content: '▾'; margin-left: auto; color: #475569; font-size: 12px; transition: transform 160ms ease; }
+.report-drawer > summary::after { content: '▾'; margin-left: auto; color: #475569; font-size: var(--fs-caption); transition: transform 160ms ease; }
 .report-drawer[open] > summary::after { transform: rotate(180deg); }
-.report-drawer > summary small { color: #475569; font-size: 12px; font-weight: 500; }
+.report-drawer > summary small { color: #475569; font-size: var(--fs-caption); font-weight: var(--fw-medium); }
 .report-drawer-body { display: grid; gap: 18px; padding: 0 16px 16px; border-top: 1px solid #E2E8F0; padding-top: 14px; }
 .report-more-grid { display: grid; gap: 20px; padding: 14px 16px 16px; border-top: 1px solid #E2E8F0; }
 @media (min-width: 640px) { .report-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .report-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

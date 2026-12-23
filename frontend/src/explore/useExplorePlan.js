@@ -18,7 +18,7 @@ export const useExplorePlan = defineStore('explore-plan', {
     state: () => ({
         step: 1,
         nextWaypointId: 0,
-        coolerTouched: false,
+        aiImported: null,
         plan: {
             cityCode: '',
             mode: 'BRING_RETURN',
@@ -67,7 +67,6 @@ export const useExplorePlan = defineStore('explore-plan', {
         setCooler(id) {
             const option = id === customCooler.id ? customCooler : coolers.find(item => item.id === id)
             if (!option) return
-            this.coolerTouched = true
             if (this.plan.cooler === id) return
             if (this.plan.cooler === customCooler.id) {
                 this.plan.customPackMinutes = this.plan.packMinutes
@@ -80,12 +79,11 @@ export const useExplorePlan = defineStore('explore-plan', {
                 halfMinutes: option.half,
             })
         },
-        /** 로그인 사용자의 기본 보냉 키트를 사용자가 직접 바꾸지 않았을 때만 적용한다. */
-        applyCoolerPreference(id) {
-            const option = coolers.find((item) => item.id === id)
-            if (!option) return false
-            Object.assign(this.plan, { cooler: id, packMinutes: option.minutes, packC: option.temp, halfMinutes: option.half })
-            return true
+        saveAiImported(snapshot) {
+            this.aiImported = snapshot
+        },
+        clearAiImported() {
+            this.aiImported = null
         },
     },
 })

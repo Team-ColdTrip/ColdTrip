@@ -86,17 +86,17 @@ async function submit() {
 
 <style scoped>
 .save-trip-card { margin-top: 24px; padding: 24px; border: 1px solid #99F6E4; border-radius: 16px; background: #F0FDFA; }
-.save-trip-intro h2 { color: #0F172A; font-size: 20px; font-weight: 750; }
-.save-trip-intro p { margin-top: 4px; color: #475569; font-size: 14px; line-height: 1.6; }
+.save-trip-intro h2 { color: #0F172A; font-size: var(--fs-title); font-weight: var(--fw-bold); }
+.save-trip-intro p { margin-top: 4px; color: #475569; font-size: var(--fs-control); line-height: 1.6; }
 .save-trip-form { margin-top: 20px; }
-.save-trip-form > label { display: block; color: #134E4A; font-size: 14px; font-weight: 700; }
+.save-trip-form > label { display: block; color: #134E4A; font-size: var(--fs-control); font-weight: var(--fw-bold); }
 .save-trip-input-row { display: flex; align-items: stretch; gap: 12px; margin-top: 8px; }
 .save-trip-input-row input { min-width: 0; flex: 1; border: 1px solid #99F6E4; border-radius: 10px; background: #FFFFFF; padding: 12px; color: #0F172A; }
 .save-trip-input-row input:focus { border-color: #0F766E; }
-.save-trip-input-row button { border-radius: 10px; background: #0F766E; padding: 12px 20px; color: #FFFFFF; font-weight: 700; white-space: nowrap; }
+.save-trip-input-row button { border-radius: 10px; background: #0F766E; padding: 12px 20px; color: #FFFFFF; font-weight: var(--fw-bold); white-space: nowrap; }
 .save-trip-input-row button:hover { background: #115E59; }
 .save-trip-input-row button:disabled { cursor: default; opacity: .6; }
 .save-trip-form small { display: block; margin-top: 8px; color: #475569; line-height: 1.55; }
-.save-trip-error { margin-top: 12px; border-radius: 10px; background: #FEF2F2; padding: 10px 12px; color: #B91C1C; font-size: 14px; }
+.save-trip-error { margin-top: 12px; border-radius: 10px; background: #FEF2F2; padding: 10px 12px; color: #B91C1C; font-size: var(--fs-control); }
 @media (max-width: 600px) { .save-trip-card { padding: 20px; } .save-trip-input-row { flex-direction: column; } .save-trip-input-row button { width: 100%; } }
 </style>

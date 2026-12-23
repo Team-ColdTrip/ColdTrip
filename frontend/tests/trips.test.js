@@ -94,6 +94,40 @@ test('수정 응답보다 늦게 도착한 낮은 버전 상세를 버리고 최
     assert.equal(remove.mock.calls[0].arguments[1].params.version, 2)
 })
 
+test('재확인 필요 일정은 최신 조건으로 다시 계산해 스냅샷과 버전을 갱신한다', async t => {
+    setActivePinia(createPinia())
+    const view = useTrips()
+    const request = { cityCode: 'TOKYO', mode: 'BRING_RETURN' }
+    const personalization = { medicine: 'tirzepatide', opened: false, quantity: 3, cooler: 'ice' }
+    const stale = {
+        id: 3, title: '도쿄 일정', version: 0, createdAt: '2026-12-23T00:00:00',
+        status: 'STALE', request, personalization, report: exampleReport,
+    }
+    t.mock.method(apiClient, 'get', async url => response(url === '/my-trips'
+        ? [{ id: stale.id, title: stale.title, version: stale.version, createdAt: stale.createdAt }]
+        : stale))
+    const patch = t.mock.method(apiClient, 'patch', async () => response({
+        ...stale, version: 1, status: 'CURRENT',
+    }))
+
+    await view.loadTrips()
+    await view.selectTrip(stale.id)
+    assert.equal(view.selected.value.status, 'STALE')
+
+    assert.equal(await view.recheck(), true)
+    assert.equal(patch.mock.calls[0].arguments[0], '/my-trips/3')
+    assert.deepEqual(patch.mock.calls[0].arguments[1], {
+        title: '도쿄 일정',
+        request,
+        version: 0,
+        personalization,
+    })
+    assert.equal(view.selected.value.status, 'CURRENT')
+    assert.equal(view.selected.value.version, 1)
+    assert.equal(view.trips.value[0].version, 1)
+    assert.match(view.notice.value, /최신 조건을 반영해 일정을 업데이트했어요/)
+})
+
 test('상세 조회 뒤 제목이 수정되면 이미 읽은 상세를 최신 내용으로 바꾼다', async t => {
     setActivePinia(createPinia())
     const view = useTrips()

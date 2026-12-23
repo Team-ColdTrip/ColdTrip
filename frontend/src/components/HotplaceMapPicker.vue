@@ -39,5 +39,5 @@ onUnmounted(() => map?.remove())
 </template>
 
 <style scoped>
-.hotplace-map-picker { width: 100%; height: 300px; border: 1px solid #dce3eb; border-radius: 12px; overflow: hidden; background: #e8edf3; }
+.hotplace-map-picker { width: 100%; height: 300px; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; background: #F1F5F9; }
 </style>
