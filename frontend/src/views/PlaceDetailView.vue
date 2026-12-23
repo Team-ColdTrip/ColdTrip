@@ -301,15 +301,16 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
                 </nav>
                 <p v-if="currentCount === 0 && !loadingReviews && !loadError">아직 등록된 후기가 없어요. 첫 번째 경험을 나눠 주세요.</p>
             </section>
-            <section v-if="place" class="review-detail-section">
-                <h2>이 장소 후기 작성하기</h2>
-                <p>직접 경험한 내용을 다른 여행자에게 들려주세요.</p>
+            <section v-if="place" class="review-detail-section review-compose">
+                <div class="review-compose-heading">
+                    <h2>이 장소 후기 작성하기</h2>
+                    <p>공개 후기 · AI 분류·요약 · 개인정보 제외</p>
+                </div>
                 <p v-if="error" class="review-error" role="alert">{{ error }}</p>
                 <p v-if="success" class="review-success" role="status">{{ success }}</p>
-                <form v-if="account.profile" @submit.prevent="create">
-                    <p class="example-label">작성한 후기는 공개되며 외부 AI가 분류·요약해요. 개인정보는 제외해 주세요.</p>
-                    <label for="place-review-comment">경험한 내용 한 줄 적기 ({{ account.profile.name }}님)</label>
-                    <textarea id="place-review-comment" v-model="content" placeholder="냉장 보관, 보안검색 등 직접 경험한 내용을 남겨 주세요." required maxlength="2000" :disabled="saving"/>
+                <form v-if="account.profile" class="review-compose-form" @submit.prevent="create">
+                    <label for="place-review-comment" class="sr-only">후기 내용 ({{ account.profile.name }}님)</label>
+                    <textarea id="place-review-comment" v-model="content" rows="2" placeholder="냉장 보관·보안검색 등 직접 경험을 적어 주세요." required maxlength="2000" :disabled="saving"/>
                     <div class="review-form-footer">
                         <small>{{ content.length }} / 2,000자</small>
                         <button class="reviews-primary" :disabled="saving || !content.trim()">{{ saving ? '저장 중…' : '후기 등록' }}</button>

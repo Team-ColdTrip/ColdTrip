@@ -74,6 +74,12 @@
 .review-detail-section { border: 1px solid #E2E8F0; background: white; border-radius: 16px; padding: 24px; margin-bottom: 24px; }
 .review-detail-section h2 { font-size: var(--fs-lead); font-weight: var(--fw-bold); margin: 0 0 16px; }
 .review-detail-section > p { font-size: var(--fs-small); line-height: 1.8; color: #687587; }
+.review-compose-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; }
+.review-compose-heading h2 { margin: 0; }
+.review-compose-heading p { margin: 0; color: #64748B; font-size: var(--fs-caption); line-height: 1.5; }
+.review-compose-form { display: grid; gap: 8px; }
+.review-compose-form textarea { min-height: 72px; margin: 0; padding: 10px 12px; line-height: 1.55; }
+.review-compose-form .review-form-footer { align-items: center; }
 .review-entry { padding: 20px 0; border-top: 1px solid #E2E8F0; }
 .review-entry header { display: flex; gap: 10px; align-items: center; font-size: var(--fs-caption); }
 .review-entry time { color: #8590a0; margin-left: auto; }

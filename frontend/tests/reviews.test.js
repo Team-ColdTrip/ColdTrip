@@ -61,3 +61,15 @@ test('장소 상세는 AI 종합평가 문구만 표시하고 반복 라벨과 �
     assert.equal(view.includes('실제 이용 조건은 방문 전 해당 시설에 확인해 주세요.'), false)
     assert.equal(css.includes('.review-evidence'), false)
 })
+
+test('후기 작성 UI는 안내를 한 줄로 합치고 입력 영역을 간략하게 유지한다', () => {
+    const view = read('src/views/PlaceDetailView.vue')
+    const css = read('src/reviews/reviews.css')
+
+    assert.equal(view.includes('직접 경험한 내용을 다른 여행자에게 들려주세요.'), false)
+    assert.equal(view.includes('작성한 후기는 공개되며 외부 AI가 분류·요약해요.'), false)
+    assert.match(view, /공개 후기 · AI 분류·요약 · 개인정보 제외/)
+    assert.match(view, /class="sr-only">후기 내용/)
+    assert.match(view, /rows="2"/)
+    assert.match(css, /\.review-compose-form textarea\s*\{[^}]*min-height:\s*72px/s)
+})
