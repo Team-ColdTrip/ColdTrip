@@ -246,15 +246,9 @@ onUnmounted(() => { placeSequence++; loadSequence++; writeSequence++; assessment
                         <strong>{{ assessment?.headline }}</strong>
                         <p>{{ assessment?.summary }}</p>
                     </div>
-                    <p v-if="assessment?.source === 'AI'" class="example-label">AI 장소 종합 평가</p>
-                    <p v-else class="example-label">기본 안내 평가</p>
-                    <ul v-if="assessment?.evidence?.length" class="review-evidence">
-                        <li v-for="item in assessment.evidence" :key="item">{{ item }}</li>
-                    </ul>
                 </template>
                 <p v-if="loadingAssessment" role="status">AI가 장소 평가를 작성하고 있어요…</p>
                 <p v-else-if="!assessment">장소 평가를 불러오지 못했어요.</p>
-                <p>실제 이용 조건은 방문 전 해당 시설에 확인해 주세요.</p>
             </section>
             <section class="review-detail-section" :aria-busy="loadingReviews">
                 <h2>여행자 실제 후기<span v-if="currentCount != null"> ({{ currentCount }}건)</span></h2>
