@@ -16,6 +16,7 @@ public class PlaceAssessmentService {
     private static final Set<String> ALLOWED_EVIDENCE = Set.of("TYPE", "REVIEWS", "WARNINGS", "RATING");
     private static final int MAX_REVIEWS = 5;
     private static final int MAX_REVIEW_LENGTH = 200;
+    private static final int MAX_SUMMARY_LENGTH = 200;
     private final PlaceAssessmentNarrator narrator;
 
     public PlaceAssessmentService(PlaceAssessmentNarrator narrator) {
@@ -27,14 +28,31 @@ public class PlaceAssessmentService {
         try {
             var narration = narrator.narrate(new PlaceAssessmentContext(place.title(), place.placeType(),
                     stats.count(), stats.warningCount(), stats.averageRating(), reviewSnippets(reviews)));
-            if (narration.isEmpty() || !valid(narration.get())) {
+            if (narration.isEmpty()) {
                 return fallback;
             }
-            return new PlaceAssessment(fallback.level(), narration.get().headline().strip(),
-                    narration.get().summary().strip(), evidence(narration.get().evidenceKeys(), place, stats), "AI");
+            var normalized = normalized(narration.get());
+            if (!valid(normalized)) {
+                return fallback;
+            }
+            return new PlaceAssessment(fallback.level(), normalized.headline().strip(),
+                    normalized.summary().strip(), evidence(normalized.evidenceKeys(), place, stats), "AI");
         } catch (RuntimeException exception) {
             return fallback;
         }
+    }
+
+    private static PlaceAssessmentNarration normalized(PlaceAssessmentNarration narration) {
+        if (narration.summary() == null || narration.summary().isBlank()) {
+            return narration;
+        }
+        String summary = narration.summary().strip();
+        if (summary.codePointCount(0, summary.length()) < MAX_SUMMARY_LENGTH) {
+            return new PlaceAssessmentNarration(narration.headline(), summary, narration.evidenceKeys());
+        }
+        int end = summary.offsetByCodePoints(0, MAX_SUMMARY_LENGTH - 4);
+        String clipped = summary.substring(0, end).stripTrailing() + "...";
+        return new PlaceAssessmentNarration(narration.headline(), clipped, narration.evidenceKeys());
     }
 
     /** 모델 프롬프트에 넣을 최근 후기 본문을 정리한다. 개수·길이를 제한해 요청 크기를 예측 가능하게 유지한다. */
@@ -78,7 +96,7 @@ public class PlaceAssessmentService {
     private static boolean valid(PlaceAssessmentNarration narration) {
         if (narration.headline() == null || narration.summary() == null || narration.evidenceKeys() == null
                 || narration.headline().isBlank() || narration.summary().isBlank()
-                || narration.headline().length() > 80 || narration.summary().length() > 300
+                || narration.headline().length() > 80 || narration.summary().length() >= MAX_SUMMARY_LENGTH
                 || narration.headline().codePoints().anyMatch(Character::isDigit)
                 || narration.summary().codePoints().anyMatch(Character::isDigit)) {
             return false;

@@ -1,6 +1,6 @@
 package com.ssafy.coldtrip.community;
 
-import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.argThat;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -32,6 +32,7 @@ class ReviewSummaryLiveTest {
         when(mapper.recentContents(1, 5)).thenReturn(List.of(
                 "프런트에서 냉장고 위치를 안내받았어요.", "직원이 객실 냉장고 위치를 친절하게 알려줬어요."));
         new ReviewSummaryBatch(mapper, narrator).run();
-        verify(mapper).saveSummary(eq(1L), eq("demo"), anyString());
+        verify(mapper).saveSummary(eq(1L), eq("demo"),
+                argThat(text -> text.length() < 200 && !text.isBlank()));
     }
 }

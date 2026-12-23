@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 @Profile("ai-live & !portfolio")
 public class ReviewSummaryBatch {
     private static final Logger log = LoggerFactory.getLogger(ReviewSummaryBatch.class);
+    private static final int MAX_SUMMARY_LENGTH = 200;
     private final ReviewMapper mapper;
     private final PlaceAssessmentNarrator narrator;
     private final Job job;
@@ -58,13 +59,25 @@ public class ReviewSummaryBatch {
                         row.warnings(), null, snippets);
                 narrator.narrate(context).filter(result -> result.evidenceKeys() != null
                         && result.evidenceKeys().contains("REVIEWS"))
-                        .map(result -> result.summary()).map(String::strip)
-                        .filter(text -> !text.isBlank() && text.length() <= 300
+                        .map(result -> normalized(result.summary()))
+                        .filter(text -> !text.isBlank() && text.length() < MAX_SUMMARY_LENGTH
                                 && text.codePoints().noneMatch(Character::isDigit) && !text.contains("@"))
                         .ifPresent(text -> mapper.saveSummary(row.spotId(), row.revision(), text));
             } catch (RuntimeException failure) {
                 log.warn("Review summary unavailable for spot {} ({})", row.spotId(), failure.getClass().getSimpleName());
             }
         }
+    }
+
+    private static String normalized(String summary) {
+        if (summary == null || summary.isBlank()) {
+            return "";
+        }
+        String text = summary.strip();
+        if (text.codePointCount(0, text.length()) < MAX_SUMMARY_LENGTH) {
+            return text;
+        }
+        int end = text.offsetByCodePoints(0, MAX_SUMMARY_LENGTH - 4);
+        return text.substring(0, end).stripTrailing() + "...";
     }
 }
