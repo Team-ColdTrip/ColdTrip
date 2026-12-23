@@ -607,15 +607,44 @@
     .kpi-note { font-size: 12px; color: var(--ink-subtle); margin-top: 2px; }
 
     /* Demo Video Placeholder (Slide 10) */
-    .video-placeholder {
-      flex: 1; width: 100%; border: 2px dashed var(--border-strong); border-radius: 16px;
-      background: var(--canvas); display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 14px;
+    .video-shell {
+      flex: 1; width: 100%; min-height: 0; border-radius: 16px; overflow: hidden;
+      background: #0F172A; position: relative;
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14);
+      border: 1px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: center;
     }
-    .video-play-ring {
-      width: 76px; height: 76px; border-radius: 50%; background: var(--surface);
-      border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
-      color: var(--cobalt); box-shadow: 0 8px 24px rgba(15, 76, 129, 0.08);
+    .demo-video-el {
+      width: 100%; height: 100%; object-fit: contain; display: block; background: #0B1929;
+    }
+    .video-print-poster {
+      display: none; width: 100%; height: 100%; position: relative;
+    }
+    .video-print-poster img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .video-print-badge {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: linear-gradient(180deg, rgba(11,25,41,0.10) 0%, rgba(11,25,41,0.34) 100%);
+      color: #FFFFFF; text-align: center;
+    }
+    .video-print-caption {
+      background: rgba(11, 25, 41, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px 26px;
+      box-shadow: 0 10px 26px rgba(2, 12, 27, 0.32);
+    }
+    .video-print-play {
+      width: 84px; height: 84px; border-radius: 50%;
+      background: rgba(255,255,255,0.94); color: var(--cobalt);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 32px rgba(2,12,27,0.36);
+    }
+    @media print {
+      .demo-video-el { display: none !important; }
+      .video-print-poster { display: block !important; }
     }
 
     /* Tag label (subtle reference tag instead of noisy inline code) */
@@ -694,7 +723,7 @@
     <div class="deck-frame" id="deckFrame">
 
       <!-- SLIDE 1: 표지 -->
-      <section class="slide slide-cover is-active" data-title="표지" data-notes="안녕하세요. 냉장 의약품 휴대 여행자를 위한 안전 플래너 ColdTrip 발표를 시작하겠습니다. 팀원은 장지형, 심수민 두 명이며 EnjoyTrip 주제를 실생활 의약품 콜드체인 안전 문제로 확장했습니다. (약 25초)">
+      <section class="slide slide-cover is-active" data-title="표지" data-notes="안녕하세요. 냉장 의약품 휴대 여행자를 위한 안전 플래너 ColdTrip 발표를 시작하겠습니다. 팀원은 장지형, 심수민 두 명이며 영상(4분 47초) 포함 총 10분 이내로 핵심만 간결히 소개하겠습니다. (약 10초)">
         <div class="cover-left">
           <div class="cover-orbit"></div>
           <div class="cover-brand">
@@ -762,7 +791,7 @@
       </section>
 
       <!-- SLIDE 2: 목차 -->
-      <section class="slide slide-toc" data-title="목차" data-notes="발표는 기획 배경부터 시스템 구조, 화면 흐름, 핵심 알고리즘, 기대 효과, 회고, 그리고 AI 사용 보고서까지 총 10개 섹션으로 진행합니다. 시연 영상 슬라이드는 추후 촬영본을 넣기 위해 비워 두었습니다. (약 15초)">
+      <section class="slide slide-toc" data-title="목차" data-notes="기획 배경과 구조, 화면 흐름을 2분 내로 짚은 뒤 4분 47초 시연 영상을 함께 보고, 이어서 핵심 알고리즘과 검증 지표, AI 설계 전략으로 마무리하겠습니다. (약 8초)">
         <div class="toc-left">
           <div>
             <div class="toc-eyebrow">CONTENTS</div>
@@ -772,12 +801,12 @@
           <div class="toc-meta">
             <div><strong>ColdTrip</strong> · EnjoyTrip 확장 프로젝트</div>
             <div>지원 도시: 부산 · 후쿠오카 · 도쿄 · 오사카 · 방콕 · 파리</div>
-            <div>총 20장 · 약 9~10분 발표 (시연 영상 별도)</div>
+            <div>총 20장 · 영상 포함 총 9분 45초 (발표 4분 58초 + 영상 4분 47초)</div>
           </div>
         </div>
         <div class="toc-right">
           <div class="toc-item" data-goto="2"><div class="toc-num">01</div><div><div class="toc-label">기획 배경 &amp; 목표</div><div class="toc-sub">문제 정의 · 핵심 원칙 · 지원 범위</div></div></div>
-          <div class="toc-item" data-goto="9"><div class="toc-num">06</div><div><div class="toc-label">화면 흐름도 및 시연</div><div class="toc-sub">2트랙 UX 흐름 · 시연 영상(공란)</div></div></div>
+          <div class="toc-item" data-goto="9"><div class="toc-num">06</div><div><div class="toc-label">화면 흐름도 및 시연</div><div class="toc-sub">2트랙 UX 흐름 · 시연 영상(4:47)</div></div></div>
           <div class="toc-item" data-goto="3"><div class="toc-num">02</div><div><div class="toc-label">추진 계획</div><div class="toc-sub">12/10~12/24 일정 · 역할 분담</div></div></div>
           <div class="toc-item accent" data-goto="10"><div class="toc-num">07</div><div><div class="toc-label">적용 패턴 &amp; 핵심 알고리즘</div><div class="toc-sub">4대 신뢰 패턴 · 냉각 곡선 원리</div></div></div>
           <div class="toc-item" data-goto="4"><div class="toc-num">03</div><div><div class="toc-label">시장 분석</div><div class="toc-sub">기존 여행 앱 · 챗봇과의 차별점</div></div></div>
@@ -790,7 +819,7 @@
       </section>
 
       <!-- SLIDE 3: 01 기획 배경 & 목표 -->
-      <section class="slide canvas-bg" data-title="01 기획 배경 & 목표" data-notes="인슐린이나 마운자로 같은 2~8℃ 냉장 주사제를 들고 여행하는 사용자가 늘고 있지만, 일반 여행 앱은 온도나 보안검색 변수를 계산하지 못합니다. ColdTrip은 30초 안에 안전한 동선을 확인하도록 돕습니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="01 기획 배경 & 목표" data-notes="인슐린이나 마운자로 같은 2~8℃ 냉장 주사제는 일찍 찾으면 온도가 오르고, 일반 아이스팩에 닿으면 얼며, 늦게 찾으면 공항 수속을 놓칩니다. ColdTrip은 30초 안에 안전한 동선을 계산합니다. (약 22초)">
         <div class="slide-top">
           <div class="eyebrow">01 BACKGROUND &amp; GOAL</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -885,7 +914,7 @@
       </section>
 
       <!-- SLIDE 4: 02 추진 계획 -->
-      <section class="slide" data-title="02 추진 계획" data-notes="12월 10일부터 24일까지 주말을 제외한 평일 11일간 개발했습니다. 행사가 있는 날은 저녁 시간에 핵심 엔진 트랙과 커뮤니티·배치 트랙을 병행해 일정을 지켰습니다. (약 35초)">
+      <section class="slide" data-title="02 추진 계획" data-notes="12월 10일부터 24일까지 평일 11일간 판정 엔진·AI 트랙과 외부 연동·캐시·지도 트랙을 병행 개발해 기한 내 실배포까지 마쳤습니다. (약 12초)">
         <div class="slide-top">
           <div class="eyebrow">02 PLANNING</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -985,7 +1014,7 @@
       </section>
 
       <!-- SLIDE 5: 03 시장 분석 -->
-      <section class="slide" data-title="03 시장 분석" data-notes="기존 여행 앱은 온도 제약을 계산하지 못하고, 범용 AI 챗봇은 출처 없는 수치를 지어낼 위험이 있습니다. ColdTrip은 계산·공식 근거·장애 대응·현장 후기를 하나의 흐름으로 묶었습니다. (약 30초)">
+      <section class="slide" data-title="03 시장 분석" data-notes="기존 여행 앱은 온도 제약을 계산하지 못하고, 범용 챗봇은 출처 없는 수치를 지어낼 위험이 있습니다. ColdTrip은 계산·공식 근거·장애 대응·현장 후기를 한 흐름으로 묶었습니다. (약 18초)">
         <div class="slide-top">
           <div class="eyebrow">03 MARKET ANALYSIS</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1038,7 +1067,7 @@
       </section>
 
       <!-- SLIDE 6: 04 개발 결과 — 핵심 기술 & 구현 -->
-      <section class="slide canvas-bg" data-title="04 개발 결과 — 핵심 기술" data-notes="다섯 개 핵심 모듈과 630곳의 큐레이션 데이터, 4블록 안전 리포트를 구현했습니다. 하단에 명세서 요구사항 충족 범위도 함께 정리했습니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="04 개발 결과 — 핵심 기술" data-notes="다섯 개 핵심 모듈과 6개 도시 630곳 큐레이션, 4블록 안전 리포트를 구현했습니다. (약 20초)">
         <div class="slide-top">
           <div class="eyebrow">04 DEVELOPMENT</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1137,7 +1166,7 @@
       </section>
 
       <!-- SLIDE 7: 04 개발 결과 — 주요 화면 -->
-      <section class="slide" data-title="04 개발 결과 — 주요 화면" data-notes="실제 로컬 실행 화면입니다. 홈 랜딩에서 도시를 선택하고, 여행 안전 체크 5단계에서 지도를 보며 현장 후기 AI 요약을 확인한 뒤, 리포트에서 온도 곡선과 공식 근거 Q&A를 확인할 수 있습니다. (약 25초)">
+      <section class="slide" data-title="04 개발 결과 — 주요 화면" data-notes="홈에서 도시를 고르고 5단계 안전 체크, 온도 곡선, 공식 근거 Q&A까지 이어지며 자세한 동작은 곧 영상으로 보여드리겠습니다. (약 12초)">
         <div class="slide-top">
           <div class="eyebrow">04 DEVELOPMENT — UI PREVIEW</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1174,7 +1203,7 @@
       </section>
 
       <!-- SLIDE 8: 05 개발 환경 & 시스템 구조 (REAL OFFICIAL BRAND ICONS!) -->
-      <section class="slide canvas-bg" data-title="05 개발 환경 & 시스템 구조" data-notes="실제 사용한 기술 스택 공식 아이콘으로 전체 흐름을 구성했습니다. 사용자 브라우저(Vue 3, Vite, Tailwind, Leaflet)에서 REST·JWT로 Spring Boot 4.2 서버에 들어오면, MySQL·Redis·SimpleVectorStore와 외부 API·AI 모델까지 계층이 깔끔하게 연결됩니다. 하단은 GitHub Actions와 Docker Compose 기반 검증·실행 파이프라인입니다. (약 40초)">
+      <section class="slide canvas-bg" data-title="05 개발 환경 & 시스템 구조" data-notes="Vue 3·Leaflet 프론트엔드에서 REST·JWT로 Spring Boot 4.2 서버에 연결되고, MySQL·Redis 차등 캐시·SimpleVectorStore·외부 API·AI 모델까지 계층별로 분리했습니다. (약 22초)">
         <div class="slide-top">
           <div class="eyebrow">05 ARCHITECTURE</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1380,7 +1409,7 @@
       </section>
 
       <!-- SLIDE 9: 06 화면 흐름도 -->
-      <section class="slide" data-title="06 화면 흐름도" data-notes="사용자는 AI 한 문장 입력이나 직접 선택 두 가지 방법 중 편한 방식으로 시작합니다. 비회원이어도 입력한 동선을 잠시 보관해 로그인 직후 안전 리포트를 바로 열어 주며, 현장 후기가 검색 카드에 자연스럽게 연결됩니다. (약 30초)">
+      <section class="slide" data-title="06 화면 흐름도" data-notes="AI 대화 입력과 직접 설정 2트랙으로 시작해, 바로 오사카 실사용 시연 영상을 함께 보시겠습니다. (약 14초)">
         <div class="slide-top">
           <div class="eyebrow">06 USER FLOW</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1477,28 +1506,36 @@
         <div class="slide-footer"><span>ColdTrip 핵심 사용자 여정 · docs/review-report-flow.md</span><span class="slide-page">09 / 20</span></div>
       </section>
 
-      <!-- SLIDE 10: 06 시연 영상 (공란 유지) -->
-      <section class="slide canvas-bg" data-title="06 시연 영상 (예정)" data-notes="이 슬라이드는 추후 촬영할 시연 영상을 삽입하기 위해 공란으로 비워 두었습니다. 권장 순서는 AI 한 문장 설정 → 리포트·Q&A·장비 비교 → 내 일정 스냅샷 → 현장 후기 연동입니다. (약 10초)">
+      <!-- SLIDE 10: 06 시연 영상 -->
+      <section class="slide canvas-bg" data-title="06 시연 영상 (4:47)" data-notes="마운자로 6펜을 든 오사카 귀국일 여행자의 실제 여정을 4분 47초 동안 보여드립니다. AI 멀티턴(대화+버튼) → 연속 경로·항공편 → 보냉 옵션 실시간 전환 → RAG Q&A → 스냅샷·공지·현장 후기 순서입니다. (영상 4분 47초)">
         <div class="slide-top">
-          <div class="eyebrow">06 DEMO VIDEO</div>
+          <div class="eyebrow">06 DEMO VIDEO · 4:47</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
         </div>
         <div class="slide-header">
-          <h2 class="slide-title">시연 영상</h2>
-          <p class="slide-subtitle">촬영 완료 후 이 영역에 최종 시연 영상을 삽입합니다. (공란 유지)</p>
+          <h2 class="slide-title">시연 영상 — 오사카 귀국일 연속 여정</h2>
+          <p class="slide-subtitle">마운자로 6펜 휴대 페르소나 · AI 멀티턴 설정부터 리포트·RAG Q&amp;A·스냅샷·현장 후기까지</p>
         </div>
         <div class="slide-body">
-          <div class="video-placeholder">
-            <div class="video-play-ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></div>
-            <div style="font-size:21px;font-weight:700;color:var(--ink);">시연 영상 삽입 영역</div>
-            <div style="font-size:14px;color:var(--ink-subtle);">별도 촬영본(.mp4 / YouTube 임베드)을 이 위치에 추가합니다.</div>
+          <div class="video-shell">
+            <video class="demo-video-el" src="assets/coldtrip-demo.mp4" poster="assets/coldtrip-demo-poster.jpg" controls preload="metadata" playsinline></video>
+            <div class="video-print-poster">
+              <img src="assets/coldtrip-demo-poster.jpg" alt="ColdTrip 시연 영상 대표 장면" />
+              <div class="video-print-badge">
+                <div class="video-print-play"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 21 12 7 20 7 4"/></svg></div>
+                <div class="video-print-caption">
+                  <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;">ColdTrip 오사카 시연 영상 (04:47)</div>
+                  <div style="font-size:14px;font-weight:500;opacity:0.92;margin-top:3px;">assets/coldtrip-demo.mp4 · HTML 발표자료에서 바로 재생</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="slide-footer"><span>권장 컷: ① AI 한 문장 설정 → ② 리포트 · Q&amp;A · 장비 비교 → ③ 내 일정 스냅샷 → ④ 현장 후기 연동</span><span class="slide-page">10 / 20</span></div>
+        <div class="slide-footer"><span>① AI 멀티턴(7→9→10/10) → ② 연속 경로 · 항공편 → ③ 보냉 비교 · 온도 곡선 → ④ RAG Q&amp;A → ⑤ 스냅샷 · 공지 · 후기</span><span class="slide-page">10 / 20</span></div>
       </section>
 
       <!-- SLIDE 11: 07 적용 패턴 & 핵심 알고리즘 (NO CODE DUMPS) -->
-      <section class="slide" data-title="07 적용 패턴 & 핵심 알고리즘" data-notes="장애가 나도 사용자에게 거짓 안전 정보를 주지 않도록 네 가지 핵심 설계 패턴을 적용했습니다. 외부 장애 격리, 계산과 설명의 분리, 스냅샷 보호, 그리고 비용 절감형 배치입니다. (약 35초)">
+      <section class="slide" data-title="07 적용 패턴 & 핵심 알고리즘" data-notes="외부 장애 격리, 계산과 설명 분리, 스냅샷 보호, 변경분만 갱신하는 배치 등 네 가지 신뢰 패턴을 적용했습니다. (약 25초)">
         <div class="slide-top">
           <div class="eyebrow">07 PATTERNS &amp; ALGORITHMS</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1584,7 +1621,7 @@
       </section>
 
       <!-- SLIDE 12: 07 핵심 알고리즘 설계 심화 (VISUAL, LISTENER-FRIENDLY — NO RAW CODE!) -->
-      <section class="slide canvas-bg" data-title="07 핵심 알고리즘 설계 심화" data-notes="복잡한 수식 대신 직관적인 흐름으로 설명드리겠습니다. 약 온도는 냉매가 유지되는 동안 보냉 온도에 가깝다가, 냉매가 끝나면 바깥 기온을 향해 서서히 올라갑니다. 오른쪽은 불필요한 AI 요약 비용을 막는 지문 비교 원리와 다단계 장소 검색입니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="07 핵심 알고리즘 설계 심화" data-notes="냉매 유지·종료 시점을 반영해 뉴턴 냉각 곡선으로 극값을 계산하고, 후기 요약은 SHA-256 해시가 바뀐 곳만 재생성합니다. (약 25초)">
         <div class="slide-top">
           <div class="eyebrow">07 ALGORITHM DEEP DIVE</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1699,7 +1736,7 @@
       </section>
 
       <!-- SLIDE 13: 08 기대 효과 -->
-      <section class="slide" data-title="08 기대 효과" data-notes="실제 측정한 검증 지표입니다. 프론트 165개 테스트, 백엔드 57개 테스트 클래스와 CI 통과, Redis 캐시 히트 36ms, 프롬프트 5/8에서 8/8 개선, 라이브 AI 요약 11건 생성까지 실제 실행으로 확인했습니다. (약 30초)">
+      <section class="slide" data-title="08 기대 효과" data-notes="프론트 185건·백엔드 255건 자동 테스트 통과, Redis 캐시 히트 27~36ms, 프롬프트 정확 사례 개선, 라이브 AI 요약까지 실환경에서 검증했습니다. (약 22초)">
         <div class="slide-top">
           <div class="eyebrow">08 EXPECTED IMPACT</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1748,8 +1785,8 @@
           </div>
 
           <div class="grid-5" style="flex:1;align-items:stretch;">
-            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">165/165</div><div class="kpi-label" style="font-size:15px;">FE 단위 테스트</div><div class="kpi-note" style="font-size:12.5px;">ESLint 0 · 빌드 PASS</div></div>
-            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">57</div><div class="kpi-label" style="font-size:15px;">BE 테스트 클래스</div><div class="kpi-note" style="font-size:12.5px;">251건 통과 · CI PASS</div></div>
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">185</div><div class="kpi-label" style="font-size:15px;">FE 단위 테스트</div><div class="kpi-note" style="font-size:12.5px;">ESLint 0 · 빌드 PASS</div></div>
+            <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">255</div><div class="kpi-label" style="font-size:15px;">BE 테스트 통과</div><div class="kpi-note" style="font-size:12.5px;">CI 자동 검증 PASS</div></div>
             <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num teal" style="font-size:38px;">36ms</div><div class="kpi-label" style="font-size:15px;">Redis 캐시 히트</div><div class="kpi-note" style="font-size:12.5px;">콜드 3,067ms → 웜 36ms</div></div>
             <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num teal" style="font-size:38px;">5/8→8/8</div><div class="kpi-label" style="font-size:15px;">프롬프트 정확 사례</div><div class="kpi-note" style="font-size:12.5px;">동일 8건 전후 비교</div></div>
             <div class="kpi-card" style="padding:22px 14px;display:flex;flex-direction:column;justify-content:center;"><div class="kpi-num" style="font-size:38px;">11건</div><div class="kpi-label" style="font-size:15px;">라이브 AI 요약</div><div class="kpi-note" style="font-size:12.5px;">시드 33건 배치 생성</div></div>
@@ -1780,7 +1817,7 @@
       </section>
 
       <!-- SLIDE 14: 09 개발 후기 — 개인별 회고 -->
-      <section class="slide canvas-bg" data-title="09 개발 후기" data-notes="2주간 각자 맡은 도메인의 장애와 경계 조건을 직접 겪으며 해결했습니다. (약 25초)">
+      <section class="slide canvas-bg" data-title="09 개발 후기" data-notes="2주간 두 명이 핵심 엔진과 외부 연동·지도/후기를 분담해 경계 조건과 장애 대응을 직접 해결했습니다. (약 18초)">
         <div class="slide-top">
           <div class="eyebrow">09 RETROSPECTIVE</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1844,7 +1881,7 @@
       </section>
 
       <!-- SLIDE 15: 10 AI 사용 보고서 — 전체 전략 & 6대 활용 영역 -->
-      <section class="slide" data-title="10 AI 사용 보고서 — 전략" data-notes="저희 AI 전략의 출발점은 명확합니다. 수치와 위험 판정은 Java가 맡고, 데이터 수집·전처리 3종과 추론·Agent 3종으로 역할을 분리했습니다. 각 카드 하단에 실제 입력에서 출력으로 바뀌는 흐름과 핵심 수치를 함께 담았습니다. (약 30초)">
+      <section class="slide" data-title="10 AI 사용 보고서 — 전략" data-notes="수치와 판정은 Java가 맡고, 데이터 수집·전처리 3종과 추론·설명 3종으로 역할을 명확히 분리했습니다. (약 15초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -1948,7 +1985,7 @@
       </section>
 
       <!-- SLIDE 16: 10 AI 보고서 ①/③ — 데이터 수집 · 전처리 · RAG 관리 -->
-      <section class="slide canvas-bg" data-title="10 AI 보고서 ① 데이터·RAG" data-notes="첫 번째로 AI가 활용하는 데이터를 어떻게 수집·전처리·관리하는지 보여드리겠습니다. 공식 규정 5건은 임베딩으로 벡터화하고, 해외 뉴스는 HTML을 정제해 12,000자 안에서 요약하며, 현장 후기는 개인정보를 가린 뒤 변경된 장소만 요약합니다. 각 카드 아래에 실제 처리 예시도 넣었습니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="10 AI 보고서 ① 데이터·RAG" data-notes="공식 규정 5건과 해외 뉴스 20건을 벡터 저장소에 복원하고, 개인정보는 [가림] 처리 후 요약합니다. (약 15초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT · ① / ③</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -2019,7 +2056,7 @@
       </section>
 
       <!-- SLIDE 17: 10 AI 보고서 ②/③ — 프롬프트 엔지니어링 -->
-      <section class="slide canvas-bg" data-title="10 AI 보고서 ② 프롬프트" data-notes="두 번째는 프롬프트 엔지니어링 실측 개선 사례입니다. '집에서 숙소로 11시 도착'이라고 입력하면 기존 모델은 집과 숙소를 지도에 검색하고 도착 시각을 출발로 착각했습니다. 4단계 해석 규칙과 대조 예시를 넣어 동일 8건 평가에서 5건에서 8건 모두 통과하도록 개선했습니다. (약 40초)">
+      <section class="slide canvas-bg" data-title="10 AI 보고서 ② 프롬프트" data-notes="일반 명사 오추출과 도착·출발 시각 혼동을 4단계 해석 규칙으로 바로잡아 동일 8건 비교 전부를 통과시켰습니다. (약 18초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT · ② / ③</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -2072,7 +2109,7 @@
       </section>
 
       <!-- SLIDE 18: 10 AI 보고서 ③/③ — 실제 AI 검증 화면 & 구조화·최적화 -->
-      <section class="slide canvas-bg" data-title="10 AI 보고서 ③ 검증·최적화" data-notes="마지막 AI 보고입니다. 왼쪽은 실제 라이브 서버에서 국토교통부 공식 출처를 인용해 검증 통과한 AI 실내 대안 코치 화면입니다. 오른쪽 네 가지 전략으로 출력 형식, 중복 비용, 비회원 악용, 타임아웃 폴백을 모두 통제했습니다. (약 35초)">
+      <section class="slide canvas-bg" data-title="10 AI 보고서 ③ 검증·최적화" data-notes="숫자·출처 검증 실패 시 안전 안내문으로 대체하고, 타임아웃·예비 모델 자동 전환으로 안정성을 확보했습니다. (약 12초)">
         <div class="slide-top">
           <div class="eyebrow">10 AI USAGE REPORT · ③ / ③</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -2144,7 +2181,7 @@
       </section>
 
       <!-- SLIDE 19: 부록 · 요구사항 충족 현황 (단독 페이지) -->
-      <section class="slide" data-title="부록 · 요구사항 현황" data-notes="EnjoyTrip 명세서와 콜드체인 확장 요구사항의 충족 현황을 한 표로 정리했습니다. 범위에서 제외한 항목과 통합한 기능도 함께 기록했습니다. (약 20초)">
+      <section class="slide" data-title="부록 · 요구사항 현황" data-notes="명세서 충족 현황은 Q&A 참고용 부록으로 두었습니다. (약 5초)">
         <div class="slide-top">
           <div class="eyebrow">APPENDIX</div>
           <div class="slide-brand-mini"><img src="assets/coldtrip-mark.png" alt="" />ColdTrip</div>
@@ -2184,7 +2221,7 @@
       </section>
 
       <!-- SLIDE 20: 감사합니다 · Q&A (독립 엔딩 페이지) -->
-      <section class="slide" data-title="감사합니다 · Q&A" data-notes="경청해 주셔서 감사합니다. 궁금하신 점이나 피드백이 있으시면 편하게 질문해 주세요. (마무리)" style="background:linear-gradient(155deg,#0B3A63 0%,#0F4C81 55%,#0F766E 100%);color:#FFFFFF;padding:64px;justify-content:space-between;align-items:center;text-align:center;">
+      <section class="slide" data-title="감사합니다 · Q&A" data-notes="영상과 발표를 끝까지 경청해 주셔서 감사합니다. 질문 있으시면 편하게 말씀해 주세요. (약 5초)" style="background:linear-gradient(155deg,#0B3A63 0%,#0F4C81 55%,#0F766E 100%);color:#FFFFFF;padding:64px;justify-content:space-between;align-items:center;text-align:center;">
         <div style="display:inline-flex;align-items:center;gap:12px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);padding:8px 18px;border-radius:999px;">
           <img src="assets/coldtrip-mark.png" alt="ColdTrip 로고" style="width:26px;height:26px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />
           <span style="font-size:14px;font-weight:700;letter-spacing:0.04em;color:#E0F2FE;">ColdTrip · 냉장 의약품 여행 안전 플래너</span>
@@ -2208,7 +2245,9 @@
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:16px;font-size:13px;color:rgba(224,242,254,0.85);">
+        <div style="display:flex;align-items:center;gap:14px;font-size:14px;color:rgba(224,242,254,0.92);">
+          <strong style="color:#FFFFFF;">https://coldtrip.medandro.com</strong>
+          <span>·</span>
           <span>github.com/Team-ColdTrip/ColdTrip</span>
           <span>·</span>
           <span>20 / 20</span>
