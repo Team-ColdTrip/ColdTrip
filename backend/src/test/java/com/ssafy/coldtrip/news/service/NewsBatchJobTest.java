@@ -12,6 +12,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class NewsBatchJobTest {
+    @Test
+    void portfolioOnlySummarizesDuringMonthlyRun() throws Exception {
+        var config = new NewsBatchConfig();
+        var repository = config.newsJobRepository();
+        var localization = mock(NewsLocalizationService.class);
+        var job = config.travelNewsJob(repository, config.batchTransactionManager(), mock(NewsCollector.class), localization);
+        var runner = new NewsBatchJobRunner(config.newsJobLauncher(repository), job);
+        runner.summaryCron = "0 0 9 1 * *";
+        runner.run();
+        runner.runScheduled();
+        org.mockito.Mockito.verifyNoInteractions(localization);
+        runner.summarizeMonthly();
+        verify(localization).localizePending();
+    }
 
     @Test
     void collectsAndLocalizesThroughOneBatchJob() throws Exception {

@@ -11,7 +11,7 @@ public class SpringAiConfig {
 
     /** ai-live에서만 임베딩 모델을 사용하는 메모리 벡터 저장소를 만든다. */
     @Bean
-    @Profile("ai-live")
+    @Profile("ai-live & !portfolio")
     public SimpleVectorStore regulationVectorStore(EmbeddingModel embeddingModel) {
         return SimpleVectorStore.builder(embeddingModel).build();
     }

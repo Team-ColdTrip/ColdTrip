@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
 
 /** ai-live 프로필에서 공식 문서를 임베딩하고 관련 근거만 검색한다. */
 @Component
-@Profile("ai-live")
+@Profile("ai-live & !portfolio")
 public class SimpleVectorRegulationRetriever implements RegulationRetriever {
     private static final Logger log = LoggerFactory.getLogger(SimpleVectorRegulationRetriever.class);
     private final SimpleVectorStore vectorStore;

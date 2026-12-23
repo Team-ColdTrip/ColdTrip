@@ -19,7 +19,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("ai-live")
+@Profile("ai-live & !portfolio")
 public class ReviewSummaryBatch {
     private static final Logger log = LoggerFactory.getLogger(ReviewSummaryBatch.class);
     private final ReviewMapper mapper;
