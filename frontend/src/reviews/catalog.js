@@ -1,6 +1,8 @@
 import places from './places.json'
 
 export { places }
+const examples = new Map(places.map(place => [place.id, place.exampleReview]))
+export const exampleFor = id => examples.get(id)
 export const cities = ['도쿄', '오사카', '방콕', '파리', '부산', '후쿠오카']
 export const types = { clinic: '병원 · 약국', hotel: '숙소 냉장고', airport: '공항 보안검색', outdoor: '야외 일정' }
 export function assessment(place) {

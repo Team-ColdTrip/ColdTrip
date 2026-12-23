@@ -29,7 +29,7 @@ function formatTemperature(point) {
             <div class="temperature-curve__legend" aria-label="범례">
                 <span v-if="chart.currentPoints.length > 0" class="temperature-curve__legend-item">
                     <span class="temperature-curve__swatch temperature-curve__swatch--current" aria-hidden="true"></span>
-                    변경 후
+                    {{ chart.previousPoints.length > 0 ? '변경 후' : '예상 온도' }}
                 </span>
                 <span v-if="chart.previousPoints.length > 0" class="temperature-curve__legend-item">
                     <span class="temperature-curve__swatch temperature-curve__swatch--previous" aria-hidden="true"></span>

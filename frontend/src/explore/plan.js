@@ -54,10 +54,11 @@ export function validateStep(step, plan) {
         const [departure, recommended, deadline, flight] = [
             plan.departureAt, plan.recommendedArrival, plan.checkInDeadline, plan.flightAt,
         ].map(localTimestamp)
-        if (!(departure < flight && recommended < deadline && deadline < flight)) {
+        if (!Number.isFinite(departure)) return '출발 시각을 입력해 주세요.'
+        if (plan.includeFlight !== false && !(departure < flight && recommended < deadline && deadline < flight)) {
             return '일정을 모두 입력하고 권장 도착 → 수속 마감 → 항공편 출발 순서를 확인해 주세요.'
         }
-        if (!validMinutes(plan.flightToHomeMinutes, 1)) {
+        if (plan.includeFlight !== false && !validMinutes(plan.flightToHomeMinutes, 1)) {
             return '항공편 출발부터 귀가까지는 1분 이상 입력해 주세요.'
         }
         const coolingError = validateCoolingConditions(plan)
@@ -66,7 +67,7 @@ export function validateStep(step, plan) {
             return '구매액은 0 이상의 숫자로 입력해 주세요.'
         }
         const exposureStart = plan.mode === 'BRING_RETURN' ? departure - plan.carriedMinutes * 60_000 : departure
-        if ((flight - exposureStart) / 60_000 + plan.flightToHomeMinutes > maxTripMinutes) {
+        if (plan.includeFlight !== false && (flight - exposureStart) / 60_000 + plan.flightToHomeMinutes > maxTripMinutes) {
             return '출발부터 귀가까지의 일정을 31일 이내로 입력해 주세요.'
         }
     }
@@ -85,19 +86,21 @@ export function missingCoordinates(plan) {
 }
 
 export function simulationRequest(plan) {
+    const includeFlight = plan.includeFlight !== false
     const pickup = plan.mode === 'PICKUP_RETURN'
     const location = (place) => ({ latitude: place.lat, longitude: place.lng })
     return {
         cityCode: plan.cityCode,
         mode: plan.mode,
         departureAt: plan.departureAt,
-        schedule: { recommendedArrival: plan.recommendedArrival, checkInDeadline: plan.checkInDeadline },
-        flightAt: plan.flightAt,
-        flightToHomeMinutes: plan.flightToHomeMinutes,
+        schedule: includeFlight ? { recommendedArrival: plan.recommendedArrival, checkInDeadline: plan.checkInDeadline } : null,
+        flightAt: includeFlight ? plan.flightAt : null,
+        flightToHomeMinutes: includeFlight ? plan.flightToHomeMinutes : 0,
         carriedMinutes: pickup ? 0 : plan.carriedMinutes,
         conditions: { initialC: 5, lowerC: 2, upperC: 8, packC: plan.packC ?? 5, packMinutes: plan.packMinutes, halfMinutes: plan.halfMinutes ?? 60 },
         purchases: { totalUsd: plan.totalUsd, additionalJpy: plan.additionalJpy },
-        modifiers: { flightDelayHours: 0, heatwaveDeltaC: 0, securityDelayMinutes: 0, ...plan.modifiers },
+        modifiers: { flightDelayHours: 0, heatwaveDeltaC: 0, securityDelayMinutes: 0, ...plan.modifiers,
+            ...(!includeFlight && { flightDelayHours: 0, securityDelayMinutes: 0 }) },
         route: {
             pickupIndex: pickup ? plan.waypoints.findIndex(({ id }) => id === plan.pickupId) : null,
             itinerary: {

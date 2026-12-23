@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { apiClient } from '../src/api/client.js'
 import { reviewsApi } from '../src/api/reviews.js'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const read = file => fs.readFileSync(path.join(root, file), 'utf8')
 
 test('공개 후기 조회와 요약 요청에 로그인 토큰을 요구하지 않는다', async t => {
     const request = t.mock.method(apiClient, 'request', async () => ({ status: 200, data: { data: [] } }))
@@ -41,4 +47,17 @@ test('작성자 권한 오류와 상태 코드를 화면에 전달한다', async
         throw { response: { status: 403, data: { message: '본인이 작성한 후기만 변경할 수 있어요.' } } }
     })
     await assert.rejects(reviewsApi.remove('other-token', 7), error => error.status === 403 && /본인/.test(error.message))
+})
+
+test('장소 상세는 AI 종합평가 문구만 표시하고 반복 라벨과 근거 목록을 숨긴다', () => {
+    const view = read('src/views/PlaceDetailView.vue')
+    const css = read('src/reviews/reviews.css')
+
+    assert.match(view, /\{\{ assessment\?\.headline \}\}/)
+    assert.match(view, /\{\{ assessment\?\.summary \}\}/)
+    assert.equal(view.includes('assessment?.evidence'), false)
+    assert.equal(view.includes('AI 장소 종합 평가</p>'), false)
+    assert.equal(view.includes('기본 안내 평가</p>'), false)
+    assert.equal(view.includes('실제 이용 조건은 방문 전 해당 시설에 확인해 주세요.'), false)
+    assert.equal(css.includes('.review-evidence'), false)
 })

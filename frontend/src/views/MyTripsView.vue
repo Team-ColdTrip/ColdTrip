@@ -15,7 +15,7 @@ const statusInfo = {
     CURRENT: {
         label: '최신 조건과 일치', badge: 'bg-emerald-100 text-emerald-800',
         panel: 'border-emerald-200 bg-emerald-50', title: '지금 다시 계산해도 같은 조건이에요',
-        description: '저장한 뒤 날씨·환율 등 확인 조건이 달라지지 않았어요.',
+        description: '저장한 뒤 날씨 등 확인 조건이 달라지지 않았어요.',
     },
     STALE: {
         label: '재확인 필요', badge: 'bg-amber-100 text-amber-900',
@@ -143,7 +143,7 @@ onMounted(async () => {
                             <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 <div class="rounded-xl bg-slate-50 p-3"><dt class="text-xs text-slate-500">저장 당시 판정</dt><dd class="mt-1"><span class="rounded-full px-2 py-0.5 text-sm font-bold" :class="selectedVerdict.badge">{{ selectedVerdict.label }}</span></dd></div>
                                 <div class="rounded-xl bg-slate-50 p-3"><dt class="text-xs text-slate-500">온도 범위</dt><dd class="mt-1 font-bold tabular-nums">{{ formatTemp(selected.report.minTempC) }} ~ {{ formatTemp(selected.report.maxTempC) }}</dd></div>
-                                <div class="rounded-xl bg-slate-50 p-3"><dt class="text-xs text-slate-500">공항 여유</dt><dd class="mt-1 font-bold tabular-nums">{{ formatMinutes(selected.report.airportMarginMin) }}</dd></div>
+                                <div class="rounded-xl bg-slate-50 p-3"><dt class="text-xs text-slate-500">약 휴대 시간</dt><dd class="mt-1 font-bold tabular-nums">{{ formatMinutes(selected.report.samples?.at(-1)?.elapsedMinutes) }}</dd></div>
                                 <div class="rounded-xl bg-slate-50 p-3"><dt class="text-xs text-slate-500">저장 버전</dt><dd class="mt-1 font-bold tabular-nums">v{{ selected.version }}</dd></div>
                             </dl>
                             <p v-if="selected.report.degradedMode" class="mt-4 text-sm text-amber-900">저장 당시 일부 데이터에 대체값을 사용했어요.</p>

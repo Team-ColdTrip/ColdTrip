@@ -8,6 +8,7 @@ import airportPhoto from '../assets/places/airport.jpg'
 import clinicPhoto from '../assets/places/clinic.jpg'
 import hotelPhoto from '../assets/places/hotel.jpg'
 import attractionPhoto from '../assets/places/attraction.jpg'
+import curatedPlaces from '../data/curated-places.json' with { type: 'json' }
 import { kindOf } from './placeKind.js'
 
 export const cityCards = {
@@ -73,7 +74,17 @@ const presetPlaces = {
 }
 
 export function catalogFor(city) {
-    return (presetPlaces[city] ?? []).map(([title, address, lat, lng, kind], index) => ({
+    const preset = presetPlaces[city] ?? []
+    const curated = curatedPlaces[city] ?? []
+    const seen = new Set()
+    const merged = []
+    for (const entry of [...preset, ...curated]) {
+        const key = String(entry[0] ?? '').normalize('NFKC').toLowerCase().replace(/[\s·\-()]/g, '')
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        merged.push(entry)
+    }
+    return merged.map(([title, address, lat, lng, kind], index) => ({
         title, address, lat, lng, kind, source: 'PRESET', externalId: city + '-' + index,
     }))
 }

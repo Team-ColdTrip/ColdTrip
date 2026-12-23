@@ -75,10 +75,11 @@ public class ReportService {
         String recommended = gears.recommendedId(metrics.totalMinutes());
         ReportDto.GearAdvice gear = gearAdvice(cooler, recommended);
         ReportFacts facts = facts(plan, medicine, body.opened(), body.quantity(), cooler, report, metrics);
-        List<RegulationSource> sources = sources(plan, medicine, "여정 중 냉장 의약품 보관과 기내 반입");
+        List<RegulationSource> sources = sources(facts, plan.schedule() == null
+                ? "이동 중 냉장 의약품 보관 온도와 동결 예방" : "여정 중 냉장 의약품 보관과 기내 반입");
         Explanation explanation = explain(facts, sources, plan);
-        return new ReportDto.Advice(explanation.status(), explanation.diagnosis(), sources,
-                actions(cooler, facts, recommended), checklist(plan, cooler), gear, metrics);
+        return new ReportDto.Advice(explanation.status(), explanation.diagnosis(), explanation.sources(),
+                actions(cooler, facts, recommended), checklist(plan, cooler), gear, metrics, explanation.guide());
     }
 
     /** 같은 사실과 출처로 질문에 답한다. 모델을 쓸 수 없거나 검증을 통과하지 못하면 결정론적 문구를 쓴다. */
@@ -93,17 +94,21 @@ public class ReportService {
         SimulationResponse report = simulate.simulate(plan);
         ReportDto.Metrics metrics = metrics(plan, report);
         ReportFacts facts = facts(plan, medicine, body.opened(), body.quantity(), cooler, report, metrics);
-        List<RegulationSource> sources = sources(plan, medicine, body.question());
+        List<RegulationSource> sources = sources(facts, body.question());
         Optional<ReportAnswer> generated = answerWithinDeadline(facts, body.question(), sources);
         if (generated.isPresent() && validAnswer(generated.get(), facts, sources, plan)) {
-            return new ReportDto.Answer(ReportDto.Status.OK, generated.get().answer().strip(), sources);
+            return new ReportDto.Answer(ReportDto.Status.OK, generated.get().answer().strip(),
+                    sources.stream().filter(source -> generated.get().sourceIds().contains(source.id())).toList());
         }
         return new ReportDto.Answer(ReportDto.Status.FALLBACK, deterministicAnswer(facts, body.question()), sources);
     }
 
-    private List<RegulationSource> sources(SimulationRequest plan, String medicine, String question) {
+    private List<RegulationSource> sources(ReportFacts facts, String question) {
         try {
-            List<RegulationSource> found = regulations.retrieve(question + " " + medicine, plan.cityCode().name());
+            List<RegulationSource> found = regulations.retrieve("의약품 운반 중 온도 관리와 보관 " + question
+                    + " " + facts.medicineName() + (facts.opened() ? " 개봉" : " 미개봉")
+                    + " " + facts.coolerName() + (facts.includesFlight() ? " 항공 운송" : " 지상 이동")
+                    + (facts.freezeRisk() ? " 동결 예방" : "") + (facts.heatRisk() ? " 고온 노출" : ""), facts.cityCode());
             return found == null ? List.of() : found;
         } catch (RuntimeException exception) {
             return List.of();
@@ -221,7 +226,8 @@ public class ReportService {
                 MEDICINE_NAMES.getOrDefault(medicine, MEDICINE_NAMES.get("other")), opened, safeQuantity, cooler,
                 gearName, report.verdict().name(), report.minTempC(), report.maxTempC(), report.airportMarginMin(),
                 report.freezeRisk(), report.heatRisk(), report.customsApplicable(), report.customsCompliant(),
-                report.degradedMode(), metrics.totalMinutes(), metrics.above8Minutes(), metrics.freezeMinutes());
+                report.degradedMode(), metrics.totalMinutes(), metrics.above8Minutes(), metrics.freezeMinutes(),
+                plan.schedule() != null, plan.route().itinerary().stops().size());
     }
 
     private String gearName(String cooler) {
@@ -253,14 +259,20 @@ public class ReportService {
                     tumbler ? "장거리 일정에 맞춘 보냉 조건으로 다시 계산" : "의료용 냉매 조건으로 다시 계산",
                     "switch_gear", recommendedId));
         }
-        if (!"SAFE".equals(facts.verdict()) && facts.airportMarginMin() < 45) {
+        if (!"SAFE".equals(facts.verdict()) && (facts.heatRisk() || facts.above8Minutes() > 0)) {
             actions.add(new ReportDto.Action("act-trim", "야외 관광 시간 1시간 줄이기",
-                    "공항 도착 여유 확보", "trim_outdoor", "60"));
+                    "야외 체류를 줄인 조건으로 다시 계산", "trim_outdoor", "60"));
         }
         return actions;
     }
 
     private List<ReportDto.ChecklistItem> checklist(SimulationRequest plan, String cooler) {
+        if (plan.schedule() == null) {
+            return List.of(
+                    new ReportDto.ChecklistItem("chk-route", "이동 중 대기 시간과 경유지 체류 시간이 빠지지 않았는지 확인하세요.", true),
+                    new ReportDto.ChecklistItem("chk-gear", "출발 전에 제품 보관 안내와 보냉 장비의 사용 조건을 확인하세요.", true),
+                    new ReportDto.ChecklistItem("chk-end", "도착지에서 바로 보관할 수 있는지 미리 확인하세요.", false));
+        }
         boolean domestic = "BUSAN".equals(plan.cityCode().name());
         String security = gears.find(cooler).map(GearCatalog.Gear::securityRule)
                 .orElse("보냉 장비의 공항 반입 규정을 확인하세요.");
@@ -284,10 +296,11 @@ public class ReportService {
                     () -> narrator.diagnose(new ReportNarrationContext(facts, sources)));
             Optional<ReportNarration> narration = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (narration.isPresent() && validDiagnosis(narration.get(), facts, sources, plan)) {
-                return new Explanation(ReportDto.Status.OK, narration.get().diagnosis().strip());
+                return new Explanation(ReportDto.Status.OK, narration.get().diagnosis().strip(),
+                        narration.get().guide(), sources.stream().filter(source -> narration.get().sourceIds().contains(source.id())).toList());
             }
             if (narration.isPresent()) {
-                log.info("Report diagnosis rejected: {}", narration.get());
+                log.info("Report diagnosis rejected by validation");
             }
         } catch (TimeoutException exception) {
             // 시간 예산을 넘기면 결정론적 문구를 쓰고 남은 모델 호출을 취소한다.
@@ -298,7 +311,7 @@ public class ReportService {
             if (future != null) future.cancel(true);
             Thread.currentThread().interrupt();
         }
-        return new Explanation(ReportDto.Status.FALLBACK, deterministicDiagnosis(facts));
+        return new Explanation(ReportDto.Status.FALLBACK, deterministicDiagnosis(facts), null, sources);
     }
 
     private Optional<ReportAnswer> answerWithinDeadline(ReportFacts facts, String question,
@@ -323,14 +336,23 @@ public class ReportService {
     private boolean validDiagnosis(ReportNarration narration, ReportFacts facts, List<RegulationSource> sources,
                                    SimulationRequest plan) {
         String text = narration.diagnosis();
-        return validText(text, 500) && numbersAllowed(text, allowedNumbers(facts, sources, plan))
+        String guide = narration.guide();
+        if (guide != null && (!validText(guide, 350) || outsideScope(guide)
+                || !numbersAllowed(guide, allowedNumbers(facts, sources, plan)))) return false;
+        return validText(text, 500) && !outsideScope(text)
+                && numbersAllowed(text, allowedNumbers(facts, sources, plan))
                 && sourcesAllowed(narration.sourceIds(), sources);
+    }
+
+    private static boolean outsideScope(String text) {
+        return text.contains("왕복") || text.contains("공항 여유") || text.contains("수속 여유");
     }
 
     private boolean validAnswer(ReportAnswer answer, ReportFacts facts, List<RegulationSource> sources,
                                 SimulationRequest plan) {
         String text = answer.answer();
-        return validText(text, 600) && numbersAllowed(text, allowedNumbers(facts, sources, plan))
+        return validText(text, 600) && !outsideScope(text)
+                && numbersAllowed(text, allowedNumbers(facts, sources, plan))
                 && sourcesAllowed(answer.sourceIds(), sources);
     }
 
@@ -355,7 +377,8 @@ public class ReportService {
         addValue(allowed, facts.quantity());
         addValue(allowed, facts.minTempC());
         addValue(allowed, facts.maxTempC());
-        addValue(allowed, facts.airportMarginMin());
+        addValue(allowed, facts.stopCount());
+        if (facts.includesFlight()) addValue(allowed, facts.airportMarginMin());
         addValue(allowed, facts.totalMinutes());
         addValue(allowed, facts.above8Minutes());
         addValue(allowed, facts.freezeMinutes());
@@ -429,16 +452,9 @@ public class ReportService {
 
     private static String deterministicDiagnosis(ReportFacts facts) {
         String range = format1(facts.minTempC()) + "~" + format1(facts.maxTempC()) + "℃";
-        return switch (facts.verdict()) {
-            case "SAFE" -> facts.cityName() + " 여정은 예상 약 온도 " + range + "로 냉장 구간을 유지해요. "
-                    + "공항 여유 " + facts.airportMarginMin() + "분과 " + facts.coolerName()
-                    + " 보냉 상태를 출발 전에 다시 확인해 주세요.";
-            case "CAUTION" -> facts.cityName() + " 여정은 예상 약 온도 " + range + "로 여유가 빠듯해요. "
-                    + facts.coolerName() + " 대신 다른 보냉 장비 조건을 검토하고 공항 여유 "
-                    + facts.airportMarginMin() + "분을 확인해 주세요.";
-            default -> facts.cityName() + " 여정은 위험 판정이에요. 예상 약 온도 " + range + ", 공항 여유 "
-                    + facts.airportMarginMin() + "분이에요. 아래 원클릭 수정과 체크리스트를 먼저 확인해 주세요.";
-        };
+        return facts.cityName() + " 여정의 예상 약 온도는 " + range + "입니다. "
+                + ("SAFE".equals(facts.verdict()) ? "냉장 구간과 보냉 조건을 출발 전에 확인해 주세요."
+                : "계산 조건과 아래 체크리스트를 다시 확인해 주세요.");
     }
 
     private static String deterministicAnswer(ReportFacts facts, String question) {
@@ -459,9 +475,8 @@ public class ReportService {
                     + "아이스팩·의약품 기내 반입 기준은 항공사와 공항 안내를 확인하세요.";
         }
         return "현재 " + facts.cityName() + " 일정은 예상 약 온도 " + format1(facts.minTempC()) + "~"
-                + format1(facts.maxTempC()) + "℃, 공항 여유 " + facts.airportMarginMin()
-                + "분으로 계산됐어요. 비행기 반입, 숙소 냉장고, 상온 보관 기한, 현지 처방에 대해 물어보세요.";
+                + format1(facts.maxTempC()) + "℃로 계산됐어요. 이동 시간과 보냉 장비를 다시 확인해 주세요.";
     }
 
-    private record Explanation(ReportDto.Status status, String diagnosis) { }
+    private record Explanation(ReportDto.Status status, String diagnosis, String guide, List<RegulationSource> sources) { }
 }

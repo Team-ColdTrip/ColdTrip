@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { photoAttribution, photoThumbnail } from './placePhoto.js'
 
 const props = defineProps({
@@ -9,6 +9,7 @@ const props = defineProps({
     fallback: { type: String, required: true },
 })
 
+const img = ref(null)
 const thumbnail = computed(() => photoThumbnail(props.photo))
 const failed = ref(false)
 const imageUrl = computed(() => {
@@ -18,11 +19,22 @@ const imageUrl = computed(() => {
 
 const loaded = ref(false)
 const attribution = computed(() => loaded.value && !failed.value && thumbnail.value && imageUrl.value === thumbnail.value ? photoAttribution(props.photo) : null)
-watch(imageUrl, () => { loaded.value = false })
+
+function syncComplete() {
+    if (img.value?.complete && img.value.naturalWidth > 0) loaded.value = true
+}
+
+watch(imageUrl, async () => {
+    loaded.value = false
+    await nextTick()
+    syncComplete()
+})
 
 watch(thumbnail, () => {
     failed.value = false
 })
+
+onMounted(syncComplete)
 
 function onError() {
     failed.value = true
@@ -32,7 +44,7 @@ function onError() {
 <template>
     <figure class="place-photo">
         <div class="travel-result-thumb">
-            <img v-if="imageUrl" :key="imageUrl" :src="imageUrl" :alt="title" class="travel-result-photo" :class="{ visible: loaded }" loading="lazy" @load="loaded = true" @error="onError">
+            <img v-if="imageUrl" ref="img" :key="imageUrl" :src="imageUrl" :alt="title" class="travel-result-photo" :class="{ visible: loaded }" @load="loaded = true" @error="onError">
         </div>
         <figcaption v-if="attribution" class="place-photo-credit">
             <span v-if="attribution.source">출처:

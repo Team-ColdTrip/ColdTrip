@@ -40,7 +40,8 @@ public class SimulationService implements SimulateTrip {
             var weather = applyHeatwave(
                     external.getForecastTemp(request.cityCode().name(), request.departureAt().toLocalDate()),
                     modifiers.heatwaveDeltaC());
-            var customs = customsService.evaluate(request.cityCode(), request.purchases());
+            var customs = request.schedule() == null ? new CustomsResult(false, true, false)
+                    : customsService.evaluate(request.cityCode(), request.purchases());
             var before = request.before() == null ? null : evaluate(request, request.before(), weather, customs, null);
             return evaluate(request, request.route(), weather, customs, before);
         });
@@ -63,6 +64,7 @@ public class SimulationService implements SimulateTrip {
     }
 
     private AirportSchedule scenarioSchedule(AirportSchedule schedule, ScenarioModifiers modifiers) {
+        if (schedule == null) return null;
         long penalty = modifiers.securityDelayMinutes() + modifiers.flightDelayHours() * 10L;
         if (penalty == 0) return schedule;
         return new AirportSchedule(schedule.recommendedArrival().minusMinutes(penalty),
@@ -74,9 +76,13 @@ public class SimulationService implements SimulateTrip {
         var start = request.mode() == TravelMode.BRING_RETURN
                 ? request.departureAt().minusMinutes(request.carriedMinutes())
                 : timeline.stopDepartures().get(route.pickupIndex());
-        var scheduledFlight = request.flightAt().plusHours(request.modifiers().flightDelayHours());
-        var flight = scheduledFlight.isAfter(timeline.arrivalAt()) ? scheduledFlight : timeline.arrivalAt();
-        long minutes = Duration.between(start, flight).toMinutes() + request.flightToHomeMinutes();
+        var end = timeline.arrivalAt();
+        if (request.schedule() != null) {
+            var flight = request.flightAt().plusHours(request.modifiers().flightDelayHours());
+            if (flight.isAfter(end)) end = flight;
+            end = end.plusMinutes(request.flightToHomeMinutes());
+        }
+        long minutes = Duration.between(start, end).toMinutes();
         if (minutes > 31 * 24 * 60) {
             throw new IllegalArgumentException("31일 이내의 일정을 입력하세요.");
         }

@@ -3,11 +3,13 @@ import { divIcon, latLngBounds, layerGroup, map as createMap, marker, polyline, 
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import PlacePhoto from './PlacePhoto.vue'
 import { defaultPhotoFor, kindOf, placeKey, placeKinds } from './prototypeOptions.js'
+import { displayPlaceAddress, displayPlaceTitle } from './routeCandidates.js'
 
 const props = defineProps({
     places: { type: Array, required: true },
     suggestions: { type: Array, default: () => [] },
     activePlace: { type: Object, default: null },
+    defaultCenter: { type: Object, default: null },
 })
 const emit = defineEmits(['select'])
 const container = ref(null)
@@ -15,6 +17,8 @@ const popups = shallowRef([])
 let map
 let layers
 let markers = new Map()
+let resizeObserver
+let resizeTimer
 
 function hasPosition(place) {
     return Number.isFinite(place.lat) && Number.isFinite(place.lng)
@@ -29,15 +33,16 @@ function drawMarker(place, number, bounds, nextPopups) {
     const count = document.createElement('span')
     count.className = 'route-map-pin-order'
     count.textContent = number ?? '·'
+    const cleanTitle = displayPlaceTitle(place.title)
     const name = document.createElement('span')
-    name.textContent = place.title
+    name.textContent = cleanTitle
     label.append(count, name)
 
     const popup = document.createElement('div')
-    nextPopups.push({ target: popup, place, key: Symbol() })
+    nextPopups.push({ target: popup, place, title: cleanTitle, key: Symbol() })
     const pin = marker(position, {
-        title: (number ? number + '. ' : '') + place.title,
-        alt: place.title,
+        title: (number ? number + '. ' : '') + cleanTitle,
+        alt: cleanTitle,
         icon: divIcon({ className: 'route-map-label', html: label, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: number ? 400 : 0,
     }).bindPopup(popup, {
@@ -75,16 +80,20 @@ function updateMap() {
 
     const routeBounds = latLngBounds(routePlaces.map(({ lat, lng }) => [lat, lng]))
     const frame = routeBounds.isValid() ? routeBounds : bounds
+    const narrow = (container.value?.clientWidth ?? 600) < 420
+    const pad = narrow ? [32, 32] : [56, 48]
     if (frame.isValid()) {
-        map.fitBounds(frame, { padding: [56, 48], maxZoom: 14 })
+        map.fitBounds(frame, { padding: pad, maxZoom: 14, animate: false })
+    } else if (props.defaultCenter && Number.isFinite(props.defaultCenter.lat) && Number.isFinite(props.defaultCenter.lng)) {
+        map.setView([props.defaultCenter.lat, props.defaultCenter.lng], 12, { animate: false })
     } else {
-        map.setView([25, 15], 2)
+        map.setView([25, 15], 2, { animate: false })
     }
 }
 
 function focusPlace(place) {
-    if (!place || !hasPosition(place)) return
-    map.panTo([place.lat, place.lng])
+    if (!map || !place || !hasPosition(place)) return
+    map.panTo([place.lat, place.lng], { animate: false })
     markers.get(placeKey(place))?.openPopup()
 }
 
@@ -97,11 +106,35 @@ onMounted(() => {
     }).addTo(map)
     layers = layerGroup().addTo(map)
     updateMap()
+    if (typeof ResizeObserver !== 'undefined' && container.value) {
+        resizeObserver = new ResizeObserver(() => {
+            clearTimeout(resizeTimer)
+            resizeTimer = setTimeout(() => {
+                if (!map || !container.value) return
+                map.invalidateSize({ animate: false })
+                const routePlaces = props.places.filter(hasPosition)
+                const frame = latLngBounds(routePlaces.map(({ lat, lng }) => [lat, lng]))
+                const narrow = container.value.clientWidth < 420
+                if (frame.isValid()) {
+                    map.fitBounds(frame, { padding: narrow ? [32, 32] : [56, 48], maxZoom: 14, animate: false })
+                }
+            }, 120)
+        })
+        resizeObserver.observe(container.value)
+    }
 })
 
 watch(() => [props.places, props.suggestions], updateMap, { flush: 'post' })
 watch(() => props.activePlace, focusPlace, { flush: 'post' })
-onUnmounted(() => map?.remove())
+onUnmounted(() => {
+    clearTimeout(resizeTimer)
+    resizeObserver?.disconnect()
+    resizeObserver = undefined
+    const instance = map
+    map = undefined
+    instance?.stop()
+    instance?.remove()
+})
 </script>
 
 <template>
@@ -115,11 +148,11 @@ onUnmounted(() => map?.remove())
     </div>
     <Teleport v-for="popup in popups" :key="popup.key" :to="popup.target">
         <div class="route-map-popup">
-            <PlacePhoto :photo="popup.place.photo" :title="popup.place.title"
+            <PlacePhoto :photo="popup.place.photo" :title="popup.title"
                         :pending="popup.place.photoPending"
                         :fallback="defaultPhotoFor(popup.place)"/>
-            <strong class="route-map-popup-title">{{ popup.place.title }}</strong>
-            <span v-if="popup.place.address" class="route-map-popup-address">{{ popup.place.address }}</span>
+            <strong class="route-map-popup-title">{{ popup.title }}</strong>
+            <span v-if="popup.place.address" class="route-map-popup-address">{{ displayPlaceAddress(popup.place.address) }}</span>
         </div>
     </Teleport>
 </template>

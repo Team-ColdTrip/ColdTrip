@@ -61,7 +61,7 @@ class ReviewServiceTest {
         when(mapper.page(4L, 10, 10L)).thenReturn(List.of(row));
 
         assertThat(service.page("tyo-haneda", 3))
-                .isEqualTo(new ReviewDto.Page(List.of(expected), 11, 2, 10));
+                .isEqualTo(new ReviewDto.Page(List.of(expected), 11, 2, 10, null));
     }
 
     @Test
@@ -113,7 +113,7 @@ class ReviewServiceTest {
     @Test
     void listsEverySharedPlaceWithReviewSummary() {
         ReviewDto.PlaceSummary shared = new ReviewDto.PlaceSummary(
-                "GOOGLE_PLACES:abc", 21, "도쿄역", "TOKYO", "도쿄", "airport", false, 0, null);
+                "GOOGLE_PLACES:abc", 21, "도쿄역", "TOKYO", "도쿄", "airport", false, 0, null, null);
         when(mapper.placeSummaries()).thenReturn(List.of(shared));
         assertThat(service.places()).containsExactly(shared);
     }

@@ -34,7 +34,7 @@ public class ReviewService {
         int currentPage = Math.min(page, lastPage);
         var items = mapper.page(spotId, PAGE_SIZE, (currentPage - 1L) * PAGE_SIZE)
                 .stream().map(ReviewService::review).toList();
-        return new ReviewDto.Page(items, total, currentPage, PAGE_SIZE);
+        return new ReviewDto.Page(items, total, currentPage, PAGE_SIZE, mapper.currentSummary(spotId));
     }
 
     public java.util.List<ReviewDto.Summary> summaries() {

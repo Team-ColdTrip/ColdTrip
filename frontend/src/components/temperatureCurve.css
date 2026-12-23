@@ -84,7 +84,7 @@
 .temperature-curve__svg {
     display: block;
     width: 100%;
-    min-width: 26rem;
+    min-width: 0;
     height: auto;
     border-radius: 0.75rem;
     font-family: inherit;

@@ -38,3 +38,12 @@ test('0, 2, 8도 경계와 더 긴 기존 동선의 마지막 지점을 표시�
     assert.equal(selection.previous.temperatureC, 7)
     assert.equal(selection.current, null)
 })
+
+test('7분 동선은 가로축 끝이 10분으로 늘어나지 않고 7분에 맞춰진다', () => {
+    const chart = buildChart([
+        { elapsedMinutes: 0, temperatureC: 5 },
+        { elapsedMinutes: 7, temperatureC: 4.9 },
+    ], [])
+    assert.equal(chart.xTicks.at(-1).label, '7분')
+    assert.equal(chart.currentPoints.at(-1).x, chart.frame.plotRight)
+})

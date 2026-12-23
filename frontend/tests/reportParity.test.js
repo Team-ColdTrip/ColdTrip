@@ -21,8 +21,9 @@ test('시뮬레이터는 공통 리포트에 개인화·타임라인·편집 이
     assert.match(simulator, /@add-place="addPlace"/)
     assert.match(simulator, /:show-save="canSave" :save-request="comparedRequest" :saved-plan="savedPlan"/)
     assert.doesNotMatch(simulator, /import SaveTrip/)
-    assert.ok(panel.indexOf('<div class="report-layout">') < panel.indexOf('<SaveTrip'),
-        '저장 폼은 리포트 본문 아래에 있어 장비 변경이 본문을 밀지 않아야 합니다')
+    assert.ok(panel.indexOf('quickSaveTrip') > 0 && panel.indexOf('일정 저장') < panel.indexOf('조건 다시 고르기'),
+        '일정 저장 버튼은 리포트 상단의 조건 다시 고르기 옆에 있어야 합니다')
+    assert.doesNotMatch(panel, /<SaveTrip/)
     assert.doesNotMatch(simulator, /v-if="report && reportContext"/)
     assert.doesNotMatch(simulator, /SimulationComparison|체류 시간에 따른 온도 변화|변경 전후 비교/)
     assert.match(panel, /class="report-layout"/)

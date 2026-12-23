@@ -105,28 +105,26 @@ test('핫플레이스 탭은 후기 수가 많은 순으로 정렬하고 동점�
     assert.deepEqual(list.map(place => place.id), ['a', 'b', 'c', 'd'])
 })
 
-test('현장 후기 유형 필터에 핫플레이스 탭이 있고, 별도 핫플레이스 메뉴는 제거했다', () => {
+test('별도 핫플레이스 메뉴와 등록 진입점을 제거하고 /hotplaces를 /reviews로 연결한다', () => {
     const reviews = read('src/views/ReviewsView.vue')
+    const detail = read('src/views/PlaceDetailView.vue')
+    const router = read('src/router/index.js')
     const app = read('src/App.vue')
 
-    assert.ok(reviews.includes("filter('type', 'hotplace')"))
-    assert.ok(reviews.includes('핫플레이스'))
-    assert.ok(reviews.includes('후기 많은 순'))
-    assert.ok(reviews.includes('sortByReviewCount(filtered, reviewCount)'))
-    assert.ok(reviews.includes('hotplace-rank'))
+    assert.ok(!reviews.includes("filter('type', 'hotplace')"))
+    assert.ok(!reviews.includes('hotplace-rank'))
+    assert.ok(!detail.includes('핫플레이스로 등록'))
     assert.ok(!app.includes('to="/hotplaces"'))
+    assert.match(router, /path:\s*'\/hotplaces',\s*redirect:\s*\{\s*name:\s*'reviews'\s*\}/)
 })
 
-test('목록·장소 상세에 핫플레이스 등록 진입점이 연결되어 있다', () => {
-    const hotplaces = read('src/views/HotplacesView.vue')
+test('현장 후기는 무한스크롤과 상세 진입 시 상단 스크롤 복귀를 제공한다', () => {
+    const reviews = read('src/views/ReviewsView.vue')
+    const router = read('src/router/index.js')
     const detail = read('src/views/PlaceDetailView.vue')
 
-    assert.ok(hotplaces.includes('@click="startCreate"'))
-    assert.ok(hotplaces.includes('핫플레이스 등록'))
-    assert.ok(hotplaces.includes('openPrefill'))
-    assert.ok(hotplaces.includes('fieldsFromHotplaceQuery(route.query)'))
-    assert.ok(hotplaces.includes('hotplacesApi.create(token, body)'))
-    assert.ok(detail.includes('hotplaceQueryFromPlace(place.value, preset.value)'))
-    assert.ok(detail.includes('핫플레이스로 등록'))
-    assert.ok(detail.includes("path: '/hotplaces'"))
+    assert.ok(reviews.includes('IntersectionObserver'))
+    assert.ok(reviews.includes('장소 더 보기'))
+    assert.ok(router.includes('scrollBehavior'))
+    assert.ok(detail.includes('window.scrollTo({ top: 0 })'))
 })

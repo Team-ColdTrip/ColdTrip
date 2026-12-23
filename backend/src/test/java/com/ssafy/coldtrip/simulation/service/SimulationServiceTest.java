@@ -76,6 +76,20 @@ class SimulationServiceTest {
     }
 
     @Test
+    void carryOnlyEndsAtDestinationAndCountsPickupFromStopDeparture() {
+        var base = request(City.FUKUOKA, TravelMode.BRING_RETURN, route(10, null), null);
+        var ground = new SimulationRequest(base.cityCode(), base.mode(), START, null, null, 0, 60,
+                base.conditions(), base.purchases(), base.route(), null);
+        var result = service.simulate(ground);
+        assertEquals(110, result.samples().getLast().elapsedMinutes());
+        assertEquals(null, result.airportRisk());
+        assertTrue(!result.customsApplicable());
+        var pickup = new SimulationRequest(base.cityCode(), TravelMode.PICKUP_RETURN, START, null, null, 0, 0,
+                base.conditions(), base.purchases(), route(10, 0), null);
+        assertEquals(20, service.simulate(pickup).samples().getLast().elapsedMinutes());
+    }
+
+    @Test
     @DisplayName("연착·폭염·보안 대기는 실제 노출 시간과 공항 여유·외기온에 반영된다")
     void appliesScenarioModifiers() {
         var base = request(City.BUSAN, TravelMode.BRING_RETURN, route(10, null), null);
