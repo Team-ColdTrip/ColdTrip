@@ -6,7 +6,7 @@ import TemperatureCurve from '../components/TemperatureCurve.vue'
 import { useTrips } from '../simulator/useTrips.js'
 
 const { trips, selected, loading, detailLoading, busyId, error, notice, needsRefresh, needsLogin,
-    loadTrips, selectTrip, rename, remove, refresh } = useTrips()
+    loadTrips, selectTrip, rename, remove, refresh, recheck } = useTrips()
 const route = useRoute()
 const editingId = ref(null)
 const draftTitle = ref('')
@@ -135,7 +135,7 @@ onMounted(async () => {
                         <div class="mt-5 rounded-xl border p-4" :class="selectedStatus.panel">
                             <p class="font-bold">{{ selectedStatus.title }}</p>
                             <p class="mt-1 text-sm leading-relaxed">{{ selectedStatus.description }}</p>
-                            <button v-if="selected.status === 'STALE'" class="mt-3 rounded-lg bg-amber-900 px-3 py-2 text-sm font-bold text-white" @click="reloadAll">같은 일정으로 다시 확인</button>
+                            <button v-if="selected.status === 'STALE'" type="button" class="mt-3 rounded-lg bg-amber-900 px-3 py-2 text-sm font-bold text-white disabled:opacity-60" :disabled="busyId === selected.id" @click="recheck">{{ busyId === selected.id ? '최신 조건 확인 중…' : '같은 일정으로 다시 확인' }}</button>
                             <button v-else-if="selected.status === 'UNKNOWN'" class="mt-3 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-sm font-bold" type="button" @click="reloadAll">다시 확인</button>
                         </div>
 
