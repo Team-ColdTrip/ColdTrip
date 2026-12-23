@@ -1,0 +1,20 @@
+ .notices-page { min-height: calc(100vh - 72px); }
+.notice-search-row { display: flex; align-items: center; gap: 16px; }
+.notice-list { border: 1px solid #E2E8F0; border-radius: 16px; background: white; overflow: hidden; }
+.notice-row { display: flex; align-items: flex-start; gap: 16px; padding: 22px 24px; border-bottom: 1px solid #E2E8F0; }
+.notice-row:last-child { border-bottom: 0; }
+.notice-row:hover { background: #f8fafc; }
+.notice-badge { display: inline-flex; flex-shrink: 0; border-radius: 999px; background: #eff5fc; color: #0F4C81; padding: 5px 10px; font-size: var(--fs-caption); font-weight: var(--fw-bold); }
+.notice-row-body { flex: 1; min-width: 0; }
+.notice-row h2 { font-size: var(--fs-body); font-weight: var(--fw-bold); margin: 2px 0 8px; overflow-wrap: anywhere; }
+.notice-row p { margin: 0 0 12px; font-size: var(--fs-small); color: #748091; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice-meta { display: flex; gap: 12px; color: #64748B; font-size: var(--fs-caption); }
+.notice-arrow { color: #8192a7; align-self: center; }
+.notice-back { display: inline-block; margin-bottom: 24px; color: #64748B; font-size: var(--fs-small); background: none; border: 0; padding: 0; }
+.notice-detail h2 { font-size: var(--fs-title); line-height: 1.5; margin: 14px 0 10px; overflow-wrap: anywhere; }
+.notice-content { white-space: pre-wrap; overflow-wrap: anywhere; border-top: 1px solid #E2E8F0; margin-top: 22px; padding: 24px 0 36px; color: #455468; font-size: var(--fs-control); line-height: 1.85; min-height: 140px; }
+.notice-editor input { display: block; width: 100%; padding: 14px; border: 1px solid #CBD5E1; background: #f9fafc; border-radius: 10px; font: inherit; font-size: var(--fs-control); margin: 12px 0 20px; }
+.notice-editor textarea { min-height: 220px; }
+.notice-form-actions { display: flex; gap: 8px; }
+.notice-secondary { border: 1px solid #CBD5E1; background: white; border-radius: 8px; color: #64748B; padding: 10px 16px; font-size: var(--fs-small); }
+@media (max-width: 600px) { .notice-row { padding: 18px 16px; gap: 10px; } .notice-search-row { flex-wrap: wrap; } .notice-search-row .reviews-count { margin-left: auto; } .notice-detail h2 { font-size: var(--fs-title); } }

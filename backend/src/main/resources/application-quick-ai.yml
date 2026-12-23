@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: quick-ai
+  ai:
+    model:
+      chat: openai
+      embedding: none
+    openai:
+      timeout: 8s
+      max-retries: 0
+      # 채팅은 OpenAI 호환 제공자(Fireworks AI)를 쓴다.
+      chat:
+        api-key: ${OPENAI_API_KEY}
+        base-url: ${OPENAI_BASE_URL:https://api.fireworks.ai/inference/v1}
+        model: ${OPENAI_CHAT_MODEL:${OPENAI_MODEL:accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast}}
+        reasoning-effort: ${OPENAI_REASONING_EFFORT:none}

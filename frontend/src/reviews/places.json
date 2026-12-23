@@ -1,0 +1,173 @@
+[
+  {
+    "id": "tyo-haneda",
+    "city": "도쿄",
+    "type": "airport",
+    "name": "도쿄 하네다 국제공항 (T3)",
+    "address": "도쿄 오타구 하네다공항",
+    "exampleReview": "하네다 T3 보안검색에서 냉장 주사제와 보냉 파우치라고 먼저 말하니 별도 트레이로 1분 만에 통과했습니다.",
+    "warning": false
+  },
+  {
+    "id": "tyo-ginza-clinic",
+    "city": "도쿄",
+    "type": "clinic",
+    "name": "긴자 메디컬 내과·클리닉",
+    "address": "도쿄 주오구 긴자 4초메",
+    "exampleReview": "최근 외국인 단기 방문자 마운자로·위고비 처방 기준이 까다로워져서 기존 영문 처방전이나 예약 없이는 당일 수령이 어렵다고 들었습니다.",
+    "warning": false
+  },
+  {
+    "id": "tyo-shinjuku-hotel",
+    "city": "도쿄",
+    "type": "hotel",
+    "name": "신주쿠 프린스·비즈니스 호텔",
+    "address": "도쿄 신주쿠구 가부키초",
+    "exampleReview": "객실 냉장고 안쪽 벽이 너무 차가워서 물병에 살짝 살얼음이 꼈어요. 주사펜은 꼭 문 쪽 선반에 두세요.",
+    "warning": true
+  },
+  {
+    "id": "tyo-shibuya-sky",
+    "city": "도쿄",
+    "type": "outdoor",
+    "name": "시부야 스크램블 스퀘어 · 거리 산책",
+    "address": "도쿄 시부야구 시부야 2초메",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "osa-kix",
+    "city": "오사카",
+    "type": "airport",
+    "name": "간사이 국제공항 (KIX T1)",
+    "address": "오사카 이즈미사노시 간사이공항",
+    "exampleReview": "일반 아이스팩이 반쯤 녹아있으니 검색대에서 액체류 규정 때문에 한 번 더 확인하네요. 완전히 얼려가거나 의료용 전용 팩이 편합니다.",
+    "warning": false
+  },
+  {
+    "id": "osa-namba-clinic",
+    "city": "오사카",
+    "type": "clinic",
+    "name": "난바 웰니스 클리닉 · 약국",
+    "address": "오사카 주오구 난바",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "osa-umeda-hotel",
+    "city": "오사카",
+    "type": "hotel",
+    "name": "우메다 그랜드 스테이 호텔",
+    "address": "오사카 기타구 우메다",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "osa-dotonbori",
+    "city": "오사카",
+    "type": "outdoor",
+    "name": "도톤보리 강변 산책",
+    "address": "오사카 주오구 도톤보리",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "bkk-airport",
+    "city": "방콕",
+    "type": "airport",
+    "name": "수완나품 국제공항 (BKK)",
+    "address": "태국 방콕 수완나품공항",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "bkk-bumrungrad",
+    "city": "방콕",
+    "type": "clinic",
+    "name": "범룽랏 국제병원",
+    "address": "방콕 수쿰윗 소이 3",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "bkk-siam-hotel",
+    "city": "방콕",
+    "type": "hotel",
+    "name": "시암 센터 스테이 호텔",
+    "address": "방콕 빠툼완 라마1로",
+    "exampleReview": "외출할 때 카드키를 빼면 방 냉장고 전원이 같이 꺼지는 구조라 체크인할 때 여분 키를 요청해 꽂아두고 나갔습니다.",
+    "warning": true
+  },
+  {
+    "id": "bkk-chatuchak",
+    "city": "방콕",
+    "type": "outdoor",
+    "name": "짜뚜짝 야외 마켓",
+    "address": "방콕 깜팽펫 2로",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "par-cdg",
+    "city": "파리",
+    "type": "airport",
+    "name": "파리 샤를드골 공항 (CDG T2E)",
+    "address": "프랑스 파리 샤를드골 공항",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "par-opera-hotel",
+    "city": "파리",
+    "type": "hotel",
+    "name": "오페라 부티크 호텔 파리",
+    "address": "파리 오스만 대로",
+    "exampleReview": "객실 미니바가 미지근해서 프론트에 약품 냉장 보관을 부탁했더니 지퍼백에 방 번호 적어서 잘 보관해 주셨어요.",
+    "warning": true
+  },
+  {
+    "id": "par-louvre",
+    "city": "파리",
+    "type": "outdoor",
+    "name": "루브르 · 튈르리 공원 산책",
+    "address": "파리 리볼리 거리",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "pus-gimhae",
+    "city": "부산",
+    "type": "airport",
+    "name": "김해국제공항 · 부산역 KTX",
+    "address": "부산광역시 강서구 공항진입로",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "pus-seomyeon-clinic",
+    "city": "부산",
+    "type": "clinic",
+    "name": "서면 메디컬 내과·처방 약국",
+    "address": "부산광역시 부산진구 서면로",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "pus-haeundae-hotel",
+    "city": "부산",
+    "type": "hotel",
+    "name": "해운대 오션 프론트 호텔",
+    "address": "부산광역시 해운대구 해운대해변로",
+    "exampleReview": "",
+    "warning": false
+  },
+  {
+    "id": "pus-haeundae-beach",
+    "city": "부산",
+    "type": "outdoor",
+    "name": "해운대 · 동백섬 해안 산책로",
+    "address": "부산광역시 해운대구 동백로",
+    "exampleReview": "",
+    "warning": false
+  }
+]
